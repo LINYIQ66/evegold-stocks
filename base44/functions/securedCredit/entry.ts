@@ -1,3 +1,4 @@
+import { secrets } from 'base44:runtime'
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.67'
 import { APR, amountDue, balances, keyFor } from '../../shared/credit.js'
 
@@ -5,6 +6,7 @@ export default async function(req) {
   const fail = error => Response.json({ success: false, error })
   let started = false
   try {
+    if (secrets.get('SECURED_CREDIT_ENABLED') !== 'true') return fail('安全审核中，资金操作尚未开放')
     const client = createClientFromRequest(req)
     const me = await client.auth.me()
     if (!me?.email) return fail('请先登录')

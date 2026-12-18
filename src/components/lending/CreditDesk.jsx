@@ -15,6 +15,7 @@ export default function CreditDesk({group,user,prices,rows,ready,refresh}) {
   const [busy,setBusy]=useState(false)
   const [message,notify]=useState('')
   const submitting=useRef(false)
+  const enabled=import.meta.env.VITE_SECURED_CREDIT_ENABLED === 'true'
   const free=s => user?.wallet_balances?.[keyFor(group,s)] || 0
   const symbols=[...assets[group]].sort((a,b)=>Number(free(b)>0)-Number(free(a)>0))
   const symbol=choice || symbols[0]
@@ -29,7 +30,7 @@ export default function CreditDesk({group,user,prices,rows,ready,refresh}) {
     units>free(symbol) ? '可用持仓不足' : !(principal>0 && principal===Number(principal.toFixed(2))) ? '请输入借款金额，最多两位小数' :
     principal>max ? '借款超过抵押市值的 70%' : ''
   async function submit() {
-    if (submitting.current || !review) return
+    if (!enabled || submitting.current || !review) return
     submitting.current=true
     setBusy(true)
     try {
@@ -47,6 +48,7 @@ export default function CreditDesk({group,user,prices,rows,ready,refresh}) {
     }
   }
   return <div className="space-y-4">
+    {!enabled && <p className="bg-amber-50 rounded-xl px-4 py-3 text-sm text-amber-900">安全审核中 · 仅供试算，未开放资金操作</p>}
     {message && <p role="status" className="rounded-xl bg-amber-50 p-4 text-sm">{message}</p>}
     <section className="grid gap-4 lg:grid-cols-[1.15fr_1fr]">
       <div className="rounded-2xl bg-white border p-5 space-y-4 text-sm">
@@ -82,7 +84,7 @@ export default function CreditDesk({group,user,prices,rows,ready,refresh}) {
           <div key={k} className="flex justify-between gap-2"><span className="text-slate-500">{k}</span><b>{v}</b></div>)}
         <p className="text-xs text-slate-600 leading-5">价格下跌会提高借款占比。按完整 24 小时计单利，美元一次性结清后解锁。提交时重新核价。</p>
         <p role="status" className="mt-auto text-amber-800">{reason}</p>
-        <button disabled={busy || !!reason} className={action} onClick={()=>setReview({action:'borrow',group,symbol,units,principal,version:user.updated_date})}>核对借款</button>
+        <button disabled={!enabled || busy || !!reason} className={action} onClick={()=>setReview({action:'borrow',group,symbol,units,principal,version:user.updated_date})}>核对借款</button>
       </div>
     </section>
     <h2 className="font-semibold">加密货币与美股借据 · {rows.length}</h2>
@@ -93,7 +95,7 @@ export default function CreditDesk({group,user,prices,rows,ready,refresh}) {
       return <article key={row.id} className="flex flex-wrap gap-4 items-center rounded-xl bg-white border p-4 text-sm">
         <b>{row.units} {row.symbol}</b><span>本金 {usd(row.principal)}</span>
         <span>当前占比 {current>0 ? (amount/current*100).toFixed(2)+'%':'—'}</span>
-        {row.status==='active'?<button className={action+' sm:ml-auto'} disabled={!ready||busy||!(amount>0)||(user?.wallet_balances?.usd||0)<amount} onClick={()=>setReview({action:'repay',id:row.id,symbol:row.symbol,units:row.units,version:user.updated_date,amount})}>
+        {row.status==='active'?<button className={action+' sm:ml-auto'} disabled={!enabled||!ready||busy||!(amount>0)||(user?.wallet_balances?.usd||0)<amount} onClick={()=>setReview({action:'repay',id:row.id,symbol:row.symbol,units:row.units,version:user.updated_date,amount})}>
           {(user?.wallet_balances?.usd||0)<amount?'美元不足 · 应还':'结清'} {usd(amount)}</button>:<span>处理中，请勿重复提交</span>}
       </article>
     })}
