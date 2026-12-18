@@ -4,7 +4,9 @@ import AssetArt from '@/components/common/AssetArt';
 import React, { useState, useEffect } from "react";
 import { User, FundRequest, SystemSetting } from "@/entities/all";
 import { uploadDocument } from '@/lib/privateDocuments';
-import { portfolio } from "@/lib/portfolio";
+import {outstanding} from '../../base44/shared/credit.js'
+import {base44} from '@/api/base44Client'
+import { equity, portfolio } from "@/lib/portfolio";
 import "@/components/common/Desk.css";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -34,6 +36,7 @@ import { useLanguage } from "@/components/common/LanguageProvider";
 
 
 export default function Wallet() {
+  const [debts,setDebts]=useState(null)
   const [user, setUser] = useState(null);
   const [transactions, setTransactions] = useState([]);
   const [fundRequests, setFundRequests] = useState([]);
@@ -49,6 +52,9 @@ export default function Wallet() {
 
   useEffect(() => {
     loadWalletData();
+    const onFocus=()=>{if(!document.hidden)void loadWalletData()}
+    window.addEventListener('focus',onFocus)
+    return ()=>window.removeEventListener('focus',onFocus)
   }, []);
 
   const request = React.useRef(0);
@@ -60,13 +66,14 @@ export default function Wallet() {
     setError(false);
     try {
       const userData = await User.me();
-      const [txResult, allFundRequests, settingsData, priceData, stockData, cryptoData] = await Promise.all([
+      const [txResult, allFundRequests, settingsData, priceData, stockData, cryptoData, liabilities] = await Promise.all([
           getUserTransactions({}),
           userData.email ? FundRequest.filter({ user_email: userData.email }, "-created_date", 50) : [],
           SystemSetting.list(),
           getMetalPrices().catch(() => null),
           getStockPrices({}).catch(() => null),
-          getCryptoPrices({}).catch(() => null)
+          getCryptoPrices({}).catch(() => null),
+          outstanding(base44.entities,userData).catch(()=>null)
       ]);
 
       const userTransactions = txResult?.data?.transactions || [];
@@ -98,8 +105,12 @@ export default function Wallet() {
         }
       }
       if (request.current !== id) return;
-      const metals = priceData?.data?.success ? priceData.data : {};
-      setPrices({ usd: 1, ...metals.prices, ...cryptoData?.data?.prices });
+      const latest=await User.me()
+      if(request.current!==id)return
+      if(latest.id!==userData.id||latest.updated_date!==userData.updated_date)throw Error('Account changed')
+      setDebts(liabilities)
+      const metals = priceData?.data?.success && !priceData.data.fallback ? priceData.data : {};
+      setPrices({ ...metals.prices, ...cryptoData?.data?.prices, usd:1,usdt:1 });
       setPriceChanges({ ...metals.changes, ...cryptoData?.data?.changes });
       setCryptoCoins(cryptoData?.data?.coins || []);
       setStockPrices(mergedStockPrices);
@@ -143,6 +154,8 @@ export default function Wallet() {
 
 
   const { total, positions, missing } = portfolio(user, prices, stockPrices);
+  const value=equity({total,missing},debts,prices)
+  const money=n=>!user||!Number.isFinite(n)?'—':n.toLocaleString('en-US',{style:'currency',currency:'USD'})
   const allocation = positions.filter(row => row.value > 0).slice(0, 3);
   const isKYCApproved = user?.kyc_status === 'approved';
 
@@ -212,12 +225,18 @@ export default function Wallet() {
           {error && <p role="alert" className="mb-3 text-sm text-red-700">钱包刷新失败，{user ? '当前显示上次数据。' : '请重试。'}</p>}
           <section className="engraving mb-5 rounded-2xl p-5 sm:p-7 shadow-sm" aria-busy={isLoading}>
             <div className="text-xs tracking-widest text-amber-200">EVEGOLD　/　PORTFOLIO</div>
-            <h2 className="mt-4 text-sm text-slate-200">{t('wallet.total_portfolio_value')} · USD</h2>
+            <h2 className="mt-4 text-sm text-slate-200">账户净资产 · USD</h2>
             <p className="text-3xl sm:text-4xl font-semibold break-all my-1">
-              {user && (!missing.length || total > 0) ? total.toLocaleString('en-US', { style: 'currency', currency: 'USD' }) : '—'}
+              {money(value.net)}
             </p>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 my-4 text-sm border-y border-white/15 py-3">
+              {[[missing.length?'已报价资产小计':'资产总额',total],['未还本金',value.principal],['应付利息',value.interest],['借贷负债合计',value.debt]].map(([label,n])=><div key={label} className="min-w-0"><p className="text-xs text-slate-300">{label}</p><b className="break-all">{money(n)}</b></div>)}
+            </div>
+            <div className="mb-3 text-xs text-slate-200 leading-5">净资产 = 资产总额 − 未还本金 − 应付利息。抵押物仍计入资产，USDT 按 1 USD 折算。<Link to="/Lending" className="text-amber-200 underline">查看借据</Link></div>
+            {user&&value.reason&&<p role="status" className="text-sm text-amber-200 mb-2">{value.reason}</p>}
             <p className="text-xs text-slate-200">{t('wallet.active_assets')}　{user ? positions.length : '—'}　{updated && '·　' + updated}</p>
             {!!allocation.length && <div className="max-w-md mt-5">
+              <p className="text-xs mb-1 text-slate-300">按已报价资产市值占比 · 前三项</p>
               <div className="allocation flex rounded-full overflow-hidden bg-white/20 h-1.5">
                 {allocation.map((row,i) => <div key={row.key} style={{ width: row.value / total * 100 + '%', background: ['#ffd581','#67e8cf','#91baff'][i] }} />)}
               </div>

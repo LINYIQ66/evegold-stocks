@@ -39,6 +39,7 @@ test('CSV escapes formulas and separators',()=>{
 const moduleCode=readFileSync(new URL('../base44/functions/generateMonthlyInvestmentStatement/entry.ts',import.meta.url),'utf8')
   .replace(/^import .*@base44.*$/m,'const createClientFromRequest=req=>req.sdk')
   .replace('npm:jspdf@4.2.1',import.meta.resolve('jspdf'))
+  .replace('../../shared/credit.js',new URL('../base44/shared/credit.js',import.meta.url).href)
   .replace('../../shared/statement.js',new URL('../base44/shared/statement.js',import.meta.url).href)
 const handle=(await import('data:text/javascript;base64,'+Buffer.from(moduleCode).toString('base64'))).default
 function fixture(){
@@ -50,6 +51,7 @@ function fixture(){
   list.push({...tx,id:'out',executed_at:'2024-02-29T16:00:00Z',user_email:email})
   const empty={filter:async()=>[]}
   const db={User:{filter:async()=>[{email,id:'a'}]},Transaction:{filter:async(q,sort,limit,skip)=>list.map(r=>({...r,created_by_id:'a'})).slice(skip,skip+limit)},
+    Loan:empty,SecuredLoan:{filter:async()=>[{id:'self',user_email:email,status:'active',created_date:tx.created_date,principal:5000,apr:8.5,symbol:'INTC'},{id:'other',user_email:'other',status:'active'}]},
     FundRequest:empty,AuditLog:{...empty,create:row=>logs.push(row)}}
   return {logs,run:opts=>handle({json:async()=>({month:'2024-02',...opts}),sdk:{auth:{me:async()=>({email})},asServiceRole:{entities:db}}})}
 }
@@ -58,6 +60,10 @@ test('no cross-account access, deterministic page deduplication, period by execu
   assert.equal((await f.run({userEmail:'other'})).status,403)
   const report=await (await f.run({format:'json'})).json()
   assert.equal(report.rows.length,502)
+  assert.deepEqual(report.debts.map(d=>d.id),['self'])
+  assert.equal(report.debts[0].principal,5000)
+  assert.equal(report.requests.length,0)
+  assert.equal(report.audit.length,0)
   assert.equal(report.rows.some(r=>r.id==='carry'),true)
   assert.equal(report.rows.some(r=>r.id==='foreign'||r.id==='out'),false)
   assert.equal(f.logs.length,1)

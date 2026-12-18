@@ -62,3 +62,44 @@ export function balances(account, loan, amount, repay, price) {
   wallet[cash] = Number((usd + (repay ? -amount : amount)).toFixed(12))
   return { wallet_balances: wallet, locked_balances: locked }
 }
+
+// Current loan snapshot, separate from period cash flows. Native units first.
+export async function outstanding(db,account,now=Date.now()){
+  if(!account?.id || !account.email) throw Error('Missing account')
+  async function fetchRows(entity,query,metal){
+    const found=new Map()
+    for(let offset=0;offset<50000;offset+=500){
+      const page=await entity.filter(query,'created_date',500,offset)
+      if(!Array.isArray(page))throw Error('Missing loans')
+      for(const row of page){
+        const owned=row.user_email?row.user_email===account.email:metal&&row.created_by_id===account.id
+        if(!owned||['repaid','cancelled','liquidated'].includes(row.status))continue
+        if(!row.id)throw Error('Missing loan reference')
+        found.set(row.id,liability(row,metal,now))
+      }
+      if(page.length<500)return [...found.values()]
+    }
+    throw Error('Incomplete loan data')
+  }
+  const owner={user_email:account.email}
+  const lists=await Promise.all([
+    fetchRows(db.SecuredLoan,{...owner,status:{$in:['active','opening','closing']}},false),
+    fetchRows(db.Loan,{$or:[owner,{created_by_id:account.id}],status:{$in:['active','processing_review']}},true)
+  ])
+  return lists.flat()
+}
+function liability(row,metal,now){
+  const currency=String(metal?row.loan_asset:row.currency??'USD').toUpperCase()
+  const principal=metal?row.loan_amount:row.principal
+  const apr=metal?row.interest_rate:row.apr
+  const carry=metal?(row.unpaid_interest??0):0
+  const start=Date.parse(metal?row.interest_since||row.created_date:row.created_date)
+  const valid=row.status==='active'&&principal>0&&[principal,apr,carry,start].every(Number.isFinite)&&
+    apr>=0&&carry>=0&&start<=now+60000&&/^[A-Z]{3,4}$/.test(currency)
+  const days=Math.max(0,Math.floor((now-start)/86400000))
+  const due=valid?(metal?principal+(carry+principal*apr*days/36500):amountDue(row,now)):null
+  const ok=Number.isFinite(due)&&due>=principal
+  return {id:row.id,currency,status:row.status,collateral:metal?row.collateral_asset:row.symbol,
+    principal:ok?principal:null,interest:ok?(metal?due-principal:Math.round((due-principal)*100)/100):null,
+    due:ok?due:null,legacy:metal&&row.ledger_verified!==true}
+}

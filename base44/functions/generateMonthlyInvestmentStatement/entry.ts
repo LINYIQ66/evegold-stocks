@@ -1,3 +1,4 @@
+import {outstanding} from '../../shared/credit.js'
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.67'
 import { jsPDF } from 'npm:jspdf@4.2.1'
 import { activity, daySG, period, positions, stamp, summarize } from '../../shared/statement.js'
@@ -52,6 +53,13 @@ function render(report) {
   line('04    CURRENT POSITIONS  /  as of generation, NOT historical closing balances',true)
   line('Symbol   |   Available   |   Frozen   |   Locked   |   Total')
   for(const p of holdings)line([p.symbol,num(p.free),num(p.frozen),num(p.locked),num(p.total)].join('   |   '))
+  line('05    CURRENT BORROWINGS  /  at generation, original currencies',true)
+  if(!report.debts)line('Unavailable - verify loans separately.')
+  else if(!report.debts.length)line('No open loans.')
+  else {
+    line('Collateral | Currency | Principal | Interest | Due | State | Loan ID')
+    for(const d of report.debts)line([d.collateral,d.currency,num(d.principal),num(d.interest),num(d.due),d.status,d.id,d.legacy?'REVIEW':''].join(' | '))
+  }
   line('Recorded fees are shown separately; do not deduct twice. A dash means unavailable. REVIEW indicates missing or unconfirmed details.')
   line('Legacy non-USD funding amounts require currency confirmation. Excludes unrecorded spreads. Not a tax statement or an independent audit.')
   line('Report discrepancies with the transaction ID through Account > Support.')
@@ -88,7 +96,8 @@ export default async function(req){
     const ref='EV-'+crypto.randomUUID().slice(0,12).toUpperCase()
     const owner={user_email:email}
     const select={$or:[owner,{created_by_id:account.id},{created_by:email}]}
-    const [created,updated,funds,logs]=await Promise.all([
+    const [debts,created,updated,funds,logs]=await Promise.all([
+      outstanding(db,account,Date.parse(generated)).catch(()=>null),
       collect(db.Transaction,{...select,created_date:range}),
       collect(db.Transaction,{...select,transaction_type:'swap',updated_date:range},'updated_date'),
       collect(db.FundRequest,{...owner,created_date:range}),
@@ -116,7 +125,7 @@ export default async function(req){
       if(request.review==='金额或资产待核')attached[0].flags.push(request.review)
     }
     const audit=logs.filter(l=>l.target_user_email===email).map(({id,admin_email,action,created_date})=>({id,admin_email,action,created_date}))
-    const report={email,start,end,generated,ref,rows,summary:summarize(rows),holdings:positions(account),requests,audit,admin}
+    const report={debts,email,start,end,generated,ref,rows,summary:summarize(rows),holdings:positions(account),requests,audit,admin}
     const pdf=input.format!=='json'
     const result=pdf?{filename:'EVE-'+start+'-'+end+'.pdf',pdfBase64:render(report)}:report
     await db.AuditLog.create({admin_email:actor.email,target_user_email:email,

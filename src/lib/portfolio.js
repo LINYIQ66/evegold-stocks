@@ -27,3 +27,21 @@ export function rankStocks(stocks, quotes, mode) {
     return Number.isFinite(y) ? mode * (y - x) : -1
   })
 }
+
+// A missing loan feed is not an empty loan book. Never clamp negative equity.
+export function equity(assets,loans,prices){
+  const gross=assets.missing.length||!Number.isFinite(assets.total)?null:assets.total
+  const unknown={gross,net:null,principal:null,interest:null,debt:null}
+  if(!Array.isArray(loans))return {...unknown,reason:'借据未能加载，请刷新核对'}
+  let principal=0,interest=0
+  for (const loan of loans){
+    if(![loan.principal,loan.interest,loan.due].every(Number.isFinite))return {...unknown,reason:'存在处理中或资料不完整的借据，请核对'}
+    const rate=['USD','USDT'].includes(loan.currency)?1:prices[loan.currency.toLowerCase()]
+    if(!Number.isFinite(rate)||rate<=0)return {...unknown,reason:'缺少借款币种汇率 · '+loan.currency}
+    principal+=loan.principal*rate
+    interest+=loan.interest*rate
+  }
+  const debt=principal+interest
+  return {gross,principal,interest,debt,net:gross===null?null:gross-debt,
+    reason:gross===null?'部分持仓缺少报价，暂不显示净资产':loans.some(l=>l.legacy)?'含历史借据，抵押记录待核对':''}
+}
