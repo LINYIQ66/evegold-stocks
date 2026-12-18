@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { TrendingUp, TrendingDown, RefreshCw, Star, X } from "lucide-react";
 import { getStockPrices } from "@/functions/getStockPrices";
 import { getAlpacaPrices } from "@/functions/getAlpacaPrices";
-import { User } from "@/entities/all";
+import {base44} from '@/api/base44Client'
 import StockSearch from "./StockSearch";
 import StockQuoteMetrics from "./StockQuoteMetrics";
 import { rankStocks } from "@/lib/portfolio";
@@ -44,6 +44,7 @@ export default function StockMarketOverview({ onStockClick, selectedSymbol, onAl
   const [failed, setFailed] = useState(false);
   const generation = useRef(0);
   const [loading, setLoading] = useState(true);
+  const [saveError,setSaveError]=useState(false)
   const [addedStocks, setAddedStocks] = useState([]);
   const intervalRef = useRef(null);
 
@@ -63,13 +64,13 @@ export default function StockMarketOverview({ onStockClick, selectedSymbol, onAl
 
   const handleAddStock = async (stock) => {
     const updated = [...addedStocks, { symbol: stock.symbol, name: stock.name }];
-    setAddedStocks(updated);
+    setSaveError(false);setAddedStocks(updated);
     if (user) {
       try {
-        await User.updateMyUserData({ stock_watchlist: updated });
+        await base44.auth.updateMe({ stock_watchlist: updated });
       } catch (e) {
 
-        // Fallback to localStorage if update fails
+        setAddedStocks(addedStocks);setSaveError(true);return
       }} else {
       localStorage.setItem('addedStocks', JSON.stringify(updated));
     }
@@ -78,13 +79,13 @@ export default function StockMarketOverview({ onStockClick, selectedSymbol, onAl
 
   const handleRemoveStock = async (symbol) => {
     const updated = addedStocks.filter((s) => s.symbol !== symbol);
-    setAddedStocks(updated);
+    setSaveError(false);setAddedStocks(updated);
     if (user) {
       try {
-        await User.updateMyUserData({ stock_watchlist: updated });
+        await base44.auth.updateMe({ stock_watchlist: updated });
       } catch (e) {
 
-        // Fallback to localStorage if update fails
+        setAddedStocks(addedStocks);setSaveError(true);return
       }} else {
       localStorage.setItem('addedStocks', JSON.stringify(updated));
     }
@@ -168,6 +169,7 @@ export default function StockMarketOverview({ onStockClick, selectedSymbol, onAl
       </CardHeader>
       <CardContent className="flex-1 overflow-y-auto px-3 py-2 min-h-0">
         <div className="mb-2">
+          {saveError&&<p role="alert" className="text-sm text-red-700">未能保存自选列表，请刷新核对。</p>}
           <StockSearch onAdd={handleAddStock} addedSymbols={allStocks.map((s) => s.symbol)} />
         </div>
         <div className="space-y-1">

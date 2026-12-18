@@ -95,3 +95,27 @@ export function estimate({asset,side,currency,amount,price,limit}){
   if(![gross,fee,net].every(v=>Number.isFinite(v)&&v>0))return null
   return {from,to,rate,amount,fee,feeAsset:stock?currency:to,net,limit,side,currency}
 }
+
+export function stockList(user,defaults,current){
+  const map=new Map()
+  const add=(s,name,group)=>{
+    const item=instrument(s)
+    if(item?.type!=='stock')return
+    const existing=map.get(item.symbol)
+    if(!existing)map.set(item.symbol,{symbol:item.symbol,name:name||item.name||'',group})
+    else if(!existing.name&&name)existing.name=name
+  }
+  for(const wallet of [user?.wallet_balances,user?.locked_balances]){
+    for(const [key,qty] of Object.entries(wallet||{}))if(qty>0)add(code(key),'','持仓')
+  }
+  for(const stock of user?.stock_watchlist||[])add(stock.symbol,stock.name,'自选')
+  for(const stock of defaults)add(stock.symbol,stock.name,'列表')
+  add(current,'','当前')
+  return [...map.values()]
+}
+export function appendWatchlist(existing,stock){
+  const asset=instrument(stock.symbol)
+  if(asset?.type!=='stock'||!Array.isArray(existing))throw Error('无效股票')
+  if(existing.some(row=>code(row.symbol)===asset.symbol))return existing
+  return [...existing,{symbol:asset.symbol,name:stock.name||asset.symbol}]
+}

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {instrument,assetUrl,balance,estimate,history,movement} from '../src/lib/assetDesk.js'
+import {stockList,appendWatchlist,instrument,assetUrl,balance,estimate,history,movement} from '../src/lib/assetDesk.js'
 
 test('routes preserve crypto namespace and exclude reserved keys',()=>{
   assert.equal(assetUrl('crypto_btc'),'/Asset/CRYPTO_BTC')
@@ -50,4 +50,21 @@ test('account history uses executed date, matched symbol, actual units and net p
   assert.deepEqual(movement(rows[0]),[2,99.9])
   assert.equal(movement({...rows[0],status:'pending'}),null)
   assert.equal(movement({...rows[0],fee:null}),null)
+})
+
+test('picker lists available, locked and frozen holdings only once before watchlist and defaults',()=>{
+  const user={wallet_balances:{usd:1,crypto_btc:2,pltr:1,frozen_intc:3},locked_balances:{intc:5,gold:3},stock_watchlist:[{symbol:'MSFT',name:'Microsoft'}]}
+  const list=stockList(user,[{symbol:'INTC',name:'Intel'},{symbol:'AAPL'}],'INTC')
+  assert.deepEqual(list.map(r=>r.symbol),['PLTR','INTC','MSFT','AAPL'])
+  assert.equal(list[1].name,'Intel')
+  assert.equal(list[1].group,'持仓')
+  assert.equal(list[2].group,'自选')
+})
+test('watchlist never silently adds a second copy or a wallet currency',()=>{
+  const list=appendWatchlist([],{symbol:'intc',name:'Intel'})
+  assert.equal(appendWatchlist(list,{symbol:'INTC'}),list)
+  assert.throws(()=>appendWatchlist(list,{symbol:'USD'}))
+  assert.throws(()=>appendWatchlist(list,{symbol:'crypto_btc'}))
+  assert.equal(appendWatchlist(list,{symbol:'PLTR'}).length,2)
+  assert.equal(list.length,1)
 })

@@ -1,3 +1,4 @@
+import StockPicker from './usstocks/StockPicker'
 import React,{useState,useRef} from 'react'
 import {Dialog,DialogContent,DialogTitle,DialogDescription} from '@/components/ui/dialog'
 import {executeStockTrade} from '@/functions/executeStockTrade'
@@ -63,7 +64,10 @@ export default function AssetTicket({asset,user,rows,quote,reload,loading}){
     <div><dt>预计净到账</dt><dd>{precise(o.net)} {display(o.to)}</dd></div>
   </dl>
   return <section className="ad-box ad-ticket" id="deal">
-    <h2>{stock?'证券委托':'资产兑换'} · {display(symbol)}</h2>
+    {stock?<div className="mb-3 flex items-center justify-between gap-2">
+      <StockPicker symbol={symbol} user={user} disabled={busy} refresh={reload}/>
+      <span className="text-sm text-slate-500">USD · {quote?.price?.toFixed(4)??'—'}</span>
+    </div>:<h2>资产兑换 · {display(symbol)}</h2>}
     <fieldset disabled={busy||!!status?.hold} className="min-w-0 space-y-3">
       <div className="ad-options">{['buy','sell'].map(s=><button key={s} aria-pressed={side===s} onClick={()=>change(setSide,s)}>{s==='buy'?'买入':'卖出'} {display(symbol)}</button>)}</div>
       {stock&&<div className="ad-options">{['market','limit'].map(m=><button key={m} aria-pressed={mode===m} onClick={()=>change(setMode,m)}>{m==='limit'?'限价单':'市价单'}</button>)}</div>}

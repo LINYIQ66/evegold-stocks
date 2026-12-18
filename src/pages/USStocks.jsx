@@ -1,5 +1,6 @@
-import {useNavigate} from 'react-router-dom'
-import {assetUrl} from '@/lib/assetDesk'
+import StockPicker from '@/components/usstocks/StockPicker'
+import {useNavigate,useSearchParams} from 'react-router-dom'
+import {assetUrl,instrument} from '@/lib/assetDesk'
 import AssetArt from '@/components/common/AssetArt';
 import React, { useState, useEffect } from "react";
 import { User, Transaction } from "@/entities/all";
@@ -19,7 +20,9 @@ import UraniumHub from "@/components/usstocks/uranium/UraniumHub";
 import { getAlpacaPrices } from "@/functions/getAlpacaPrices";
 
 export default function USStocks() {
-  const selectedSymbol="AAPL"
+  const [params]=useSearchParams()
+  const initial=instrument(params.get('symbol'))
+  const selectedSymbol=initial?.type==='stock'?initial.symbol:'AAPL'
   const navigate=useNavigate()
   const openAsset=symbol=>navigate(assetUrl(symbol))
   const [user, setUser] = useState(null);
@@ -85,7 +88,7 @@ export default function USStocks() {
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2 mt-2">
             <h1 className="eve-title text-2xl font-semibold"><AssetArt page="USStocks" size={46}/>美股交易</h1>
             <button onClick={()=>openAsset(selectedSymbol)} className="text-xl font-bold underline underline-offset-4">{selectedSymbol}　{livePrice ? '$' + livePrice.toFixed(2) : '—'}</button>
-            <button onClick={()=>openAsset(selectedSymbol)} className="rounded-lg bg-amber-200 text-slate-950 text-sm font-semibold px-4 py-2">交易 {selectedSymbol} ↗</button>
+            <StockPicker user={user} symbol={selectedSymbol} overview/>
           </div>
           <p className="text-sm text-slate-200 mt-2">选择下方代码，查看资产介绍、持仓并交易 · 0.1% 手续费</p>
         </header>

@@ -113,7 +113,7 @@ function Detail({asset}){
   const value=position.total!=null&&price?position.total*price:null
   const items=rows?history(rows,symbol):null
   const fmt=n=>exact&&Number.isFinite(n)?String(n):quantity(n,symbol)
-  const marketUrl=stock?'/USStocks':type==='reward'?'/Wallet':'/Trading'
+  const marketUrl=stock?'/USStocks?symbol='+encodeURIComponent(symbol):type==='reward'?'/Wallet':'/Trading'
   const title=fund?.name||name||quote?.name||user?.stock_watchlist?.find(s=>s.symbol===symbol)?.name
   return <div className="asset-desk min-h-screen"><div className="mx-auto max-w-6xl">
     <nav className="flex gap-4 items-center pb-3">
