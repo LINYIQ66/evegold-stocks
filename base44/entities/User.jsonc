@@ -283,6 +283,93 @@
         "eve": {
           "type": "number",
           "default": 0
+        },
+        "crypto_btc": {
+          "type": "number"
+        },
+        "crypto_eth": {
+          "type": "number"
+        },
+        "crypto_sol": {
+          "type": "number"
+        },
+        "crypto_bnb": {
+          "type": "number"
+        },
+        "crypto_xrp": {
+          "type": "number"
+        },
+        "crypto_ada": {
+          "type": "number"
+        },
+        "crypto_doge": {
+          "type": "number"
+        },
+        "crypto_avax": {
+          "type": "number"
+        },
+        "crypto_link": {
+          "type": "number"
+        },
+        "crypto_ltc": {
+          "type": "number"
+        },
+        "aapl": {
+          "type": "number"
+        },
+        "msft": {
+          "type": "number"
+        },
+        "nvda": {
+          "type": "number"
+        },
+        "amzn": {
+          "type": "number"
+        },
+        "googl": {
+          "type": "number"
+        },
+        "meta": {
+          "type": "number"
+        },
+        "tsla": {
+          "type": "number"
+        },
+        "amd": {
+          "type": "number"
+        },
+        "intc": {
+          "type": "number"
+        },
+        "sndk": {
+          "type": "number"
+        },
+        "mu": {
+          "type": "number"
+        },
+        "mstr": {
+          "type": "number"
+        },
+        "pltr": {
+          "type": "number"
+        },
+        "hood": {
+          "type": "number"
+        },
+        "nflx": {
+          "type": "number"
+        },
+        "orcl": {
+          "type": "number"
+        },
+        "coin": {
+          "type": "number"
+        },
+        "baba": {
+          "type": "number"
+        },
+        "crwv": {
+          "type": "number"
         }
       },
       "rls": {
@@ -388,6 +475,93 @@
         "eve": {
           "type": "number",
           "default": 0
+        },
+        "crypto_btc": {
+          "type": "number"
+        },
+        "crypto_eth": {
+          "type": "number"
+        },
+        "crypto_sol": {
+          "type": "number"
+        },
+        "crypto_bnb": {
+          "type": "number"
+        },
+        "crypto_xrp": {
+          "type": "number"
+        },
+        "crypto_ada": {
+          "type": "number"
+        },
+        "crypto_doge": {
+          "type": "number"
+        },
+        "crypto_avax": {
+          "type": "number"
+        },
+        "crypto_link": {
+          "type": "number"
+        },
+        "crypto_ltc": {
+          "type": "number"
+        },
+        "aapl": {
+          "type": "number"
+        },
+        "msft": {
+          "type": "number"
+        },
+        "nvda": {
+          "type": "number"
+        },
+        "amzn": {
+          "type": "number"
+        },
+        "googl": {
+          "type": "number"
+        },
+        "meta": {
+          "type": "number"
+        },
+        "tsla": {
+          "type": "number"
+        },
+        "amd": {
+          "type": "number"
+        },
+        "intc": {
+          "type": "number"
+        },
+        "sndk": {
+          "type": "number"
+        },
+        "mu": {
+          "type": "number"
+        },
+        "mstr": {
+          "type": "number"
+        },
+        "pltr": {
+          "type": "number"
+        },
+        "hood": {
+          "type": "number"
+        },
+        "nflx": {
+          "type": "number"
+        },
+        "orcl": {
+          "type": "number"
+        },
+        "coin": {
+          "type": "number"
+        },
+        "baba": {
+          "type": "number"
+        },
+        "crwv": {
+          "type": "number"
         }
       },
       "rls": {

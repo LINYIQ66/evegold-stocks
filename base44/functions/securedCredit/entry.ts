@@ -1,5 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.67'
-import { APR, amountDue, balances, keyFor } from '../../shared/credit.js'
+import { APR, AUTO_CAP, cashKey, amountDue, balances, keyFor } from '../../shared/credit.js'
 
 export default async function(req) {
   const fail = error => Response.json({ success: false, error })
@@ -28,13 +28,15 @@ export default async function(req) {
       amount = amountDue(loan)
       if (amount !== body.amount) return fail('应还金额已变化，请刷新')
     } else {
-      const { group, symbol, units, principal } = body
+      const { group, symbol, units, principal, currency='USD' } = body
+      cashKey(currency)
+      if (principal > AUTO_CAP) return fail('单笔自动审批上限为 500,000')
       const key = keyFor(group, symbol)
       const crypto = group === 'crypto'
       const { data } = await client.functions.invoke(crypto ? 'getCryptoPrices' : 'getStockPrices', {})
       const price = crypto ? data?.prices?.[key] : data?.prices?.[symbol]?.price
       if (!Number.isFinite(price) || price <= 0 || data.fallback) return fail('暂无可用报价')
-      loan = {...owner, group, symbol, units, principal, price, apr:APR}
+      loan = {...owner, group, symbol, units, principal, currency, price, apr:APR}
       amount = principal
     }
     const next = balances(account, loan, amount, repay, loan.price)
@@ -47,15 +49,26 @@ export default async function(req) {
     } else {
       loan = await SecuredLoan.create({...loan,status:'opening'})
     }
-    const result = await User.updateMany({id:account.id,updated_date:body.version},{$set:next})
-    if (result.updated === 0) {
-      await SecuredLoan.update(loan.id,{status:repay ? 'active' : 'cancelled'})
-      return fail('余额已变化，请刷新重试')
+    // All contenders publish their pending row before checking for competing writes.
+    // A stale request cannot take over after the first writer finishes.
+    const [first,other] = await SecuredLoan.filter({...owner,status:{$in:['opening','closing']}},'created_date',2)
+    const [fresh] = await User.filter({email:me.email})
+    if (!first || !fresh) throw Error('Missing reservation')
+    if (other || first.id !== loan.id || fresh.id !== account.id || fresh.updated_date !== body.version) {
+      await SecuredLoan.update(loan.id,repay ? {status:'active',settlement:0} : {status:'cancelled'})
+      return fail('已有其他操作或余额已变化，请刷新')
     }
-    if (result.updated !== 1) throw Error('Wallet update unconfirmed')
+    const currency=loan.currency ?? 'USD'
+    const cash=cashKey(currency)
+    const key=keyFor(loan.group,loan.symbol)
+    await User.update(account.id,next)
+    const [posted]=await User.filter({email:me.email})
+    if (posted?.id !== account.id || posted.wallet_balances?.[cash] !== next.wallet_balances[cash] ||
+        posted.wallet_balances?.[key] !== next.wallet_balances[key] ||
+        posted.locked_balances?.[key] !== next.locked_balances[key]) throw Error('Wallet update unconfirmed')
     const asset = keyFor(loan.group,loan.symbol).toUpperCase()
     await Transaction.create({...owner, transaction_type:repay ? 'repayment' : 'loan', status:'completed',
-      amount_usd:amount, reference_id:loan.id, from_asset:repay ? 'USD' : asset, to_asset:repay ? asset : 'USD',
+      amount_usd:amount, reference_id:loan.id, from_asset:repay ? currency : asset, to_asset:repay ? asset : currency, native_amount:amount, fee_usd:0,
       description:'SecuredLoan ' + loan.id})
     await SecuredLoan.update(loan.id,{status:repay ? 'repaid' : 'active'})
     return Response.json({success:true})

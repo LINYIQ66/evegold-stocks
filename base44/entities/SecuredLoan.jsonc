@@ -14,6 +14,7 @@
     "units": {
       "type": "number"
     },
+    "currency": {"type":"string","enum":["USD","USDT"]},
     "principal": {
       "type": "number"
     },

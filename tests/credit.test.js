@@ -40,12 +40,11 @@ const handler=(await import('data:text/javascript;base64,'+Buffer.from(src).toSt
 function fixture(){
   let user=structuredClone(account)
   const rows=[],tx=[]
-  const match=(row,q)=>Object.entries(q).every(([k,v])=>row[k]===v)
+  const match=(row,q)=>Object.entries(q).every(([k,v])=>v?.$in ? v.$in.includes(row[k]) : row[k]===v)
   const db={
-    User:{filter:()=>[structuredClone(user)],updateMany:(q,op)=>{
-      if(!match(user,q))return {updated:0}
-      user={...user,...op.$set,updated_date:user.updated_date+'x'}
-      return {updated:1}
+    User:{filter:()=>[structuredClone(user)],update:(id,patch)=>{
+      assert.equal(id,user.id)
+      user={...user,...patch,updated_date:user.updated_date+'x'}
     }},
     SecuredLoan:{
       create:row=>{const doc={...row,id:String(rows.length),created_date:new Date().toISOString()};rows.push(doc);return doc},
@@ -61,9 +60,14 @@ function fixture(){
 test('concurrent submits credit once, full payoff restores stock once',async()=>{
   const f=fixture()
   const results=await Promise.all([f.run(open),f.run(open)])
-  assert.equal(results.filter(r=>r.success).length,1)
+  assert.ok(results.filter(r=>r.success).length<=1)
+  if (!results.some(r=>r.success)) {
+    assert.equal(f.tx.length,0)
+    assert.ok(f.rows.every(r=>r.status==='cancelled'))
+    assert.equal((await f.run(open)).success,true)
+  }
   assert.equal(f.user().wallet_balances.usd,160)
-  const pay={action:'repay',id:'0',version:'v1x',amount:140}
+  const pay={action:'repay',id:f.rows.find(row=>row.status==='active').id,version:'v1x',amount:140}
   assert.equal((await f.run(pay)).success,true)
   assert.equal((await f.run({...pay,version:'v1xx'})).success,false)
   assert.deepEqual(f.user().wallet_balances,account.wallet_balances)
@@ -84,4 +88,33 @@ test('unverified accounts cannot open new loans',async()=>{
   f.user().kyc_status='pending'
   assert.equal((await f.run(open)).success,false)
   assert.equal(f.rows.length,0)
+})
+
+test('USDT credits and repays only the original wallet',async()=>{
+  const f=fixture()
+  assert.equal((await f.run({...open,currency:'USDT'})).success,true)
+  assert.equal(f.user().wallet_balances.usdt,140)
+  assert.equal(f.user().wallet_balances.usd,20)
+  assert.equal(f.tx[0].to_asset,'USDT')
+  assert.equal((await f.run({action:'repay',id:'0',amount:140,currency:'USD',version:'v1x'})).success,true)
+  assert.equal(f.user().wallet_balances.usdt,0)
+  assert.equal(f.tx[1].from_asset,'USDT')
+})
+test('inclusive automatic limit and strict currency',async()=>{
+  for(const currency of ['USD','USDT']){
+    const f=fixture()
+    f.user().wallet_balances.aapl=9000
+    const request={...open,currency,units:9000,principal:500000}
+    assert.equal((await f.run({...request,principal:500000.01})).success,false)
+    assert.equal((await f.run({...request,currency:'BTC'})).success,false)
+    assert.equal((await f.run(request)).success,true)
+  }
+})
+test('unconfirmed wallet writes block retry and never issue receipt',async()=>{
+  const f=fixture()
+  f.db.User.update=()=>{}
+  assert.equal((await f.run(open)).success,false)
+  assert.equal((await f.run(open)).success,false)
+  assert.equal(f.rows.length,1)
+  assert.equal(f.tx.length,0)
 })
