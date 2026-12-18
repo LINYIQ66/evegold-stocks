@@ -1,3 +1,4 @@
+import AssetArt from '@/components/common/AssetArt';
 import React, { useState, useEffect } from "react";
 import { User, Transaction } from "@/entities/all";
 import { getUserTransactions } from "@/functions/getUserTransactions";
@@ -119,7 +120,7 @@ export default function USStocks() {
         <header className="engraving rounded-2xl p-5 sm:px-7 mb-4">
           <p className="text-xs tracking-widest text-amber-200">EVEGOLD　/　US MARKETS</p>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2 mt-2">
-            <h1 className="text-2xl font-semibold">美股交易</h1>
+            <h1 className="eve-title text-2xl font-semibold"><AssetArt page="USStocks" size={46}/>美股交易</h1>
             <strong className="text-xl">{selectedSymbol}　{livePrice ? '$' + livePrice.toFixed(2) : '—'}</strong>
             <a href="#stock-trade" className="rounded-lg bg-amber-200 text-slate-950 text-sm font-semibold px-4 py-2 hover:bg-amber-100">前往交易 ↓</a>
           </div>
@@ -132,7 +133,7 @@ export default function USStocks() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.1 }}
-            className="lg:col-span-2 min-w-0 h-[410px] sm:h-[520px]"
+            className="lg:col-span-2 min-w-0 h-[320px] sm:h-[420px]"
           >
             <StockChart symbol={selectedSymbol} />
           </motion.div>

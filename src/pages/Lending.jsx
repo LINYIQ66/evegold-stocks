@@ -111,12 +111,12 @@ export default function Lending() {
   return (
     <div className="desk min-h-screen p-3 md:p-6">
       <div className="max-w-6xl mx-auto space-y-4">
-        <header className="engraving rounded-2xl p-6 sm:p-9">
+        <header className="engraving rounded-2xl p-4 sm:p-6">
           <Vault />
           <div className="relative">
             <p className="tracking-widest text-xs text-amber-200">EVE FINANCE　/　CREDIT</p>
-            <h1 className="text-3xl font-semibold mt-5">借贷中心</h1>
-            <p className="text-sm text-slate-200 mt-3">加密货币 · 代币化美股</p>
+            <h1 className="text-3xl font-semibold mt-2">借贷中心</h1>
+            <p className="text-sm text-slate-200 mt-1">加密货币 · 代币化美股</p>
             <p className="mt-2 text-sm">最高可借市值的 <b className="text-3xl text-amber-200">70%</b></p>
           </div>
         </header>

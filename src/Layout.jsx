@@ -1,3 +1,4 @@
+import '@/components/common/Finance.css';
 import React, { useState, useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { createPageUrl } from "@/utils";
@@ -133,11 +134,11 @@ const SidebarMenuContent = ({ visibleNavItems, location, isGuest }) => {
           <SidebarMenuButton 
             asChild 
             onClick={handleMenuClick}
-            className={`transition-colors duration-150 rounded-lg h-10 ${
+            className={`transition-colors duration-150 rounded-lg h-10 md:h-9 ${
               isGuest && item.page === 'Account'
                 ? 'bg-amber-100 text-slate-900 hover:bg-amber-200'
                 : location.pathname.toLowerCase() === item.url.toLowerCase()
-                  ? 'bg-slate-900 text-white shadow-sm hover:bg-teal-900 hover:text-white'
+                  ? 'bg-gradient-to-r from-slate-950 to-teal-800 text-white shadow-sm hover:bg-teal-900 hover:text-white'
                   : 'text-slate-600 hover:bg-teal-50 hover:text-teal-900'
             }`}
           >
@@ -152,7 +153,7 @@ const SidebarMenuContent = ({ visibleNavItems, location, isGuest }) => {
   );
 };
 
-const AppLayout = ({ children }) => {
+const AppLayout = ({ children, page }) => {
   const location = useLocation();
   const [user, setUser] = useState(null);
   const { t, language } = useLanguage();
@@ -189,9 +190,9 @@ const AppLayout = ({ children }) => {
 
   return (
     <SidebarProvider>
-      <div className="min-h-screen flex w-full bg-gradient-to-br from-slate-50 to-blue-50">
+      <div className="eve-shell min-h-screen flex w-full bg-gradient-to-br from-slate-50 to-blue-50">
         <Sidebar className="border-r border-slate-200/50 bg-white">
-          <SidebarHeader className="border-b border-slate-200/50 p-6 bg-white">
+          <SidebarHeader className="border-b border-slate-200/50 p-4 bg-white">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl overflow-hidden shadow-lg">
                 <img 
@@ -280,7 +281,7 @@ const AppLayout = ({ children }) => {
             </div>
           </header>
 
-          <div className="flex-1 overflow-auto">
+          <div className="eve-page flex-1 overflow-auto" data-page={page}>
             <MotionConfig reducedMotion="user">{children}</MotionConfig>
           </div>
         </main>
@@ -294,7 +295,7 @@ const AppLayout = ({ children }) => {
 export default function Layout({ children, currentPageName }) {
     return (
         <LanguageProvider>
-            <AppLayout>
+            <AppLayout page={currentPageName}>
                 {children}
             </AppLayout>
         </LanguageProvider>

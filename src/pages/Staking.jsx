@@ -1,3 +1,4 @@
+import AssetArt from '@/components/common/AssetArt';
 import { walletOperation } from '@/lib/walletOperation';
 import React, { useState, useEffect } from "react";
 import { User, Stake } from "@/entities/all";
@@ -93,7 +94,7 @@ export default function Staking() {
           className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4"
         >
           <div>
-            <h1 className="text-3xl md:text-4xl font-bold bg-gradient-to-r from-slate-900 to-blue-900 bg-clip-text text-transparent">
+            <h1 className="eve-title text-3xl md:text-4xl font-bold bg-gradient-to-r from-slate-900 to-blue-900 bg-clip-text text-transparent"><AssetArt page="Staking" size={52}/>
               质押中心
             </h1>
             <p className="text-slate-600 mt-2">质押您的贵金属，赚取被动收益</p>

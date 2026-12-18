@@ -9,7 +9,7 @@ const TRUST_ICONS = [Shield, Zap, Activity];
 export default function CompactHero({ copy }) {
   return (
     <section className="engraving text-desk-silver">
-      <div className="mx-auto max-w-6xl px-6 py-10 md:py-14 flex flex-col md:flex-row md:items-end md:justify-between gap-6">
+      <div className="mx-auto max-w-6xl px-4 py-6 md:py-9 flex flex-col md:flex-row md:items-end md:justify-between gap-4">
         <div>
           <div className="h-1 w-12 bg-desk-gold rounded-full mb-4" />
           <h1 className="text-2xl md:text-4xl font-bold tracking-tight text-white">{copy.title}</h1>
@@ -21,7 +21,7 @@ export default function CompactHero({ copy }) {
             })}
           </div>
         </div>
-        <div className="flex gap-3 shrink-0 bg-slate-950/75 rounded-xl p-2 flex-wrap">
+        <div className="flex gap-2 shrink-0 self-start md:self-auto flex-wrap">
           <Link to="/Account">
             <Button className="bg-desk-gold text-desk-navy hover:bg-desk-gold/90 font-semibold">
               {copy.start}<ArrowRight className="w-4 h-4 ml-1" />

@@ -1,33 +1,24 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeftRight, BarChart2, Package, Wallet, Banknote, PiggyBank, ChevronRight } from 'lucide-react';
-
-const ITEMS = [
-  { page: 'Trading', icon: ArrowLeftRight },
-  { page: 'USStocks', icon: BarChart2 },
-  { page: 'Physical', icon: Package },
-  { page: 'Wallet', icon: Wallet },
-  { page: 'Lending', icon: Banknote },
-  { page: 'Staking', icon: PiggyBank },
-];
+import {ChevronRight} from 'lucide-react'
+import AssetArt from '@/components/common/AssetArt'
+const ITEMS=['Trading','USStocks','Physical','Wallet','Lending','Staking']
 
 export default function MarketGrid({ copy }) {
   return (
-    <section className="mx-auto max-w-6xl px-6 py-8">
+    <section className="mx-auto max-w-6xl px-3 md:px-5 py-4">
       <h2 className="text-sm font-semibold text-slate-500 mb-3">{copy.marketsTitle}</h2>
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-        {ITEMS.map(({ page, icon: Icon }) => {
+      <div className="grid grid-cols-2 lg:grid-cols-3 gap-2 md:gap-3">
+        {ITEMS.map((page) => {
           const [title, desc] = copy.markets[page];
           return (
-            <Link key={page} to={`/${page}`} className="group flex items-center gap-3 rounded-xl border bg-white p-4 hover:border-desk-gold transition-colors">
-              <div className="w-10 h-10 rounded-lg bg-desk-navy flex items-center justify-center shrink-0">
-                <Icon className="w-5 h-5 text-desk-gold" />
-              </div>
+            <Link key={page} to={`/${page}`} className="eve-market group flex flex-wrap sm:flex-nowrap items-center gap-2 rounded-xl border bg-white p-2 md:p-3 hover:border-desk-gold transition-colors">
+              <AssetArt page={page}/>
               <div className="min-w-0 flex-1">
                 <p className="font-semibold text-slate-900">{title}</p>
-                <p className="text-xs text-slate-500 truncate">{desc}</p>
+                <p className="hidden sm:block text-xs text-slate-500 truncate">{desc}</p>
               </div>
-              <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-desk-gold" />
+              <ChevronRight className="hidden sm:block w-4 h-4 text-slate-300 group-hover:text-desk-gold" />
             </Link>
           );
         })}

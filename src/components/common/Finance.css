@@ -1,0 +1,79 @@
+/* Compact the content area while leaving controls and dialogs at their native sizes. */
+.eve-page {
+  --edge:clamp(12px,1.7vw,22px);
+  --space:clamp(12px,1.2vw,18px);
+  background:#f3f6fa;
+  font-variant-numeric:tabular-nums;
+}
+.eve-page > .min-h-screen:not(.eve-login) {
+  padding:var(--edge);
+  background:radial-gradient(ellipse 80% 420px at 0 0,#dcf4f3,transparent),radial-gradient(ellipse 70% 400px at 100% 0,#e4e8ff,transparent),#f3f6fa;
+}
+.eve-page :is(.gap-6,.gap-8){gap:var(--space)}
+.eve-page :is(.mb-6,.mb-8,.mb-10){margin-bottom:var(--space)}
+.eve-page :is(.space-y-6,.space-y-8)>:not([hidden])~:not([hidden]){margin-top:var(--space)}
+.eve-page :is(div,section,header).p-6{padding:var(--space)}
+.eve-page div.p-6.pt-0{padding-top:0}
+.eve-page :is(.shadow-xl,.shadow-lg):not(button){box-shadow:0 4px 18px #1934540d,0 1px 3px #22375508}
+.eve-page .engraving{background:radial-gradient(ellipse at 90% 0%,#09696270,transparent 58%),linear-gradient(112deg,#081427,#193660 60%,#114e59)}
+.eve-page[data-page="USStocks"] .engraving{background:linear-gradient(112deg,#101a39,#234979 60%,#47418b)}
+.eve-page[data-page="Lending"] .engraving{background:linear-gradient(112deg,#0b1531,#31296a 66%,#186578)}
+.eve-page .eve-title{display:flex;align-items:center;gap:.55rem;font-size:clamp(1.35rem,2vw,1.75rem);line-height:1.2}
+.asset-art{flex:none;filter:drop-shadow(0 4px 4px #28416613)}
+.eve-market{background:linear-gradient(125deg,var(--tint,#fff6d9),white 56%);border-color:#dce5ef}
+.eve-market:nth-child(2){--tint:#deeeff}
+.eve-market:nth-child(3){--tint:#ffeed0}
+.eve-market:nth-child(4){--tint:#d6faf6}
+.eve-market:nth-child(5){--tint:#ede6ff}
+.eve-market:nth-child(6){--tint:#ffdfdc}
+.eve-login {
+  display:grid;place-items:center;min-height:100vh;min-height:100svh;
+  padding:20px;color:white;background:
+  radial-gradient(ellipse at 25% 20%,#17507575,transparent 48%),
+  radial-gradient(ellipse at 85% 75%,#00595678,transparent 46%),#050e20;
+}
+.eve-login section{
+  text-align:center;width:min(100%,380px);padding:clamp(20px,5vh,40px) 28px;
+  background:linear-gradient(145deg,#183356ba,#08152de6 70%);border:1px solid #b5ddff30;border-radius:28px;
+  box-shadow:0 26px 90px #01081661,inset 0 1px #ffffff15;
+}
+.eve-login button{color:#271b08;background:linear-gradient(108deg,#f1b65c,#ffedae 60%,#f6c97e)}
+.eve-login button:hover{filter:brightness(1.08)}
+.eve-login nav{justify-content:center;font-size:11px;margin-top:22px;gap:12px;color:#c0cfe6}
+.eve-login nav a{text-decoration:none}
+.eve-orbit{display:grid;place-items:center;position:relative;height:clamp(132px,30svh,248px);perspective:580px;background:radial-gradient(ellipse,#3b79a476,transparent 66%)}
+.eve-orbit::before,.eve-orbit::after{content:"";position:absolute;width:86%;height:34%;border-radius:50%;border:1px solid #55ece699;transform:rotate(-18deg);box-shadow:0 0 16px #36ffd419}
+.eve-orbit::after{width:74%;border-color:#ffdc8866;transform:rotate(24deg)}
+.eve-mint{width:clamp(90px,17svh,140px);aspect-ratio:1;position:relative;transform-style:preserve-3d;transform:rotateX(12deg) rotateY(-25deg) rotateZ(8deg)}
+.eve-mint>*{position:absolute;inset:0;border-radius:50%;background:linear-gradient(165deg,#fff7c9,#cb791f 27%,#fddc73 49%,#774317 88%,#ffe892)}
+.eve-mint b{display:grid;place-items:center;transform:translateZ(7px);background:conic-gradient(from .15turn,#faebbc,#b8782d,#ffdf8c,#fff4cf,#bf7526,#faebbc);border:3px solid #ffda84;box-shadow:inset 0 0 0 3px #9c5a215c,inset 0 0 0 6px #fff2b8a6;color:#86521d;font:700 clamp(54px,10svh,84px)/1 Georgia,serif;text-shadow:1px 2px #fff6c5;backface-visibility:hidden}
+.eve-mint b:last-child{transform:rotateY(180deg) translateZ(7px)}
+@media(prefers-reduced-motion:no-preference){
+  .eve-mint{animation:eve-spin 9s ease-in-out infinite}
+  .eve-market .asset-art{transition:transform .25s ease}
+  .eve-market:hover .asset-art{transform:translateY(-3px) rotate(-5deg)}
+}
+@keyframes eve-spin{
+  0%,100%{transform:rotateX(12deg) rotateY(-25deg) rotateZ(8deg)}
+  50%{transform:translateY(-7px) rotateX(-12deg) rotateY(205deg) rotateZ(-8deg)}
+}
+@media(max-width:640px){
+  .eve-page .asset-art{width:40px;height:40px}
+  .eve-page .eve-market{gap:5px;font-size:13px}
+  .eve-page .eve-market .asset-art{width:36px;height:36px}
+  .eve-page .grid>:not(button){min-width:0}
+  .eve-page :is(.p-5,.p-8):not(button,input){padding:14px}
+  .eve-page .engraving{padding:16px}
+  .eve-page .text-4xl{font-size:1.65rem;line-height:1.2}
+  .eve-page .text-3xl{font-size:1.5rem;line-height:1.25}
+  .eve-page input[type=number]{font-size:16px}
+}
+
+.eve-shell:has(.eve-login)>:not(main),.eve-shell:has(.eve-login)>main>header{display:none}
+
+#superintelligence-2027 section[id]{padding-block:clamp(24px,3vw,44px)}
+@media(max-width:640px){
+  .eve-page > .min-h-screen:not(.eve-login){padding-bottom:calc(80px + env(safe-area-inset-bottom))}
+  .eve-page .eve-title+ p{margin-top:4px;font-size:13px}
+  .eve-page .eve-market p{overflow-wrap:anywhere}
+}

@@ -1,3 +1,4 @@
+import AssetArt from '@/components/common/AssetArt';
 import React, { useState, useEffect } from "react";
 import { User, FundRequest, SystemSetting } from "@/entities/all";
 import { uploadDocument } from '@/lib/privateDocuments';
@@ -166,7 +167,7 @@ export default function Wallet() {
             className="flex flex-col md:flex-row justify-between items-start md:items-center mb-4 gap-3"
           >
             <div>
-              <h1 className="text-2xl md:text-3xl font-bold bg-gradient-to-r from-slate-900 to-blue-900 bg-clip-text text-transparent">
+              <h1 className="eve-title text-2xl md:text-3xl font-bold bg-gradient-to-r from-slate-900 to-blue-900 bg-clip-text text-transparent"><AssetArt page="Wallet" size={52}/>
                 {t('wallet.title')}
               </h1>
               <p className="text-slate-600 mt-2">{t('wallet.subtitle')}</p>

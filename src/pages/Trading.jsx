@@ -1,3 +1,4 @@
+import AssetArt from '@/components/common/AssetArt';
 import React, { useState, useEffect } from "react";
 import { User } from "@/entities/all";
 import { Card, CardContent } from "@/components/ui/card";
@@ -119,12 +120,12 @@ export default function Trading() {
           className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4"
         >
           <div>
-            <h1 className="text-3xl md:text-4xl font-bold bg-gradient-to-r from-slate-900 to-blue-900 bg-clip-text text-transparent">
+            <h1 className="eve-title text-3xl md:text-4xl font-bold bg-gradient-to-r from-slate-900 to-blue-900 bg-clip-text text-transparent"><AssetArt page="Trading" size={52}/>
               交易中心
             </h1>
             <p className="text-slate-600 mt-2">以市场价格交易贵金属及加密货币</p>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2">
             <Badge className="bg-green-100 text-green-800">
               <Zap className="w-3 h-3 mr-1" />
               {quoteUnavailable ? '报价暂不可用' : '展示价仅供参考 · 交易按真实报价'}

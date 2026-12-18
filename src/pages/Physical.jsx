@@ -1,3 +1,4 @@
+import AssetArt from '@/components/common/AssetArt';
 import { walletOperation } from '@/lib/walletOperation';
 import React, { useState, useEffect } from "react";
 import { User, PhysicalProduct } from "@/entities/all";
@@ -89,7 +90,7 @@ export default function Physical() {
                 <div className="max-w-7xl mx-auto">
                     <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }} className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
                         <div>
-                            <h1 className="text-3xl md:text-4xl font-bold bg-gradient-to-r from-slate-900 to-blue-900 bg-clip-text text-transparent">
+                            <h1 className="eve-title text-3xl md:text-4xl font-bold bg-gradient-to-r from-slate-900 to-blue-900 bg-clip-text text-transparent"><AssetArt page="Physical" size={52}/>
                                 实物资产
                             </h1>
                             <p className="text-slate-600 mt-2">将您的数字资产兑换为真实有形的产品。</p>
