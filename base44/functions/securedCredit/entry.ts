@@ -16,6 +16,11 @@ export default async function(req) {
     const [account] = await User.filter({email: me.email})
     if (!repay && (account?.kyc_status !== 'approved' || account?.account_status === 'suspended')) return fail('请先完成账户认证')
     const owner = {user_email: me.email}
+    if (!repay && body.requestId !== undefined) {
+      if (typeof body.requestId!=='string' || !/^[a-f0-9-]{36}$/.test(body.requestId)) return fail('无效请求编号')
+      const [previous]=await SecuredLoan.filter({...owner,request_id:body.requestId},'-created_date',1)
+      if (previous) return fail('借款申请已收到，请核对借据，勿重复提交')
+    }
     const pending = await SecuredLoan.filter({...owner,status:{$in:['opening','closing']}},'-created_date',1)
     if(pending.length) return fail('已有操作待核账，请勿重复提交')
     if (!account?.updated_date || account.updated_date !== body.version) return fail('账户已变化，请刷新后重试')
@@ -37,7 +42,7 @@ export default async function(req) {
       const { data } = await client.functions.invoke(crypto ? 'getCryptoPrices' : 'getStockPrices', {})
       const price = crypto ? data?.prices?.[key] : data?.prices?.[symbol]?.price
       if (!Number.isFinite(price) || price <= 0 || data.fallback) return fail('暂无可用报价')
-      loan = {...owner, group, symbol, units, principal, currency, price, apr:APR}
+      loan = {...owner, request_id:body.requestId, group, symbol, units, principal, currency, price, apr:APR}
       amount = principal
     }
     const next = balances(account, loan, amount, repay, loan.price)
@@ -76,6 +81,6 @@ export default async function(req) {
     return Response.json({success:true})
   } catch (error) {
     console.error('securedCredit', error.message)
-    return fail(started ? '操作待核对，请勿重复提交，请联系客服' : '无法办理，请检查额度、余额和报价')
+    return started ? Response.json({success:false,review:true,error:'操作待核对，请勿重复提交，请联系客服'}) : fail('无法办理，请检查额度、余额和报价')
   }
 }

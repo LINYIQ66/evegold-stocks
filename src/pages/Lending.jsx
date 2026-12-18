@@ -1,3 +1,4 @@
+import { receipt } from '../components/lending/creditReceipt.js';
 import { walletOperation } from '@/lib/walletOperation';
 import React, { useState, useEffect } from "react";
 import { User, Loan } from "@/entities/all";
@@ -24,6 +25,9 @@ export default function Lending() {
   const [error,setError] = useState('');
   const [updated,setUpdated] = useState('');
   const [ready,setReady] = useState(false);
+  const [busy,setBusy]=useState(false)
+  const [notice,setNotice]=useState('')
+  const inFlight=React.useRef(false)
   const generation = React.useRef(0);
   useEffect(() => { loadData(); }, []);
 
@@ -32,13 +36,18 @@ export default function Lending() {
     setIsLoading(true);
     setReady(false);
     try {
-      const account = await User.me();
+      const bounded=async task=>{
+        let timer
+        try {return await Promise.race([task,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('timeout')),10000)})])}
+        finally {clearTimeout(timer)}
+      }
+      const account = await bounded(User.me());
       if (!account?.email) throw Error();
-      const [legacy,credit,metals,crypto,stocks] = await Promise.all([
+      const [legacy,credit,metals,crypto,stocks] = await bounded(Promise.all([
         Loan.filter({$or:[{user_email:account.email},{created_by_id:account.id}],status:'active'}, '-created_date'),
         base44.entities.SecuredLoan.filter({user_email:account.email,status:{$in:['active','opening','closing']}},'-created_date').catch(()=>null),
         getMetalPrices().catch(()=>null), getCryptoPrices({}).catch(()=>null), getStockPrices({}).catch(()=>null)
-      ]);
+      ]));
       if (generation.current!==id) return;
       const values = Object.fromEntries(Object.entries(stocks?.data?.prices || {}).map(([s,q])=>[s.toLowerCase(),q.price]));
       const metalPrices = metals?.data?.fallback ? null : metals?.data?.prices;
@@ -55,6 +64,29 @@ export default function Lending() {
       if (generation.current===id) setIsLoading(false);
     }
   };
+
+  async function submitCredit(review) {
+    if (inFlight.current) return
+    inFlight.current=true
+    setBusy(true)
+    setNotice('申请已提交，正在核对借据和钱包。请勿重复操作。')
+    try {
+      const request={...review,requestId:crypto.randomUUID()}
+      const result=await receipt(request,
+        payload=>base44.functions.invoke('securedCredit',payload),
+        async payload=>{
+          const filter=payload.action==='borrow'?{request_id:payload.requestId}:{id:payload.id}
+          const [row]=await base44.entities.SecuredLoan.filter({user_email:user.email,...filter},'-created_date',1)
+          return row
+        })
+      setNotice(result.success ? (review.action==='borrow' ? '借款已到账 · '+review.principal.toFixed(2)+' '+review.currency+' · 抵押资产已锁定' : '已结清，抵押资产已解锁') : result.error)
+    } catch {setNotice('请先核对借据及余额，勿重复提交。')}
+    finally {
+      inFlight.current=false
+      setBusy(false)
+      void loadData()
+    }
+  }
 
   async function processMetal(action,payload) {
     try {
@@ -94,13 +126,14 @@ export default function Lending() {
           <button onClick={loadData} disabled={isLoading} className="bg-slate-100 rounded-xl hover:bg-teal-50">{isLoading?'刷新中…':'刷新 '+updated}</button>
         </div>
         {error && <p role="alert" className="text-sm text-amber-800">{error}</p>}
+        {notice && <div role="status" className="rounded-xl border border-teal-200 bg-teal-50 p-4 text-sm font-semibold text-teal-950">{notice}</div>}
         <Tabs defaultValue="crypto" className="space-y-4">
           <TabsList className="grid grid-cols-3 sm:grid-cols-5 h-auto w-full bg-slate-200">
             {[['crypto','加密货币'],['stock','美股'],['calculator','贵金属'],['active','金属借据'],['collateral','金属持仓']].map(([k,label])=>
               <TabsTrigger key={k} value={k} className="py-2 px-1 data-[state=active]:bg-slate-900 data-[state=active]:text-white">{label}</TabsTrigger>)}
           </TabsList>
           {['crypto','stock'].map(group=><TabsContent key={group} value={group}>
-            <CreditDesk group={group} user={user} prices={prices} rows={rows} ready={ready} refresh={loadData}/>
+            <CreditDesk group={group} user={user} prices={prices} rows={rows} ready={ready} busy={busy} onSubmit={submitCredit}/>
           </TabsContent>)}
           <TabsContent value="calculator">
             <LoanCalculator 

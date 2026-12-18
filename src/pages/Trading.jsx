@@ -32,6 +32,13 @@ export default function Trading() {
   const [selectedSymbol, setSelectedSymbol] = useState("GOLD"); // New state for selected symbol
 
   useEffect(() => {
+    const sync=()=>{if(!document.hidden) void loadUserData()}
+    window.addEventListener('focus',sync)
+    document.addEventListener('visibilitychange',sync)
+    return ()=>{window.removeEventListener('focus',sync);document.removeEventListener('visibilitychange',sync)}
+  }, [])
+
+  useEffect(() => {
     loadUserData();
     loadPrices();
     

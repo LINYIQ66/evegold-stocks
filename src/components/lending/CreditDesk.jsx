@@ -1,22 +1,18 @@
 import { quantity } from '../../../base44/shared/statement.js';
-import React, { useState, useRef } from 'react'
+import React, { useState } from 'react'
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog'
-import { base44 } from '@/api/base44Client'
 import { AUTO_CAP, APR, LIMIT, amountDue, assets, ceiling, keyFor } from '../../../base44/shared/credit.js'
 
 export const usd = n => Number.isFinite(n) ? n.toLocaleString('en-US',{style:'currency',currency:'USD'}) : '—'
 const field = 'mt-2 block w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-base font-semibold focus:ring-2 focus:ring-teal-600'
 const action = 'rounded-xl bg-teal-900 px-5 py-3 font-semibold text-white hover:bg-teal-800 disabled:opacity-40'
 export const quote = (row, prices) => prices[keyFor(row.group,row.symbol)]
-export default function CreditDesk({group,user,prices,rows,ready,refresh}) {
+export default function CreditDesk({group,user,prices,rows,ready,busy,onSubmit}) {
   const [currency,setCurrency]=useState('USD')
   const [choice,choose]=useState('')
   const [qty,setQty]=useState('')
   const [cash,setCash]=useState('')
   const [review,setReview]=useState(null)
-  const [busy,setBusy]=useState(false)
-  const [message,notify]=useState('')
-  const submitting=useRef(false)
   const free=s => user?.wallet_balances?.[keyFor(group,s)] || 0
   const symbols=[...assets[group]].sort((a,b)=>Number(free(b)>0)-Number(free(a)>0))
   const symbol=choice || symbols[0]
@@ -30,27 +26,14 @@ export default function CreditDesk({group,user,prices,rows,ready,refresh}) {
     !(units>0 && Number.isFinite(units) && units===Number(units.toFixed(8))) ? '请输入抵押数量，最多 8 位小数' :
     units>free(symbol) ? '可用持仓不足' : !(principal>0 && principal===Number(principal.toFixed(2))) ? '请输入借款金额，最多两位小数' :
     principal>AUTO_CAP ? '单笔自动审批上限为 500,000' : principal>max ? '借款超过抵押市值的 70%' : ''
-  async function submit() {
-    if (submitting.current || !review) return
-    submitting.current=true
-    setBusy(true)
-    try {
-      const {data}=await base44.functions.invoke('securedCredit',review)
-      if (data?.success) {
-        notify(review.action==='borrow'?'已借入 '+review.currency+'，抵押资产已锁定':'已结清，抵押资产已解锁')
-        setQty('');setCash('')
-      } else notify(data?.error || '状态未知，请核对借据后再操作')
-    } catch { notify('未收到确认，请核对借据和余额，勿重复提交') }
-    finally {
-      setReview(null)
-      await refresh()
-      submitting.current=false
-      setBusy(false)
-    }
+  function submit() {
+    if (!review || busy) return
+    setReview(null)
+    setQty('');setCash('')
+    onSubmit(review)
   }
   return <div className="space-y-4">
     <p className="text-sm text-slate-600">最高抵押率 70% · 单笔 ≤ 500,000 USD 或 USDT，审核通过后自动到账 · 仅限已认证账户。整股显示带 ⁺ 表示含零股，提交前请核对实际抵押数量。</p>
-    {message && <p role="status" className="rounded-xl bg-amber-50 p-4 text-sm">{message}</p>}
     <section className="grid gap-4 lg:grid-cols-[1.15fr_1fr]">
       <div className="rounded-2xl bg-white border p-5 space-y-4 text-sm">
         <h2 className="text-lg font-semibold">{group==='crypto'?'加密货币':'代币化美股'}抵押</h2>
@@ -88,7 +71,7 @@ export default function CreditDesk({group,user,prices,rows,ready,refresh}) {
           <div key={k} className="flex justify-between gap-2"><span className="text-slate-500">{k}</span><b>{v}</b></div>)}
         <p className="text-xs text-slate-600 leading-5">价格下跌会提高借款占比。按完整 24 小时计单利，按 1 USDT = 1 USD 计算额度，原币一次性结清后解锁。提交时重新核价。</p>
         <p role="status" className="mt-auto text-amber-800">{reason}</p>
-        <button disabled={busy || !!reason} className={action} onClick={()=>setReview({action:'borrow',currency,group,symbol,units,principal,version:user.updated_date})}>核对借款</button>
+        <button disabled={busy || !!reason} className={action} onClick={()=>setReview({action:'borrow',currency,group,symbol,units,principal,version:user.updated_date})}>{busy?'正在核对借据…':'核对借款'}</button>
       </div>
     </section>
     <h2 className="font-semibold">加密货币与美股借据 · {rows.length}</h2>

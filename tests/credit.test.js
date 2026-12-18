@@ -120,3 +120,22 @@ test('unconfirmed wallet writes block retry and never issue receipt',async()=>{
   assert.equal(f.rows.length,1)
   assert.equal(f.tx.length,0)
 })
+
+import {receipt} from '../src/components/lending/creditReceipt.js'
+const request={...open,currency:'USD',requestId:'12345678-1234-4123-8123-123456789abc'}
+test('a missing response recovers by exact receipt without resubmitting',async()=>{
+  let calls=0
+  const r=await receipt(request,()=>{calls++;return new Promise(()=>{})},async()=>({...request,request_id:request.requestId,status:'active'}),10)
+  assert.equal(r.success,true)
+  assert.equal(calls,1)
+})
+test('a lost response and missing lookup return review, never false success',async()=>{
+  const r=await receipt(request,()=>Promise.reject(Error()),()=>new Promise(()=>{}),10)
+  assert.equal(r.review,true)
+})
+test('loan request ids cannot be replayed on a refreshed account',async()=>{
+  const f=fixture()
+  assert.equal((await f.run(request)).success,true)
+  assert.equal((await f.run({...request,version:'v1x'})).success,false)
+  assert.equal(f.rows.length,1)
+})

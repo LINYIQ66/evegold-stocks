@@ -38,6 +38,13 @@ export default function USStocks() {
   };
 
   useEffect(() => {
+    const sync=()=>{if(!document.hidden) void refreshUser()}
+    window.addEventListener('focus',sync)
+    document.addEventListener('visibilitychange',sync)
+    return ()=>{window.removeEventListener('focus',sync);document.removeEventListener('visibilitychange',sync)}
+  }, [])
+
+  useEffect(() => {
     refreshUser();
     loadTransactions();
 
