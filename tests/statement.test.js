@@ -1,0 +1,72 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { activity, csvCell, period, positions, quantity, summarize } from '../base44/shared/statement.js'
+
+test('display precision never changes holdings or hides dust',()=>{
+  assert.equal(quantity(2.98,'AAPL'),'2⁺')
+  assert.equal(quantity(.009,'NVDA'),'<1')
+  assert.equal(quantity(1.23456,'crypto_btc'),'1.2346')
+  assert.equal(quantity(10,'gold'),'10.00')
+  assert.equal(quantity(10,'usdt'),'10.0000')
+  assert.equal(quantity(.0000001,'crypto_btc'),'<0.0001')
+  const p=positions({wallet_balances:{aapl:1.25,frozen_aapl:.25},locked_balances:{aapl:.5}})
+  assert.deepEqual(p,[{symbol:'AAPL',free:1.25,frozen:.25,locked:.5,total:2}])
+})
+test('Singapore leap month and end-exclusive boundary',()=>{
+  assert.deepEqual(period('2024-02-01','2024-02-29'),{$gte:'2024-01-31T16:00:00.000Z',$lt:'2024-02-29T16:00:00.000Z'})
+  assert.throws(()=>period('2025-02-29','2025-03-01'))
+  assert.throws(()=>period('2025-04-01','2025-03-01'))
+})
+const tx={id:'t',status:'completed',transaction_type:'swap',amount_usd:100,from_asset:'USD',to_asset:'AAPL',fee_usd:.1,exchange_rate:100,created_date:'2024-02-12T10:00:00Z'}
+test('cash ledger groups currencies, counts actual fees once and excludes nonfinal rows',()=>{
+  const rows=[tx,{...tx,status:'pending'},{...tx,status:'failed'},
+    {...tx,from_asset:'AAPL',to_asset:'USD'},
+    {transaction_type:'deposit',asset:'SGD',reference_id:'r',amount_usd:100,native_amount:130,status:'completed'},
+    {transaction_type:'withdrawal',asset:'USD',reference_id:'s',amount_usd:20,status:'completed'}].map(activity)
+  const s=summarize(rows)
+  assert.equal(s.trades,2)
+  assert.equal(s.fees,.2)
+  assert.equal(s.buys,100)
+  assert.equal(s.sells,100)
+  assert.deepEqual(s.funds,[{currency:'SGD',inbound:130,outbound:0},{currency:'USD',inbound:0,outbound:20}])
+  assert.equal(s.exceptions,2)
+})
+test('CSV escapes formulas and separators',()=>{
+  assert.equal(csvCell('=1'),'"\'=1"')
+  assert.equal(csvCell('a,b"c'),'"a,b""c"')
+})
+const moduleCode=readFileSync(new URL('../base44/functions/generateMonthlyInvestmentStatement/entry.ts',import.meta.url),'utf8')
+  .replace(/^import .*@base44.*$/m,'const createClientFromRequest=req=>req.sdk')
+  .replace('npm:jspdf@4.2.1',import.meta.resolve('jspdf'))
+  .replace('../../shared/statement.js',new URL('../base44/shared/statement.js',import.meta.url).href)
+const handle=(await import('data:text/javascript;base64,'+Buffer.from(moduleCode).toString('base64'))).default
+function fixture(){
+  const email='customer@example.test'
+  const logs=[]
+  const list=Array.from({length:501},(_,i)=>({...tx,user_email:email,id:'t'+i}))
+  list.push({...tx,id:'foreign',user_email:'someone-else'})
+  list.push({...tx,id:'carry',created_date:'2024-01-31T12:00:00Z',description:JSON.stringify({executedAt:tx.created_date,sharesReceived:1})})
+  list.push({...tx,id:'out',executed_at:'2024-02-29T16:00:00Z',user_email:email})
+  const empty={filter:async()=>[]}
+  const db={User:{filter:async()=>[{email,id:'a'}]},Transaction:{filter:async(q,sort,limit,skip)=>list.map(r=>({...r,created_by_id:'a'})).slice(skip,skip+limit)},
+    FundRequest:empty,AuditLog:{...empty,create:row=>logs.push(row)}}
+  return {logs,run:opts=>handle({json:async()=>({month:'2024-02',...opts}),sdk:{auth:{me:async()=>({email})},asServiceRole:{entities:db}}})}
+}
+test('no cross-account access, deterministic page deduplication, period by execution',async()=>{
+  const f=fixture()
+  assert.equal((await f.run({userEmail:'other'})).status,403)
+  const report=await (await f.run({format:'json'})).json()
+  assert.equal(report.rows.length,502)
+  assert.equal(report.rows.some(r=>r.id==='carry'),true)
+  assert.equal(report.rows.some(r=>r.id==='foreign'||r.id==='out'),false)
+  assert.equal(f.logs.length,1)
+})
+test('real multipage PDF renders from synthetic data and logs export',async()=>{
+  const f=fixture()
+  const data=await (await f.run({})).json()
+  const pdf=Buffer.from(data.pdfBase64,'base64').toString('latin1')
+  assert.equal(pdf.startsWith('%PDF'),true)
+  assert.ok(pdf.match(/\/Type \/Page\b/g).length>2)
+  assert.equal(f.logs[0].action,'statement_pdf')
+})

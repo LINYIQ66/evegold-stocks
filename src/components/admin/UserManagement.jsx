@@ -1,3 +1,4 @@
+import {positions} from '../../../base44/shared/statement.js';
 import React, { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -40,24 +41,7 @@ export default function UserManagement({ users, isLoading }) {
     }
   };
 
-  const getTotalBalance = (balances) => {
-    if (!balances) return 0;
-    
-    // Mock prices for calculation
-    const prices = {
-      usd: 1,
-      sgd: 0.74,
-      usdt: 1,
-      gold: 2024.50,
-      silver: 24.85,
-      platinum: 1045.30,
-      palladium: 1825.75
-    };
 
-    return Object.entries(balances).reduce((total, [asset, balance]) => {
-      return total + (balance * (prices[asset] || 0));
-    }, 0);
-  };
 
   if (isLoading) {
     return (
@@ -101,7 +85,7 @@ export default function UserManagement({ users, isLoading }) {
                 <TableHead>User</TableHead>
                 <TableHead>Role</TableHead>
                 <TableHead>KYC Status</TableHead>
-                <TableHead>Portfolio Value</TableHead>
+                <TableHead>持仓种类</TableHead>
                 <TableHead>Registration Date</TableHead>
                 <TableHead>Last Active</TableHead>
                 <TableHead>密码</TableHead>
@@ -148,10 +132,7 @@ export default function UserManagement({ users, isLoading }) {
                   </TableCell>
                   
                   <TableCell className="font-semibold">
-                    ${getTotalBalance(user.wallet_balances).toLocaleString('en-US', { 
-                      minimumFractionDigits: 2, 
-                      maximumFractionDigits: 2 
-                    })}
+                    {positions(user).length}
                   </TableCell>
                   
                   <TableCell className="font-mono text-sm">

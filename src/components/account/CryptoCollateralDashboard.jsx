@@ -1,3 +1,7 @@
+import {base44} from '@/api/base44Client'
+import {Link} from 'react-router-dom'
+import {amountDue,keyFor} from '../../../base44/shared/credit.js'
+import {quantity} from '../../../base44/shared/statement.js'
 import React, { useEffect, useState } from 'react';
 import { Loan } from '@/entities/all';
 import { getCryptoPrices } from '@/functions/getCryptoPrices';
@@ -12,12 +16,13 @@ export default function CryptoCollateralDashboard({ user }) {
     let active = true;
     async function load() {
       try {
-        const [loans, crypto, metal] = await Promise.all([
+        const [loans, crypto, metal, secured] = await Promise.all([
           Loan.filter({ $or:[{user_email:user.email},{created_by_id:user.id}], status: 'active' }, '-created_date'),
           getCryptoPrices({}),
           getMetalPrices().catch(() => null),
+          base44.entities.SecuredLoan.filter({user_email:user.email,status:'active'},'-created_date'),
         ]);
-        if (active) setData({ loans: loans.filter(loan => ['BTC', 'ETH'].includes(String(loan.collateral_asset || '').toUpperCase().replace(/^CRYPTO_/, ''))), prices: { usd: 1, ...(metal?.data?.success ? metal.data.prices : {}), ...crypto.data.prices }, loading: false, error: '' });
+        if (active) setData({ secured, loans: loans.filter(loan => ['BTC', 'ETH'].includes(String(loan.collateral_asset || '').toUpperCase().replace(/^CRYPTO_/, ''))), prices: { usd: 1, ...(metal?.data?.success ? metal.data.prices : {}), ...crypto.data.prices }, loading: false, error: '' });
       } catch (error) {
         if (active) setData(previous => ({ ...previous, prices: {}, loading: false, error: '无法获取最新贷款或市场报价，请稍后重试。' }));
       }
@@ -28,8 +33,11 @@ export default function CryptoCollateralDashboard({ user }) {
   }, [user?.email]);
   return (
     <Card className="bg-card shadow-sm">
-      <CardHeader><CardTitle>BTC / ETH 质押贷款看板</CardTitle></CardHeader>
+      <CardHeader><CardTitle>抵押借款</CardTitle></CardHeader>
       <CardContent className="space-y-5">
+        <Link className="text-teal-800 underline" to="/Lending">进入借贷中心 · 申请与结清</Link>
+        {data.secured?.map(r=><p className="border-b py-2 text-sm" key={r.id}>已抵押 {quantity(r.units,keyFor(r.group,r.symbol))} {r.symbol} · 应还 {amountDue(r).toFixed(2)} USD</p>)}
+        <h4 className="text-sm font-semibold">历史 BTC / ETH 借据</h4>
         {data.loading ? <p role="status" className="text-sm text-muted-foreground">正在读取贷款与市场报价…</p> : data.error ? <p role="alert" className="text-sm text-destructive">{data.error}</p> : ['BTC', 'ETH'].map(symbol => {
           const loans = data.loans.filter(loan => String(loan.collateral_asset).toUpperCase().replace(/^CRYPTO_/, '') === symbol);
           const total = loans.reduce((sum, loan) => sum + Number(loan.collateral_amount || 0), 0);

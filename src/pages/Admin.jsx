@@ -279,7 +279,7 @@ export default function Admin() {
             <TabsTrigger value="physical" className="data-[state=active]:bg-blue-600 data-[state=active]:text-white"><Package className="w-4 h-4 mr-2" />Inventory</TabsTrigger>
             <TabsTrigger value="activity" className="data-[state=active]:bg-blue-600 data-[state=active]:text-white"><TrendingUp className="w-4 h-4 mr-2" />Logs</TabsTrigger>
             <TabsTrigger value="reports" className="data-[state=active]:bg-blue-600 data-[state=active]:text-white"><TrendingUp className="w-4 h-4 mr-2" />Reports</TabsTrigger>
-            <TabsTrigger value="statements" className="data-[state=active]:bg-blue-600 data-[state=active]:text-white"><FileText className="w-4 h-4 mr-2" />Statements</TabsTrigger>
+            <TabsTrigger value="statements" className="data-[state=active]:bg-blue-600 data-[state=active]:text-white"><FileText className="w-4 h-4 mr-2" />账单审计</TabsTrigger>
             <TabsTrigger value="users" className="data-[state=active]:bg-blue-600 data-[state=active]:text-white"><Users className="w-4 h-4 mr-2" />Users</TabsTrigger>
             <TabsTrigger value="system" className="data-[state=active]:bg-blue-600 data-[state=active]:text-white"><Settings className="w-4 h-4 mr-2" />System</TabsTrigger>
             <TabsTrigger value="recruitment" className="data-[state=active]:bg-blue-600 data-[state=active]:text-white"><Users className="w-4 h-4 mr-2" />招聘申请</TabsTrigger>
@@ -292,7 +292,7 @@ export default function Admin() {
           <TabsContent value="deliveries"><DeliveryRequests redemptions={physicalRedemptions} onUpdateStatus={handleRedemptionStatusUpdate} isLoading={isLoading} /></TabsContent>
           <TabsContent value="manage"><FundManagement users={users} onAddFunds={addFundsToUser} onDeductFunds={deductFundsFromUser} isLoading={isLoading} /></TabsContent>
           <TabsContent value="physical"><PhysicalInventory products={physicalProducts} onUpdate={handleProductUpdate} onDelete={handleProductDelete} isLoading={isLoading} /></TabsContent>
-          <TabsContent value="activity"><TransactionLogs transactions={transactions} isLoading={isLoading} /></TabsContent>
+          <TabsContent value="activity"><p className="mb-3 text-sm text-slate-600">此处为最近 2,000 条记录的快速预览。完整期间、资金和审计记录请在账单审计中按客户查询。</p><TransactionLogs transactions={transactions} isLoading={isLoading} /></TabsContent>
           <TabsContent value="reports"><AnalyticsReport /></TabsContent>
           <TabsContent value="statements"><StatementGenerator users={users} /></TabsContent>
           <TabsContent value="users"><UserManagement users={users} isLoading={isLoading} /></TabsContent>

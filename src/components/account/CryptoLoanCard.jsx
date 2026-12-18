@@ -16,7 +16,7 @@ export default function CryptoLoanCard({ loan, symbol, prices }) {
     <Card className="border border-border shadow-sm">
       <CardContent className="p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="font-semibold text-foreground">质押 {quantity.toLocaleString('en-US', { maximumFractionDigits: 8 })} {symbol}</span>
+          <span className="font-semibold text-foreground">质押 {quantity.toLocaleString('en-US', { minimumFractionDigits: 4, maximumFractionDigits: 4 })} {symbol}</span>
           <span className="text-sm text-muted-foreground">借款 {Number(loan.loan_amount).toLocaleString('en-US', { maximumFractionDigits: 2 })} {loan.loan_asset}</span>
         </div>
         {ltv === null ? <p role="status" className="text-sm text-muted-foreground">报价暂不可用，无法计算质押率和平仓风险。</p> : (

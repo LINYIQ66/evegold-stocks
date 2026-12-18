@@ -38,12 +38,12 @@ export default function MonthlyInvestmentPdf({ users }) {
   };
 
   return <div className="space-y-3 border-t pt-4">
-    <h3 className="font-semibold">Monthly investment statement (PDF)</h3>
-    <p className="text-sm text-muted-foreground">Completed stock and precious metal trades, by Singapore calendar month.</p>
+    <h3 className="font-semibold">月度综合账单 PDF</h3>
+
     <div className="flex flex-col sm:flex-row gap-2">
       {users && <select aria-label="Client" className="h-10 rounded-md border bg-background px-3" value={email} onChange={e => setEmail(e.target.value)}><option value="">Select client</option>{users.map(u => <option key={u.id} value={u.email}>{u.full_name || u.email} ({u.email})</option>)}</select>}
       <input aria-label="Statement month" type="month" className="h-10 rounded-md border bg-background px-3" value={month} onChange={e => setMonth(e.target.value)} />
-      <Button onClick={download} disabled={busy || !month || (users && !email)}>{busy ? 'Generating PDF...' : 'Download monthly PDF'}</Button>
+      <Button onClick={download} disabled={busy || !month || (users && !email)}>{busy ? 'Generating PDF...' : '下载月结单'}</Button>
     </div>
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
   </div>;

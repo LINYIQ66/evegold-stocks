@@ -164,7 +164,7 @@ export default function LoanCalculator({ user, prices, onCreateLoan, isLoading }
               <div className="flex items-center justify-between">
                 <label className="text-sm font-medium text-slate-700">Required Collateral</label>
                 <span className="text-sm text-slate-500">
-                  Available: {collateralBalance.toFixed(4)}
+                  Available: {collateralBalance.toFixed(2)}
                 </span>
               </div>
               
@@ -205,7 +205,7 @@ export default function LoanCalculator({ user, prices, onCreateLoan, isLoading }
                 className="flex items-center gap-2 text-red-600 text-sm bg-red-50 p-3 rounded-lg"
               >
                 <AlertTriangle className="w-4 h-4" />
-                Insufficient {collateralAsset} balance. You need {requiredCollateral.toFixed(4)} but only have {collateralBalance.toFixed(4)}.
+                Insufficient {collateralAsset} balance. You need {requiredCollateral.toFixed(4)} but only have {collateralBalance.toFixed(2)}.
               </motion.div>
             )}
           </AnimatePresence>

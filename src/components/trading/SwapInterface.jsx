@@ -1,3 +1,4 @@
+import { quantity } from '../../../base44/shared/statement.js';
 import React, { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -133,7 +134,7 @@ export default function SwapInterface({ user, prices, quote, quoteUnavailable, o
           <div className="flex items-center justify-between">
             <label className="text-sm font-medium text-slate-700">从</label>
             <span className="text-sm text-slate-500">
-              余额：{fromBalance.toLocaleString('en-US', { maximumFractionDigits: 8 })} {displayAsset(fromAsset)}
+              余额：{quantity(fromBalance,fromAsset)} {displayAsset(fromAsset)}
             </span>
           </div>
           

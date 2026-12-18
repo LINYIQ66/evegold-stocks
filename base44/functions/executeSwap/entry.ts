@@ -182,6 +182,7 @@ export default async function(req) {
       from_asset: fromAsset,
       to_asset: toAsset,
       amount_usd: transactionValueUSD,
+      source_quantity:numAmount, target_quantity:netAmountToAsset,
       fee_usd: feeValueUSD,
       exchange_rate: exchangeRate,
       status: "pending",

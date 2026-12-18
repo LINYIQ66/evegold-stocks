@@ -1,4 +1,3 @@
-const creditRelease = { enabled: false }
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.67'
 import { APR, amountDue, balances, keyFor } from '../../shared/credit.js'
 
@@ -6,22 +5,25 @@ export default async function(req) {
   const fail = error => Response.json({ success: false, error })
   let started = false
   try {
-    if (!creditRelease.enabled) return fail('安全审核中，资金操作尚未开放')
     const client = createClientFromRequest(req)
     const me = await client.auth.me()
-    if (!me?.email) return fail('请先登录')
+    if (!me?.email) return Response.json({success:false,error:'请先登录'},{status:401})
     const { SecuredLoan, User, Transaction } = client.asServiceRole.entities
     const body = await req.json()
     const repay = body.action === 'repay'
     if (!repay && body.action !== 'borrow') return fail('无效请求')
     const [account] = await User.filter({email: me.email})
-    if (!account?.updated_date || account.updated_date !== body.version) return fail('账户已变化，请刷新后重试')
+    if (!repay && (account?.kyc_status !== 'approved' || account?.account_status === 'suspended')) return fail('请先完成账户认证')
     const owner = {user_email: me.email}
+    const pending = await SecuredLoan.filter({...owner,status:{$in:['opening','closing']}},'-created_date',1)
+    if(pending.length) return fail('已有操作待核账，请勿重复提交')
+    if (!account?.updated_date || account.updated_date !== body.version) return fail('账户已变化，请刷新后重试')
     let loan
     let amount
     if (repay) {
       if (typeof body.id !== 'string') return fail('借据无效')
-      ;[loan] = await SecuredLoan.filter({...owner, id:body.id, status:'active'})
+      const existing = await SecuredLoan.filter({...owner, id:body.id, status:'active'})
+      loan=existing[0]
       if (!loan) return fail('未找到可结清的借据')
       amount = amountDue(loan)
       if (amount !== body.amount) return fail('应还金额已变化，请刷新')
@@ -53,7 +55,7 @@ export default async function(req) {
     if (result.updated !== 1) throw Error('Wallet update unconfirmed')
     const asset = keyFor(loan.group,loan.symbol).toUpperCase()
     await Transaction.create({...owner, transaction_type:repay ? 'repayment' : 'loan', status:'completed',
-      amount_usd:amount, from_asset:repay ? 'USD' : asset, to_asset:repay ? asset : 'USD',
+      amount_usd:amount, reference_id:loan.id, from_asset:repay ? 'USD' : asset, to_asset:repay ? asset : 'USD',
       description:'SecuredLoan ' + loan.id})
     await SecuredLoan.update(loan.id,{status:repay ? 'repaid' : 'active'})
     return Response.json({success:true})

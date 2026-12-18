@@ -74,6 +74,24 @@
     "asset": {
       "type": "string",
       "description": "Single asset involved (for deposits/withdrawals where from/to is the same)"
+    },
+    "native_amount": {
+      "type": "number"
+    },
+    "executed_quantity": {
+      "type": "number"
+    },
+    "source_quantity": {
+      "type": "number"
+    },
+    "target_quantity": {
+      "type": "number"
+    },
+    "reference_id": {
+      "type": "string"
+    },
+    "executed_at": {
+      "type": "string"
     }
   },
   "required": [

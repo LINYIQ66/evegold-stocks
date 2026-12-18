@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from "react";
+import {positions,quantity} from '../../../base44/shared/statement.js';
+import React, { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -83,16 +84,7 @@ export default function FundManagement({ users, onAddFunds, onDeductFunds, isLoa
 
   const selectedUserData = users.find(u => u.id === selectedUser);
 
-  const getTotalValue = (balances, prices = {}) => {
-    if (!balances) return 0;
-    const defaultPrices = {
-      usd: 1, sgd: 0.74, cnh: 0.138, inr: 0.012, myr: 0.213, thb: 0.027, vnd: 0.000041, idr: 0.00006, lak: 0.000045, usdt: 1,
-      gold: 2024.50, silver: 24.85, platinum: 1045.30, palladium: 1825.75
-    };
-    return Object.entries(balances).reduce((total, [asset, balance]) => {
-      return total + (balance * (prices[asset] || defaultPrices[asset] || 0));
-    }, 0);
-  };
+
 
   return (
     <div className="grid lg:grid-cols-2 gap-8">
@@ -246,28 +238,16 @@ export default function FundManagement({ users, onAddFunds, onDeductFunds, isLoa
                 <h4 className="font-semibold text-slate-900 mb-2">{selectedUserData.full_name}</h4>
                 <p className="text-sm text-slate-600 mb-3">{selectedUserData.email}</p>
                 
-                {/* Total Account Value Summary */}
-                <div className="grid grid-cols-2 gap-4 mb-4">
-                  <div className="p-3 bg-blue-50 rounded-lg">
-                    <p className="text-sm font-medium text-blue-700">Available Balance Value</p>
-                    <p className="text-xl font-bold text-blue-900">
-                      ${getTotalValue(selectedUserData.wallet_balances).toFixed(2)}
-                    </p>
-                  </div>
-                  <div className="p-3 bg-orange-50 rounded-lg">
-                    <p className="text-sm font-medium text-orange-700">Locked Balance Value</p>
-                    <p className="text-xl font-bold text-orange-900">
-                      ${getTotalValue(selectedUserData.locked_balances).toFixed(2)}
-                    </p>
-                  </div>
+                <div className="max-h-72 overflow-auto tabular-nums">
+                  <table className="w-full text-right text-sm">
+                    <thead className="sticky top-0 bg-white"><tr>{['持仓','可用','挂单冻结','锁定','合计'].map(label=><th key={label} className="p-2">{label}</th>)}</tr></thead>
+                    <tbody>{positions(selectedUserData).map(p=><tr key={p.symbol} className="border-t">
+                      <th className="p-2">{p.symbol.replace('CRYPTO_','')}</th>
+                      {[p.free,p.frozen,p.locked,p.total].map((n,i)=><td className="p-2" key={i} title={String(n)}>{quantity(n,p.symbol)}</td>)}
+                    </tr>)}</tbody>
+                  </table>
                 </div>
-
-                <div className="p-3 bg-green-50 rounded-lg border border-green-200">
-                  <p className="text-sm font-medium text-green-700">Total Account Value</p>
-                  <p className="text-2xl font-bold text-green-900">
-                    ${(getTotalValue(selectedUserData.wallet_balances) + getTotalValue(selectedUserData.locked_balances)).toFixed(2)}
-                  </p>
-                </div>
+                <small>⁺ 表示另有零股，悬停查看实际数量。未按模拟汇率折算。</small>
               </div>
 
               <Tabs defaultValue="available" className="w-full">
@@ -283,7 +263,7 @@ export default function FundManagement({ users, onAddFunds, onDeductFunds, isLoa
                       <div key={`wallet-${assetOption.value}`} className="flex justify-between items-center p-3 bg-slate-50 rounded-md">
                         <span className="font-medium">{assetOption.label}</span>
                         <span className="text-slate-600">
-                          {balance.toFixed(['vnd', 'idr', 'lak'].includes(assetOption.value) ? 0 : assetOption.value.includes('usd') || assetOption.value === 'sgd' || assetOption.value === 'usdt' || assetOption.value === 'cnh' || assetOption.value === 'inr' || assetOption.value === 'myr' || assetOption.value === 'thb' ? 2 : 4)}
+                          {quantity(balance,assetOption.value)}
                         </span>
                       </div>
                     );
@@ -300,7 +280,7 @@ export default function FundManagement({ users, onAddFunds, onDeductFunds, isLoa
                           {assetOption.label}
                         </span>
                         <span className="text-slate-600">
-                          {balance.toFixed(['vnd', 'idr', 'lak'].includes(assetOption.value) ? 0 : assetOption.value.includes('usd') || assetOption.value === 'sgd' || assetOption.value === 'usdt' || assetOption.value === 'cnh' || assetOption.value === 'inr' || assetOption.value === 'myr' || assetOption.value === 'thb' ? 2 : 4)}
+                          {quantity(balance,assetOption.value)}
                         </span>
                       </div>
                     );

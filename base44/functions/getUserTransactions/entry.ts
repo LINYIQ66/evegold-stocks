@@ -17,7 +17,7 @@ Deno.serve(async (req) => {
 
     // Merge and deduplicate by id
     const txMap = new Map();
-    [...byEmail, ...byCreator].forEach(tx => txMap.set(tx.id, tx));
+    [...byEmail, ...byCreator].filter(tx=>tx.user_email ? tx.user_email===user.email : tx.created_by===user.email).forEach(tx => txMap.set(tx.id, tx));
     const transactions = Array.from(txMap.values())
       .sort((a, b) => new Date(b.created_date) - new Date(a.created_date));
 

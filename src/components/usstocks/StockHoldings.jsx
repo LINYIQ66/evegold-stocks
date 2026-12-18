@@ -1,3 +1,4 @@
+import { quantity } from '../../../base44/shared/statement.js';
 import React, { useState, useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -33,6 +34,11 @@ function calcCostBasis(transactions = []) {
     t.transaction_type === "swap" && t.status === "completed"
   );
 
+  const orderTime = t => {
+    try { return Date.parse(t.executed_at || JSON.parse(t.description || '{}').executedAt || t.created_date); }
+    catch { return Date.parse(t.created_date); }
+  };
+  completed.sort((a,b)=>orderTime(a)-orderTime(b));
   for (const tx of completed) {
     if (!tx.from_asset || !tx.to_asset) continue;
     const toKey = tx.to_asset.toLowerCase();
@@ -44,7 +50,7 @@ function calcCostBasis(transactions = []) {
     if (isBuy) {
       // buying stock: amount_usd = gross spent, net shares = gross*(1-fee)/price
       const price = tx.exchange_rate || 0;
-      const shares = price > 0 ? (tx.amount_usd * (1 - 0.001)) / price : 0;
+      const shares = price > 0 ? (tx.executed_quantity ?? (tx.amount_usd - (tx.fee_usd ?? tx.amount_usd * 0.001)) / price) : 0;
       if (!basis[toKey]) basis[toKey] = { totalShares: 0, totalCost: 0 };
       basis[toKey].totalShares += shares;
       basis[toKey].totalCost += tx.amount_usd; // cost = what user paid
@@ -53,7 +59,7 @@ function calcCostBasis(transactions = []) {
     if (isSell) {
       // selling stock: reduce cost basis proportionally
       const price = tx.exchange_rate || 0;
-      const shares = price > 0 ? tx.amount_usd / price : 0;
+      const shares = price > 0 ? (tx.executed_quantity ?? tx.amount_usd / price) : 0;
       if (basis[fromKey] && basis[fromKey].totalShares > 0) {
         const ratio = Math.min(shares / basis[fromKey].totalShares, 1);
         basis[fromKey].totalCost *= (1 - ratio);
@@ -85,15 +91,16 @@ export default function StockHoldings({ user, prices, onSymbolClick, transaction
 
   const holdings = stockKeys
     .map(key => {
-      const shares = balances[key] || 0;
+      const available = balances[key] || 0;
       const frozenShares = balances[`frozen_${key}`] || 0;
+      const shares = available + frozenShares;
       const symbol = key.toUpperCase();
       const price = prices?.[symbol]?.price || null;
       const change24h = prices?.[symbol]?.change || 0;
       const marketValue = price ? shares * price : null;
 
       const cb = costBasis[key];
-      const avgCost = cb && cb.totalShares > 0 ? cb.totalCost / cb.totalShares : null;
+      const avgCost = cb && cb.totalShares > 0 && Math.abs(cb.totalShares-shares)<1e-6 ? cb.totalCost / cb.totalShares : null;
       const totalCost = avgCost ? avgCost * shares : null;
       const unrealizedPnl = (marketValue !== null && totalCost !== null) ? marketValue - totalCost : null;
       const pnlPct = (unrealizedPnl !== null && totalCost > 0) ? (unrealizedPnl / totalCost) * 100 : null;
@@ -106,11 +113,12 @@ export default function StockHoldings({ user, prices, onSymbolClick, transaction
       };
     });
 
-  const visibleHoldings = holdings.filter(h => h.shares + h.frozenShares >= 0.01);
+  const visibleHoldings = holdings.filter(h => h.shares > 0);
   if (visibleHoldings.length === 0) return null;
 
-  const totalMarketValue = holdings.reduce((s, h) => s + (h.marketValue || 0), 0);
-  const totalCost = holdings.reduce((s, h) => s + (h.totalCost || 0), 0);
+  const comparable = holdings.filter(h=>h.marketValue!==null && h.totalCost!==null);
+  const totalMarketValue = comparable.reduce((s, h) => s + (h.marketValue || 0), 0);
+  const totalCost = comparable.reduce((s, h) => s + (h.totalCost || 0), 0);
   const totalPnl = totalMarketValue - totalCost;
   const totalPnlPct = totalCost > 0 ? (totalPnl / totalCost) * 100 : 0;
 
@@ -145,7 +153,7 @@ export default function StockHoldings({ user, prices, onSymbolClick, transaction
           </div>
         </div>
 
-        {/* Portfolio summary bar (P&L view) */}
+        <p className="text-xs text-slate-500 mt-2">总数含冻结股，⁺ 表示另有零股。盈亏按可用成交记录估算，汇总仅含有成本和报价的持仓。</p>
         {view === "pnl" && totalCost > 0 && (
           <motion.div
             initial={{ opacity: 0, y: -6 }}
@@ -198,9 +206,9 @@ export default function StockHoldings({ user, prices, onSymbolClick, transaction
                 </div>
                 <p className="text-xs text-slate-500 truncate">{h.name}</p>
                 <div className="text-xs text-slate-600 mt-1">
-                  <span>{h.shares.toFixed(2)} 股</span>
-                  {h.frozenShares >= 0.01 && (
-                    <span className="text-yellow-600 ml-1">({h.frozenShares.toFixed(2)} 冻结)</span>
+                  <span><span title={String(h.shares)}>{quantity(h.shares,h.symbol)}</span> 股</span>
+                  {h.frozenShares > 0 && (
+                    <span className="text-yellow-600 ml-1">({quantity(h.frozenShares,h.symbol)} 冻结)</span>
                   )}
                 </div>
                 {h.marketValue !== null && (
@@ -241,9 +249,9 @@ export default function StockHoldings({ user, prices, onSymbolClick, transaction
                       <div className="text-slate-400 text-xs">{h.name}</div>
                     </td>
                     <td className="py-2.5 px-2 text-right text-slate-700 font-medium">
-                      {h.shares.toFixed(2)}
-                      {h.frozenShares >= 0.01 && (
-                        <div className="text-xs text-yellow-600 font-normal">{h.frozenShares.toFixed(2)} 待成交</div>
+                      <span title={String(h.shares)}>{quantity(h.shares,h.symbol)}</span>
+                      {h.frozenShares > 0 && (
+                        <div className="text-xs text-yellow-600 font-normal">{quantity(h.frozenShares,h.symbol)} 待成交</div>
                       )}
                     </td>
                     <td className="py-2.5 px-2 text-right text-slate-600">

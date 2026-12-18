@@ -7,6 +7,13 @@ const schema=n=>JSON.parse(source('entities/'+n+'.jsonc'))
 test('sensitive entities have explicit CRUD access policies',()=>{
   for(const name of ['Loan','Stake','Transaction','PhysicalRedemption','AuditLog','FundRequest','SupportTicket','Company','SecuredLoan']){
     const {rls}=schema(name)
+    if(name==='AuditLog'){
+      assert.equal(rls.update,false)
+      assert.equal(rls.delete,false)
+      assert.equal(rls.read.user_condition.role,'admin')
+      assert.equal(rls.create.user_condition.role,'admin')
+      continue
+    }
     for(const op of ['create','read','update','delete'])assert.ok(rls[op] && Object.keys(rls[op]).length,name+' '+op)
     assert.equal(rls.update.user_condition.role,'admin')
     assert.equal(rls.delete.user_condition.role,'admin')

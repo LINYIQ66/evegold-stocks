@@ -265,6 +265,7 @@ Deno.serve(async (req) => {
         amount_usd: spent,
         fee_usd: fee,
         exchange_rate: askPrice,
+        executed_quantity: sharesReceived,
         status: "completed",
       });
 
@@ -329,6 +330,7 @@ Deno.serve(async (req) => {
         amount_usd: gross,
         fee_usd: fee,
         exchange_rate: bidPrice,
+        executed_quantity: sharesVal,
         status: "completed",
       });
 

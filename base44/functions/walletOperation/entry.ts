@@ -89,7 +89,7 @@ export default async function(req) {
       change(body.balanceType==='wallet'?wallet:locked,key,credit?body.amount:-body.amount)
       started=true
       await save()
-      await log(credit?'deposit':'withdrawal',key,body.amount,'Admin '+action+' '+body.balanceType,{asset:key.toUpperCase()})
+      await log(credit?'deposit':'withdrawal',key,body.amount,'Admin '+action+' '+body.balanceType,{asset:key.toUpperCase(),native_amount:body.amount})
       await db.AuditLog.create({admin_email:actor.email,target_user_email:email,action:credit?'add_funds':'deduct_funds',
         details:[body.amount,key,body.balanceType,String(body.notes||'').slice(0,500)].join(' ')})
       return ok()
@@ -107,7 +107,7 @@ export default async function(req) {
       await claim(db.FundRequest,request,{status:'processing_review'})
       if (approved) {
         await save()
-        await log(request.request_type,asset,request.amount,'Approved '+id,deposit?{to_asset:asset.toUpperCase()}:{})
+        await log(request.request_type,asset,request.amount,'Approved '+id,{native_amount:request.amount,reference_id:id,asset:asset.toUpperCase(),...(deposit?{to_asset:asset.toUpperCase()}:{})})
       }
       await db.FundRequest.update(id,{status:body.status,admin_notes:String(body.notes||'').slice(0,1500)})
       await db.AuditLog.create({admin_email:actor.email,target_user_email:email,action:body.status+'_fund_request',details:id})

@@ -166,7 +166,7 @@ export default function ActiveLoans({ loans, prices, onRepayLoan, isLoading, use
                     <div className="p-4 bg-slate-50 rounded-lg">
                       <p className="text-sm text-slate-600 mb-1">Collateral</p>
                       <p className="text-xl font-bold text-slate-900">
-                        {loan.collateral_amount.toFixed(4)} {loan.collateral_asset}
+                        {loan.collateral_amount.toFixed(2)} {loan.collateral_asset}
                       </p>
                       <p className="text-sm text-slate-500">
                         ≈ ${collateralValue.toFixed(2)}

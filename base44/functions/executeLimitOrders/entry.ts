@@ -199,6 +199,7 @@ export default async function(req) {
           status: "completed",
           fee_usd: fee,
           exchange_rate: askPrice,
+          executed_at:new Date().toISOString(), executed_quantity:sharesReceived,
           description: JSON.stringify({
             ...orderInfo,
             executedAt: new Date().toISOString(),
@@ -236,6 +237,7 @@ export default async function(req) {
           fee_usd: fee,
           amount_usd: gross,
           exchange_rate: bidPrice,
+          executed_at:new Date().toISOString(), executed_quantity:shares,
           description: JSON.stringify({
             ...orderInfo,
             executedAt: new Date().toISOString(),

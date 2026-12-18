@@ -157,7 +157,7 @@ export default function ActiveStakes({ stakes, prices, onUnstake, isLoading }) {
                 <div className="grid md:grid-cols-3 gap-4 mt-6 pt-6 border-t">
                   <div>
                     <p className="text-sm text-slate-600">Staked Amount</p>
-                    <p className="font-semibold text-lg">{stake.amount.toFixed(4)} {stake.asset}</p>
+                    <p className="font-semibold text-lg">{stake.amount.toFixed(2)} {stake.asset}</p>
                     <p className="text-sm text-slate-500">≈ ${stakeValue.toFixed(2)}</p>
                   </div>
                   <div>

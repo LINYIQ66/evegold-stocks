@@ -131,7 +131,7 @@ export default function CollateralOverview({ user, loans, prices, isLoading }) {
                   </div>
                   <Badge variant="outline" className="flex items-center gap-1">
                     <TrendingUp className="w-3 h-3" />
-                    {data.balance.toFixed(4)} units
+                    {data.balance.toFixed(2)} units
                   </Badge>
                 </div>
 
@@ -143,12 +143,12 @@ export default function CollateralOverview({ user, loans, prices, isLoading }) {
                   <div>
                     <p className="text-sm text-slate-600 mb-1">Locked in Loans</p>
                     <p className="font-semibold text-red-600">${data.lockedValue.toFixed(2)}</p>
-                    <p className="text-xs text-slate-500">{data.locked.toFixed(4)} units</p>
+                    <p className="text-xs text-slate-500">{data.locked.toFixed(2)} units</p>
                   </div>
                   <div>
                     <p className="text-sm text-slate-600 mb-1">Available</p>
                     <p className="font-semibold text-green-600">${data.availableValue.toFixed(2)}</p>
-                    <p className="text-xs text-slate-500">{data.available.toFixed(4)} units</p>
+                    <p className="text-xs text-slate-500">{data.available.toFixed(2)} units</p>
                   </div>
                 </div>
 

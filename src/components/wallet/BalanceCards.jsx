@@ -1,3 +1,4 @@
+import { quantity } from '../../../base44/shared/statement.js';
 import React, { useState, useMemo } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -118,12 +119,6 @@ export default function BalanceCards({ user, isLoading, prices, priceChanges, cr
     return staked + frozen;
   };
 
-  const formatBalance = (balance, symbol) => {
-    const decimals = ['VND', 'IDR', 'LAK', 'JPY', 'TWD'].includes(symbol) ? 0 :
-                     ['USD', 'EUR', 'GBP', 'AUD', 'NZD', 'CAD', 'AED', 'SGD', 'CNH', 'USDT', 'INR', 'MYR', 'THB', 'HKD'].includes(symbol) ? 2 : symbol.startsWith('CRYPTO_') ? 8 : 4;
-    return balance.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
-  };
-
   // Build combined asset list with USD values
   const allAssets = useMemo(() => {
     const fiatMetals = FIAT_AND_METAL_ASSETS.map(asset => {
@@ -241,6 +236,7 @@ export default function BalanceCards({ user, isLoading, prices, priceChanges, cr
         </div>
       </div>
 
+      <p className="text-xs text-slate-500">股票按整股展示，⁺ 表示另有零股。小额持仓保留，估值按实际数量计算。</p>
       {/* EVE Token Card */}
       {(!heldOnly || eveBalance > 0) && (!search || "EVE".includes(search.toUpperCase()) || "EVE Reward Token".toLowerCase().includes(search.toLowerCase())) && (
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
@@ -332,9 +328,7 @@ export default function BalanceCards({ user, isLoading, prices, priceChanges, cr
                       <div className="space-y-2">
                         <div>
                           <p className="text-2xl font-bold text-slate-900">
-                            {asset.isStock
-                              ? asset.total.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 8 })
-                              : formatBalance(asset.total, asset.symbol)}
+                            <span title={String(asset.total)} >{quantity(asset.total,asset.symbol)}</span>
                           </p>
                           <p className="text-sm text-slate-500">
                                                        {!asset.price ? '报价暂不可用' : `总价值 ≈ $${asset.usdValue.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
@@ -345,18 +339,14 @@ export default function BalanceCards({ user, isLoading, prices, priceChanges, cr
                           <div className="flex items-center justify-between">
                             <span className="text-slate-500">可用：</span>
                             <span className="font-medium text-green-600">
-                              {asset.isStock
-                                ? asset.avail.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-                                : formatBalance(asset.avail, asset.symbol)}
+                              <span title={String(asset.avail)} >{quantity(asset.avail,asset.symbol)}</span>
                             </span>
                           </div>
-                          {(asset.isStock ? asset.locked >= 0.01 : asset.locked > 0) && (
+                          {asset.locked > 0 && (
                             <div className="flex items-center justify-between">
                               <span className="flex items-center gap-1 text-slate-500"><Lock className="w-3 h-3" />已锁定：</span>
                               <span className="font-medium text-yellow-800">
-                                {asset.isStock
-                                  ? asset.locked.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-                                  : formatBalance(asset.locked, asset.symbol)}
+                                <span title={String(asset.locked)} >{quantity(asset.locked,asset.symbol)}</span>
                               </span>
                             </div>
                           )}

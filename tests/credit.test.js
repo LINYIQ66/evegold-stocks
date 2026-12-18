@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { ceiling, amountDue, balances, keyFor } from '../base44/shared/credit.js'
 
-const account = {id:'u',email:'demo@example.com',updated_date:'v1',wallet_balances:{usd:20,crypto_btc:.5,aapl:3},locked_balances:{aapl:1}}
+const account = {id:'u',kyc_status:'approved',email:'demo@example.com',updated_date:'v1',wallet_balances:{usd:20,crypto_btc:.5,aapl:3},locked_balances:{aapl:1}}
 const stock = {group:'stock',symbol:'AAPL',units:2,principal:140}
 const open = {...stock,action:'borrow',version:'v1'}
 test('cap rounds down without losing exact decimal cents',()=>{
@@ -34,7 +34,6 @@ test('simple interest uses full days only',()=>{
 
 // Run the handler against an in-memory SDK. No remote calls or test accounts.
 const src=readFileSync(new URL('../base44/functions/securedCredit/entry.ts',import.meta.url),'utf8')
-  .replace('enabled: false','enabled: true')
   .replace(/^import .*@base44.*$/m,'const createClientFromRequest = req => req.client')
   .replace('../../shared/credit.js',new URL('../base44/shared/credit.js',import.meta.url).href)
 const handler=(await import('data:text/javascript;base64,'+Buffer.from(src).toString('base64'))).default
@@ -80,9 +79,9 @@ test('server ignores forged price, APR and ownership',async()=>{
   assert.equal(f.rows[0].price,1000)
 })
 
-test('without the server release switch no SDK call or funds change is possible',async()=>{
-  const disabled=src.replace('enabled: true','enabled: false')
-  const blocked=(await import('data:text/javascript;base64,'+Buffer.from(disabled).toString('base64'))).default
-  const result=await (await blocked({})).json()
-  assert.match(result.error,/安全审核中/)
+test('unverified accounts cannot open new loans',async()=>{
+  const f=fixture()
+  f.user().kyc_status='pending'
+  assert.equal((await f.run(open)).success,false)
+  assert.equal(f.rows.length,0)
 })

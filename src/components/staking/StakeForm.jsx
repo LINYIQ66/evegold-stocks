@@ -54,7 +54,7 @@ export default function StakeForm({ user, onStake, isLoading }) {
           <div className="flex items-center justify-between">
             <label className="text-sm font-medium text-slate-700">Asset to Stake</label>
             <span className="text-sm text-slate-500">
-              Balance: {balance.toFixed(4)}
+              Balance: {balance.toFixed(2)}
             </span>
           </div>
           <Select value={asset} onValueChange={setAsset}>
