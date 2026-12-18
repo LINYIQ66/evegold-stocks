@@ -1,6 +1,6 @@
 import {Link} from 'react-router-dom'
 import {assetUrl} from '@/lib/assetDesk'
-import { quantity } from '../../../base44/shared/statement.js';
+import { availableQuantity,quantity } from '../../../base44/shared/statement.js';
 import React, { useState, useMemo } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -341,7 +341,7 @@ export default function BalanceCards({ user, isLoading, prices, priceChanges, cr
                           <div className="flex items-center justify-between">
                             <span className="text-slate-500">可用：</span>
                             <span className="font-medium text-green-600">
-                              <span title={String(asset.avail)} >{quantity(asset.avail,asset.symbol)}</span>
+                              <span title={String(asset.avail)} >{availableQuantity(asset.avail,asset.symbol)}</span>
                             </span>
                           </div>
                           {asset.locked > 0 && (

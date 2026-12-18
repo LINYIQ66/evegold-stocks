@@ -97,10 +97,11 @@ export default function PendingOrdersList({ orders, isLoading, onRefresh }) {
                         <div className="text-xs text-slate-500 mt-0.5 space-x-2">
                           <span>
                             {isBuy
-                              ? `Frozen: $${order.amount_usd.toFixed(2)} ${currency || "USDT"}`
+                              ? `Frozen: $${meta.quantityMode==='shares' ? order.amount_usd : order.amount_usd.toFixed(2)} ${currency || "USDT"}`
                               : `Frozen: ${shares?.toFixed(6) || "—"} ${symbol || order.from_asset}`}
                           </span>
                           <span>·</span>
+                          {isBuy && meta.quantityMode==='shares' && <span>固定买入 {shares} 股 · </span>}
                           <span>Limit @ ${parseFloat(limitPrice || order.exchange_rate || 0).toFixed(2)}</span>
                           <span>·</span>
                           <span>{order.created_date ? format(new Date(order.created_date), "MMM d, HH:mm") : "—"}</span>

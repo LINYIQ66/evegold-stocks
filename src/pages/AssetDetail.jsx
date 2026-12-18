@@ -14,7 +14,7 @@ import USStockPendingOrders from '@/components/usstocks/USStockPendingOrders'
 import AssetArt from '@/components/common/AssetArt'
 import AssetTicket from '@/components/AssetTicket'
 import {instrument,display,precise,history,balance,movement} from '@/lib/assetDesk'
-import {quantity,stamp} from '../../base44/shared/statement.js'
+import {quantity,stamp,availableQuantity} from '../../base44/shared/statement.js'
 import '@/components/common/AssetDesk.css'
 
 async function getQuote({type,key,symbol}){
@@ -136,7 +136,7 @@ function Detail({asset}){
           <div className="flex items-center justify-between gap-2"><h2>我的持仓</h2>
           <button className="text-teal-800 text-xs" aria-pressed={exact} onClick={()=>setExact(!exact)}>{exact?'标准显示':'查看精确数量'}</button></div>
           <div className="ad-stats">
-            {[[stock?'总股数':'总数量',fmt(position.total)],['估值 · USD',value==null?'—':value>0&&value<.01?'<0.01':value.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})],['可用',fmt(position.free)],['挂单冻结',fmt(position.frozen)],['抵押 / 质押',fmt(position.locked)]].map(([k,v])=><div key={k}><p>{k}</p><b>{v}</b></div>)}
+            {[[stock?'总股数':'总数量',fmt(position.total)],['估值 · USD',value==null?'—':value>0&&value<.01?'<0.01':value.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})],['可用',exact?fmt(position.free):availableQuantity(position.free,symbol)],['挂单冻结',fmt(position.frozen)],['抵押 / 质押',fmt(position.locked)]].map(([k,v])=><div key={k}><p>{k}</p><b>{v}</b></div>)}
           </div>
           {stock&&<p className="text-xs text-slate-500 mt-3">⁺ 含零股，估值使用实际数量。冻结与锁定部分不可卖出。</p>}
         </section>

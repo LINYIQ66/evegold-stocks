@@ -142,6 +142,7 @@ export default async function(req) {
       check(['USD','USDT'].includes(currency) && !(typeof symbol !== 'string' || !/^[A-Z][A-Z0-9.-]{0,14}$/.test(symbol) || ["USD","USDT","EVE","EUR","GBP","AUD","NZD","CAD","SGD","HKD","JPY","THB","AED","CNH","CNY","TWD","INR","MYR","VND","IDR","LAK","CHF","GOLD","SILVER","PLATINUM","PALLADIUM","XAU","XAG","SKHYV"].includes(symbol)))
       check(['buy','sell'].includes(meta.side) && positive(meta.limitPrice))
       if (action==='edit') {
+        if (meta.quantityMode==='shares') return reject('整股限价单改价请先撤单，再重新挂单。')
         check(positive(body.price))
         await claim(db.Transaction,row,{exchange_rate:body.price,description:JSON.stringify({...meta,limitPrice:body.price,modifiedAt:new Date().toISOString()})})
       } else {

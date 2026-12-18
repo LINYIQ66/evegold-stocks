@@ -1,4 +1,4 @@
-import { quantity } from '../../../base44/shared/statement.js';
+import { availableQuantity } from '../../../base44/shared/statement.js';
 import React, { useState } from 'react'
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { AUTO_CAP, APR, LIMIT, amountDue, assets, ceiling, keyFor } from '../../../base44/shared/credit.js'
@@ -39,7 +39,7 @@ export default function CreditDesk({group,user,prices,rows,ready,busy,onSubmit})
         <h2 className="text-lg font-semibold">{group==='crypto'?'加密货币':'代币化美股'}抵押</h2>
         <label className="block">选择持仓
           <select className={field} value={symbol} onChange={e=>{choose(e.target.value);setQty('');setCash('')}}>
-            {symbols.map(s=><option key={s} value={s}>{s}　可用 {quantity(free(s),keyFor(group,s))}</option>)}
+            {symbols.map(s=><option key={s} value={s}>{s}　可用 {availableQuantity(free(s),keyFor(group,s))}</option>)}
           </select>
         </label>
         <div className="flex justify-between gap-2 text-slate-500">

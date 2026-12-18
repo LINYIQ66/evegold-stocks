@@ -1,6 +1,6 @@
 import {Link} from 'react-router-dom'
 import {assetUrl} from '@/lib/assetDesk'
-import { quantity } from '../../../base44/shared/statement.js';
+import { availableQuantity } from '../../../base44/shared/statement.js';
 import React, { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -136,7 +136,7 @@ export default function SwapInterface({ user, prices, quote, quoteUnavailable, o
           <div className="flex items-center justify-between">
             <Link to={assetUrl(fromAsset)} className="text-sm font-semibold text-teal-800">从 {displayAsset(fromAsset)} ↗</Link>
             <span className="text-sm text-slate-500">
-              余额：{quantity(fromBalance,fromAsset)} {displayAsset(fromAsset)}
+              余额：{availableQuantity(fromBalance,fromAsset)} {displayAsset(fromAsset)}
             </span>
           </div>
           
@@ -194,7 +194,7 @@ export default function SwapInterface({ user, prices, quote, quoteUnavailable, o
           <div className="flex items-center justify-between">
             <Link to={assetUrl(toAsset)} className="text-sm font-semibold text-teal-800">至 {displayAsset(toAsset)} ↗</Link>
             <span className="text-sm text-slate-500">
-              余额：{getBalance(toAsset).toLocaleString('en-US', { maximumFractionDigits: 8 })} {displayAsset(toAsset)}
+              余额：{availableQuantity(getBalance(toAsset),toAsset)} {displayAsset(toAsset)}
             </span>
           </div>
           

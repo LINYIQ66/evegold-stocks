@@ -1,3 +1,4 @@
+import { availableQuantity } from '../../../base44/shared/statement.js'
 
 import React, { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -278,7 +279,7 @@ export default function ActiveLoans({ loans, prices, onRepayLoan, isLoading, use
                     </span>
                   </div>
                   <div className="text-sm text-blue-600 mt-1">
-                    Available balance: {getPaymentAssetBalance(paymentAsset).toFixed(2)} {paymentAsset}
+                    Available balance: {availableQuantity(getPaymentAssetBalance(paymentAsset),paymentAsset)} {paymentAsset}
                   </div>
                 </div>
 

@@ -1,3 +1,4 @@
+import { wholeShareBuy } from '../../shared/stockOrder.js'
 import { postWallet } from '../../shared/posting.js'
 // executeLimitOrders - Checks pending limit orders and executes them if market price conditions are met
 // BUY limit: executes when market price <= limit price
@@ -150,6 +151,16 @@ export default async function(req) {
         : bidPrice >= limitPrice;  // Sell: fill price (bid) >= limit — receives no less than limit
 
       if (!shouldExecute) continue;
+      // Orders created before quantityMode used the entire cash budget.
+      const { quantityMode = 'amount' } = orderInfo;
+      if (!['amount','shares'].includes(quantityMode)) continue;
+      const fixed = quantityMode === 'shares';
+      const fill = fixed ? wholeShareBuy(shares, askPrice) : null;
+      if (fixed && (side !== 'buy' || !fill || fill.amount > tx.amount_usd ||
+          wholeShareBuy(shares, limitPrice)?.amount !== tx.amount_usd)) {
+        errors.push({ id: tx.id, reason: 'Invalid share reservation' });
+        continue;
+      }
 
       // Risk control: order must still be pending (not cancelled / already filled)
       const fresh = await base44.asServiceRole.entities.Transaction.get(tx.id);
@@ -182,15 +193,15 @@ export default async function(req) {
         posting=await postWallet(base44.asServiceRole.entities,userRecord,{wallet_balances:newBalances},'fill:'+tx.id)
       };
       if (side === "buy") {
-        // Funds were frozen: spent = tx.amount_usd
-        const spent = tx.amount_usd;
-        const askPrice = marketPrice * (1 + SPREAD);  // buy at ask
-        const fee = spent * FEE_RATE;
-        const sharesReceived = (spent * (1 - FEE_RATE)) / askPrice;
+        const spent = fill?.amount ?? tx.amount_usd;
+        const fee = fill?.fee ?? spent * FEE_RATE;
+        const sharesReceived = fill?.net ?? (spent * (1 - FEE_RATE)) / askPrice;
+        const released = Number((tx.amount_usd - spent).toFixed(10));
         const eveReward = fee * 100;
 
         // Unfreeze and apply
-        newBalances[frozenCurrKey] = Math.max(0, (newBalances[frozenCurrKey] || 0) - spent);
+        newBalances[frozenCurrKey] = Math.max(0, (newBalances[frozenCurrKey] || 0) - tx.amount_usd);
+        if (released > 0) newBalances[currencyKey] = (newBalances[currencyKey] || 0) + released;
         newBalances[stockKey] = (newBalances[stockKey] || 0) + sharesReceived;
         if (eveReward > 0) newBalances.eve = (newBalances.eve || 0) + eveReward;
 
@@ -198,6 +209,9 @@ export default async function(req) {
         await commitWallet();
         await base44.asServiceRole.entities.Transaction.update(tx.id, {
           status: "completed",
+          amount_usd: spent,
+          source_quantity: spent,
+          target_quantity: sharesReceived,
           fee_usd: fee,
           exchange_rate: askPrice,
           executed_at:new Date().toISOString(), executed_quantity:sharesReceived,
@@ -205,7 +219,7 @@ export default async function(req) {
             ...orderInfo,
             executedAt: new Date().toISOString(),
             executedPrice: askPrice,
-            sharesReceived,
+            sharesReceived, released, reserved:tx.amount_usd,
           }),
         });
 

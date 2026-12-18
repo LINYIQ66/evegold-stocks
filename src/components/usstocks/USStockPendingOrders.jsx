@@ -134,8 +134,11 @@ export default function USStockPendingOrders({ transactions = [], onRefresh, liv
                   // Use per-symbol price from allPrices, fall back to livePrice only if same symbol
                   const orderMarketPrice = allPrices[displaySymbol]?.price || null;
 
+                  const fixed = isBuy && meta.quantityMode === "shares";
                   let estimatedNote = null;
-                  if (orderMarketPrice && side === "buy") {
+                  if (fixed) {
+                    estimatedNote = '固定买入 ' + shares + ' 股 · 如需改价，请撤单重挂';
+                  } else if (orderMarketPrice && side === "buy") {
                     const sharesAtLimit = (order.amount_usd * (1 - FEE_RATE)) / displayPrice;
                     estimatedNote = `≈ ${sharesAtLimit.toFixed(6)} ${displaySymbol} at fill`;
                   } else if (orderMarketPrice && side === "sell" && shares) {
@@ -186,12 +189,12 @@ export default function USStockPendingOrders({ transactions = [], onRefresh, liv
                               <div className="flex flex-wrap gap-x-3 gap-y-0.5">
                                 <span>
                                   {isBuy
-                                    ? <><strong className="text-slate-600">${order.amount_usd?.toFixed(2)}</strong> {currency || "USDT"} 已冻结</>
+                                    ? <><strong className="text-slate-600">${fixed ? order.amount_usd : order.amount_usd?.toFixed(2)}</strong> {currency || "USDT"} 已冻结</>
                                     : <><strong className="text-slate-600">{parseFloat(shares || 0).toFixed(6)}</strong> {displaySymbol} 已冻结</>
                                   }
                                 </span>
                                 <span className="text-slate-300">|</span>
-                                <span>限价 @ <strong className="text-slate-700">${displayPrice.toFixed(2)}</strong></span>
+                                <span>限价 @ <strong className="text-slate-700">${fixed ? displayPrice : displayPrice.toFixed(2)}</strong></span>
                                 {orderMarketPrice && (
                                   <>
                                     <span className="text-slate-300">|</span>
@@ -209,7 +212,7 @@ export default function USStockPendingOrders({ transactions = [], onRefresh, liv
 
                           {!isEditing && (
                             <div className="flex gap-1.5 flex-shrink-0">
-                              <Button
+                              {!fixed && <Button
                                 variant="outline"
                                 size="sm"
                                 onClick={() => startEdit(order)}
@@ -217,7 +220,7 @@ export default function USStockPendingOrders({ transactions = [], onRefresh, liv
                                 className="h-7 px-2 text-blue-600 border-blue-200 hover:bg-blue-50 text-xs gap-1"
                               >
                                 <Edit2 className="w-3 h-3" /> 修改
-                              </Button>
+                              </Button>}
                               <Button
                                 variant="outline"
                                 size="sm"

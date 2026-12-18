@@ -1,3 +1,4 @@
+import { wholeShareBuy } from '../../shared/stockOrder.js'
 import { postWallet } from '../../shared/posting.js'
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.67';
 
@@ -80,13 +81,22 @@ Deno.serve(async (req) => {
     }
 
     const body = await req.json();
-    const { side, symbol, currency, orderType, spendAmount, shares, limitPrice } = body;
+    const { side, symbol, currency, orderType, spendAmount, shares, limitPrice, quantityMode = 'amount', maxSpend } = body;
+    const fixed = quantityMode === 'shares';
+    // Never accept an amount-only fallback for an order with a share commitment.
+    if (!['amount','shares'].includes(quantityMode) || (fixed
+      ? side !== 'buy' || !Number.isSafeInteger(shares) || shares < 1 || spendAmount !== undefined ||
+        !Number.isFinite(maxSpend) || maxSpend <= 0
+      : maxSpend !== undefined)) {
+      return Response.json({success:false,error:'请核对整股数量和最高支付金额。'},{status:400})
+    }
+    const overCap = () => Response.json({success:false,error:'应付金额超出确认上限或报价无效，未下单。请刷新后重新核对。'},{status:400})
 
     if (!['USD','USDT'].includes(currency) || typeof symbol !== 'string' || !/^[A-Z][A-Z0-9.-]{0,14}$/.test(symbol) || ["USD","USDT","EVE","EUR","GBP","AUD","NZD","CAD","SGD","HKD","JPY","THB","AED","CNH","CNY","TWD","INR","MYR","VND","IDR","LAK","CHF","GOLD","SILVER","PLATINUM","PALLADIUM","XAU","XAG","SKHYV"].includes(symbol)) {
       return Response.json({success:false,error:'Unsupported settlement currency or ticker'},{status:400})
     }
     const positive=n=>(typeof n==='number'||typeof n==='string' && /^\d+(?:\.\d+)?$/.test(n)) && Number.isFinite(Number(n)) && Number(n)>0
-    if (!positive(side==='buy'?spendAmount:shares) || (orderType==='limit' && !positive(limitPrice))) {
+    if (!positive(side==='buy'&&!fixed?spendAmount:shares) || (orderType==='limit' && !positive(limitPrice))) {
       return Response.json({success:false,error:'Invalid order values'},{status:400})
     }
     // --- Input validation ---
@@ -128,13 +138,15 @@ Deno.serve(async (req) => {
       }
 
       if (side === 'buy') {
-        const spent = parseFloat(spendAmount);
+        const reservation = fixed ? wholeShareBuy(shares, numLimitPrice) : null;
+        if (fixed && (!reservation || reservation.amount !== maxSpend)) return overCap()
+        const spent = reservation?.amount ?? parseFloat(spendAmount);
         if (!spent || spent <= 0) {
           return Response.json({ success: false, error: 'Invalid spend amount' }, { status: 400 });
         }
         // Server-side balance validation
         const newCurrBal = (currentBalances[currencyKey] || 0) - spent;
-        if (newCurrBal < -1e-9) {
+        if (newCurrBal < 0 || newCurrBal === currentBalances[currencyKey]) {
           return Response.json({
             success: false,
             error: `Insufficient ${currency} balance. Available: ${(currentBalances[currencyKey] || 0).toFixed(2)}, Needed: ${spent.toFixed(2)}`
@@ -144,7 +156,7 @@ Deno.serve(async (req) => {
         const frozenKey = `frozen_${currencyKey}`;
         currentBalances[frozenKey] = (currentBalances[frozenKey] || 0) + spent;
 
-        const sharesVal = spent*(1-FEE_RATE)/numLimitPrice;
+        const sharesVal = reservation?.net ?? spent*(1-FEE_RATE)/numLimitPrice;
 
         await commit()
 
@@ -160,6 +172,7 @@ Deno.serve(async (req) => {
           description: JSON.stringify({
             limitPrice: numLimitPrice,
             side,
+            quantityMode,
             shares: sharesVal,
             currency,
             symbol,
@@ -228,22 +241,24 @@ Deno.serve(async (req) => {
     }
 
     if (side === 'buy') {
-      const spent = parseFloat(spendAmount);
+      const askPrice = marketPrice * (1 + SPREAD);
+      const fill = fixed ? wholeShareBuy(shares, askPrice) : null;
+      if (fixed && (!fill || fill.amount > maxSpend)) return overCap()
+      const spent = fill?.amount ?? parseFloat(spendAmount);
       if (!spent || spent <= 0) {
         return Response.json({ success: false, error: 'Invalid spend amount' }, { status: 400 });
       }
       // Server-side balance validation
       const newCurrBal = (currentBalances[currencyKey] || 0) - spent;
-      if (newCurrBal < 0) {
+      if (newCurrBal < 0 || newCurrBal === currentBalances[currencyKey]) {
         return Response.json({
           success: false,
           error: `Insufficient ${currency} balance. Available: ${(currentBalances[currencyKey] || 0).toFixed(2)}, Needed: ${spent.toFixed(2)}`
         }, { status: 400 });
       }
 
-      const askPrice = marketPrice * (1 + SPREAD);  // buy at ask
-      const fee = spent * FEE_RATE;
-      const sharesReceived = (spent - fee) / askPrice;
+      const fee = fill?.fee ?? spent * FEE_RATE;
+      const sharesReceived = fill?.net ?? (spent - fee) / askPrice;
 
       currentBalances[currencyKey] = newCurrBal;
       currentBalances[stockKey] = (currentBalances[stockKey] || 0) + sharesReceived;
@@ -264,6 +279,8 @@ Deno.serve(async (req) => {
         fee_usd: fee,
         exchange_rate: askPrice,
         executed_quantity: sharesReceived,
+        source_quantity: spent,
+        target_quantity: sharesReceived,
         status: "completed",
       });
 
@@ -282,7 +299,7 @@ Deno.serve(async (req) => {
       return Response.json({
         success: true,
         message: `Bought successfully! Received ${sharesReceived.toFixed(6)} ${symbol}`,
-        sharesReceived,
+        sharesReceived, spent, fee,
         execPrice: askPrice,
         newBalances: currentBalances,
       });

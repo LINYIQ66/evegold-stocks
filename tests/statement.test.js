@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { activity, csvCell, period, positions, quantity, summarize } from '../base44/shared/statement.js'
+import { activity, availableQuantity, csvCell, period, positions, quantity, summarize } from '../base44/shared/statement.js'
 
 test('display precision never changes holdings or hides dust',()=>{
   assert.equal(quantity(2.98,'AAPL'),'2⁺')
@@ -75,4 +75,15 @@ test('real multipage PDF renders from synthetic data and logs export',async()=>{
   assert.equal(pdf.startsWith('%PDF'),true)
   assert.ok(pdf.match(/\/Type \/Page\b/g).length>2)
   assert.equal(f.logs[0].action,'statement_pdf')
+})
+
+test('available fiat and USDT show only spendable cents, other assets retain their units',()=>{
+  for(const symbol of 'USD usdt JPY EUR SGD CNH HKD VND LAK IDR INR GBP AED THB TWD AUD NZD MYR CAD CHF CNY'.split(' ')){
+    assert.equal(availableQuantity(10092.9012656258,symbol),'10,092.90')
+    assert.equal(availableQuantity(9.9999,symbol),'9.99')
+    assert.equal(availableQuantity(1.15,symbol),'1.15')
+    assert.equal(availableQuantity(0.009,symbol),'0.00')
+    assert.equal(availableQuantity(null,symbol),'—')
+  }
+  assert.equal(availableQuantity(1.23456,'crypto_btc'),'1.2346')
 })

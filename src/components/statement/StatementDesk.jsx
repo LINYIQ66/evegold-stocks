@@ -1,6 +1,6 @@
 import React, {useEffect,useRef,useState} from 'react'
 import {base44} from '@/api/base44Client'
-import {csvCell,daySG,quantity,stamp} from '../../../base44/shared/statement.js'
+import {csvCell,daySG,availableQuantity,quantity,stamp} from '../../../base44/shared/statement.js'
 import {ArrowDownToLine,FileText,RefreshCw} from 'lucide-react'
 import '@/components/common/Desk.css'
 
@@ -84,7 +84,7 @@ function Details({report:r}){
     <Grid head={['申请时间','类型','资产','金额','渠道','状态','期内核对','申请号']} rows={r.requests.map(x=>[stamp(x.created_date),label(x.request_type),x.asset,x.amount,x.method,label(x.status),x.review,x.id])}/>
     <div className="flex items-center gap-3 flex-wrap"><h3 className="mr-auto text-lg font-semibold">当前持仓 · 生成时快照</h3>
       <button aria-pressed={exact} className={button} onClick={()=>toggle(!exact)}>{exact?'标准显示':'查看原始数量'}</button></div>
-    <Grid head={['资产','可用','挂单冻结','锁定','总数量']} rows={r.holdings.map(x=>[x.symbol,...[x.free,x.frozen,x.locked,x.total].map(n=>exact?String(n):quantity(n,x.symbol))])}/>
+    <Grid head={['资产','可用','挂单冻结','锁定','总数量']} rows={r.holdings.map(x=>[x.symbol,...[x.free,x.frozen,x.locked,x.total].map((n,i)=>exact?String(n):i===0?availableQuantity(n,x.symbol):quantity(n,x.symbol))])}/>
     <h3 className="text-lg font-semibold">当前借贷负债 · 生成时快照</h3>
     {!r.debts?<p role="alert">借据未能载入，请另行核对。</p>:r.debts.length?
       <Grid head={['抵押物','原币','未还本金','应付利息','应还合计','状态','借据号']} rows={r.debts.map(d=>[d.collateral,d.currency,money(d.principal),money(d.interest),money(d.due),d.legacy?'历史待核':d.due==null?'待核账':'未结清',d.id])}/>:<p>无未结清借据</p>}

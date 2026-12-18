@@ -17,6 +17,16 @@ export function quantity(n,key) {
   if(n && Number(text.replaceAll(',',''))===0) return (n<0?'−':'')+'<'+(10**-digits).toFixed(digits)
   return text + (type==='stock' && rounded!==n?'⁺':'')
 }
+// Available cash must never suggest more spendable cents than the wallet holds.
+const spendable = new Intl.NumberFormat('en-US',{
+  minimumFractionDigits:2,maximumFractionDigits:2,roundingMode:'trunc'
+})
+export const cashBalance = key => cash.has(code(key)) || code(key)==='CRYPTO_USDT'
+export function availableQuantity(n,key,other=quantity) {
+  if (!Number.isFinite(n)) return '—'
+  if (!cashBalance(key)) return other(n,key)
+  return spendable.format(n)
+}
 export const daySG = time => new Date(new Date(time).getTime()+28800000).toISOString().slice(0,10)
 export const stamp = time => new Date(Date.parse(time)+28800000).toISOString().slice(0,19).replace('T',' ')
 export function period(start,end) {

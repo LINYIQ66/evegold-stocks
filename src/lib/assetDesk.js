@@ -1,3 +1,4 @@
+import {wholeShareBuy} from '../../base44/shared/stockOrder.js'
 import {activity,kind,code} from '../../base44/shared/statement.js'
 
 const names={
@@ -81,7 +82,7 @@ export function movement(r){
   if(r.side==='sell'&&kind(r.from)==='stock')return [r.units,r.reported-r.fee]
   return null
 }
-export function estimate({asset,side,currency,amount,price,limit}){
+export function estimate({asset,side,currency,amount,price,limit,byShares=false}){
   const stock=asset.type==='stock'
   const buy=side==='buy'
   if(!['buy','sell'].includes(side)||!['USD','USDT'].includes(currency)||currency===asset.symbol||
@@ -89,6 +90,10 @@ export function estimate({asset,side,currency,amount,price,limit}){
   if(limit!=null && (!stock||!Number.isFinite(limit)||limit<=0))return null
   const rate=limit??(stock?price*(buy?1.003:0.997):price)
   const from=buy?currency:asset.symbol,to=buy?asset.symbol:currency
+  if(byShares){
+    const fill=stock&&buy&&wholeShareBuy(amount,rate)
+    return fill ? {...fill,byShares,from,to,rate,limit,side,currency,feeAsset:currency} : null
+  }
   const gross=buy?amount/rate:amount*rate
   const fee=stock?(buy?amount:gross)*0.001:gross*0.005
   const net=stock&&buy?(amount-fee)/rate:gross-fee
