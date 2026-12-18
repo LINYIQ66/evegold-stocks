@@ -16,16 +16,18 @@ export default function StockTradeInterface({ user, selectedSymbol, livePrice: l
   const [fetchedPrice, setFetchedPrice] = useState(null);
 
   useEffect(() => {
+    let active = true;
     setFetchedPrice(null);
     if (!livePriceProp) {
       getAlpacaPrices({ symbols: selectedSymbol }).then(res => {
         const p = res?.data?.prices?.[selectedSymbol]?.price;
-        if (p) setFetchedPrice(p);
+        if (active && p > 0) setFetchedPrice({symbol: selectedSymbol, price: p});
       }).catch(() => {});
     }
+    return () => { active = false; };
   }, [selectedSymbol, livePriceProp]);
 
-  const livePrice = livePriceProp || fetchedPrice;
+  const livePrice = livePriceProp || (fetchedPrice?.symbol === selectedSymbol ? fetchedPrice.price : null);
 
   // BUY inputs: amount to spend (USD/USDT) AND quantity (shares) — linked
   const [spendAmount, setSpendAmount] = useState("");   // how much currency to pay

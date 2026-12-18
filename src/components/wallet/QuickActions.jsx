@@ -19,7 +19,7 @@ export default function QuickActions({ user, isLoading }) {
       title: "Trade Assets",
       description: "Swap between currencies and metals",
       icon: ArrowLeftRight,
-      color: "from-blue-600 to-indigo-600",
+      color: "from-slate-900 to-slate-700",
       link: createPageUrl("Trading")
     },
     {
@@ -33,7 +33,7 @@ export default function QuickActions({ user, isLoading }) {
       title: "Stake Assets", // New action
       description: "Earn rewards on your metals", // New description
       icon: PiggyBank, // New icon
-      color: "from-purple-600 to-violet-600", // New color
+      color: "from-amber-700 to-amber-500", // New color
       link: createPageUrl("Staking") // New link
     }
   ];
@@ -52,8 +52,8 @@ export default function QuickActions({ user, isLoading }) {
   const currentKycStatus = kycStatusConfig[kycStatus];
 
   return (
-    <div className="space-y-6">
-      <h2 className="text-2xl font-bold text-slate-900">Quick Actions</h2>
+    <div className="space-y-4">
+      <h2 className="text-xl font-semibold text-slate-900">Quick Actions</h2>
       
       <div className="space-y-4">
         {actions.map((action, index) => (
@@ -64,10 +64,10 @@ export default function QuickActions({ user, isLoading }) {
             transition={{ duration: 0.5, delay: index * 0.1 }}
           >
             <Link to={action.link}>
-              <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-lg hover:shadow-xl transition-all duration-300 group cursor-pointer">
-                <CardContent className="p-6">
+              <Card className="panel bg-white group cursor-pointer">
+                <CardContent className="p-4">
                   <div className="flex items-center gap-4">
-                    <div className={`w-12 h-12 bg-gradient-to-r ${action.color} rounded-xl flex items-center justify-center group-hover:scale-110 transition-transform duration-300`}>
+                    <div className={`w-10 h-10 shrink-0 bg-gradient-to-r ${action.color} rounded-xl flex items-center justify-center group-hover:scale-110 transition-transform duration-300`}>
                       <action.icon className="w-6 h-6 text-white" />
                     </div>
                     <div className="flex-1">
@@ -87,7 +87,7 @@ export default function QuickActions({ user, isLoading }) {
       </div>
 
       {/* Account Summary */}
-      <Card className="bg-gradient-to-br from-slate-50 to-blue-50 border-0 shadow-lg">
+      <Card className="bg-gradient-to-br from-slate-50 to-white panel">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-slate-900">
             <Landmark className="w-5 h-5" />

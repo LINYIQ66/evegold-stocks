@@ -1,13 +1,12 @@
 import React, { useState, useEffect } from "react";
 import { User, FundRequest, SystemSetting } from "@/entities/all";
 import { UploadFile } from "@/integrations/Core";
-import { Card, CardContent } from "@/components/ui/card";
+import { portfolio } from "@/lib/portfolio";
+import "@/components/common/Desk.css";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import {
-  TrendingUp,
-  ArrowDownLeft,
   RefreshCw,
   PlusCircle,
   AlertCircle
@@ -49,39 +48,26 @@ export default function Wallet() {
     loadWalletData();
   }, []);
 
+  const request = React.useRef(0);
+  const [error, setError] = useState(false);
+  const [updated, setUpdated] = useState(null);
   const loadWalletData = async () => {
+    const id = ++request.current;
     setIsLoading(true);
+    setError(false);
     try {
       const userData = await User.me();
       const [txResult, allFundRequests, settingsData, priceData, stockData, cryptoData] = await Promise.all([
           getUserTransactions({}),
-          FundRequest.list("-created_date", 50),
+          userData.email ? FundRequest.filter({ user_email: userData.email }, "-created_date", 50) : [],
           SystemSetting.list(),
-          getMetalPrices(),
-          getStockPrices({}),
+          getMetalPrices().catch(() => null),
+          getStockPrices({}).catch(() => null),
           getCryptoPrices({}).catch(() => null)
       ]);
 
       const userTransactions = txResult?.data?.transactions || [];
 
-      setUser(userData);
-      setTransactions(userTransactions);
-      
-      // Filter fund requests for current user on the frontend
-      const userFundRequests = allFundRequests.filter(request => request.user_email === userData.email);
-      setFundRequests(userFundRequests);
-
-      const settingsMap = settingsData.reduce((acc, setting) => {
-        acc[setting.setting_key] = setting.setting_value;
-        return acc;
-      }, {});
-      setSystemSettings(settingsMap);
-
-      setCryptoCoins(cryptoData?.data?.coins || []);
-      if (priceData.data.success) {
-        setPrices({ ...priceData.data.prices, ...(cryptoData?.data?.prices || {}) });
-        setPriceChanges({ ...priceData.data.changes, ...(cryptoData?.data?.changes || {}) });
-      }
       // Merge default CMC stock prices with Alpaca prices for custom symbols (SPCX, PDD, etc.)
       let mergedStockPrices = {};
       if (stockData?.data?.prices) {
@@ -93,10 +79,10 @@ export default function Wallet() {
         "eur", "gbp", "aud", "nzd", "jpy", "hkd", "twd", "cad", "aed",
         "sgd", "cnh", "inr", "myr", "thb", "vnd", "idr", "lak"
       ]);
-      const missingStocks = [...new Set(Object.keys(userData.wallet_balances || {})
+      const missingStocks = [...new Set([...Object.keys(userData.wallet_balances || {}), ...Object.keys(userData.locked_balances || {})]
         .map(k => k.startsWith("frozen_") ? k.slice(7) : k)
         .filter(k => !KNOWN_NON_STOCKS.has(k.toLowerCase()) && !k.toLowerCase().startsWith('crypto_'))
-        .filter(k => (userData.wallet_balances[k] || 0) > 0 || (userData.wallet_balances[`frozen_${k}`] || 0) > 0)
+        .filter(k => (userData.wallet_balances?.[k] || 0) > 0 || (userData.wallet_balances?.[`frozen_${k}`] || 0) > 0 || userData.locked_balances?.[k] > 0)
         .filter(k => !mergedStockPrices[k.toUpperCase()]))];
       if (missingStocks.length > 0) {
         try {
@@ -108,12 +94,23 @@ export default function Wallet() {
           console.error("Error fetching Alpaca prices for custom stocks:", e);
         }
       }
+      if (request.current !== id) return;
+      const metals = priceData?.data?.success ? priceData.data : {};
+      setPrices({ usd: 1, ...metals.prices, ...cryptoData?.data?.prices });
+      setPriceChanges({ ...metals.changes, ...cryptoData?.data?.changes });
+      setCryptoCoins(cryptoData?.data?.coins || []);
       setStockPrices(mergedStockPrices);
+      setUser(userData);
+      setTransactions(userTransactions);
+      setFundRequests(allFundRequests.filter(row => row.user_email === userData.email));
+      setSystemSettings(Object.fromEntries(settingsData.map(row => [row.setting_key, row.setting_value])));
+      setUpdated(new Date().toLocaleTimeString());
 
     } catch (error) {
+      if (request.current === id) setError(true);
       console.error("Error loading wallet data:", error);
     }
-    setIsLoading(false);
+    if (request.current === id) setIsLoading(false);
   };
 
   const handleCreateDepositRequest = async (requestData) => {
@@ -142,63 +139,8 @@ export default function Wallet() {
   };
 
 
-  const getTotalPortfolioValue = () => {
-    if (!user) return 0;
-
-    // Compute pending-order frozen amounts from transactions (covers API-created orders)
-    const pendingFrozen = {};
-    for (const tx of transactions) {
-      if (tx.status !== "pending" || tx.transaction_type !== "swap") continue;
-      let meta = {};
-      try { meta = JSON.parse(tx.description || "{}"); } catch {}
-      if (!meta.side || !meta.symbol) continue;
-      if (meta.side === "buy") {
-        const key = (meta.currency || "usdt").toLowerCase();
-        pendingFrozen[key] = (pendingFrozen[key] || 0) + (tx.amount_usd || 0);
-      } else {
-        const key = meta.symbol.toLowerCase();
-        pendingFrozen[key] = (pendingFrozen[key] || 0) + (meta.shares || 0);
-      }
-    }
-
-    const allBalances = {};
-    for (const [asset, val] of Object.entries(user.wallet_balances || {})) {
-      if (asset.startsWith("frozen_")) continue; // skip frozen keys
-      const walletFrozen = user.wallet_balances[`frozen_${asset}`] || 0;
-      const txFrozen = pendingFrozen[asset] || 0;
-      const extraFrozen = Math.max(0, txFrozen - walletFrozen);
-      allBalances[asset] = (allBalances[asset] || 0) + Math.max(0, val - extraFrozen);
-      // Add the locked amount once (use max to avoid double counting)
-      const lockedAmount = Math.max(walletFrozen, txFrozen);
-      if (lockedAmount > 0) {
-        allBalances[asset] = (allBalances[asset] || 0) + lockedAmount;
-      }
-    }
-    if (user.locked_balances) {
-      for (const [asset, val] of Object.entries(user.locked_balances)) {
-        if (asset.startsWith("frozen_")) continue;
-        allBalances[asset] = (allBalances[asset] || 0) + val;
-      }
-    }
-
-    let total = 0;
-    for (const [asset, balance] of Object.entries(allBalances)) {
-      if (asset.toLowerCase() === "eve") {
-        total += balance * 0.01;
-        continue;
-      }
-      const metalPrice = prices[asset] || 0;
-      const stockData = stockPrices[asset.toUpperCase()];
-      const stockPrice = stockData?.price || 0;
-      total += balance * (metalPrice || stockPrice);
-    }
-    return total;
-  };
-
-  const goldPriceChange = priceChanges.gold;
-  const changeIcon = goldPriceChange > 0 ? TrendingUp : ArrowDownLeft;
-  const changeColorClass = goldPriceChange > 0 ? "text-green-300" : "text-red-300";
-
+  const { total, positions, missing } = portfolio(user, prices, stockPrices);
+  const allocation = positions.filter(row => row.value > 0).slice(0, 3);
   const isKYCApproved = user?.kyc_status === 'approved';
 
 
@@ -214,29 +156,29 @@ export default function Wallet() {
         isOpen={isEveInfoModalOpen}
         onClose={() => setEveInfoModalOpen(false)}
       />
-      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 p-6">
+      <div className="desk min-h-screen p-3 md:p-6">
         <div className="max-w-7xl mx-auto">
           {/* Header */}
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6 }}
-            className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4"
+            className="flex flex-col md:flex-row justify-between items-start md:items-center mb-4 gap-3"
           >
             <div>
-              <h1 className="text-3xl md:text-4xl font-bold bg-gradient-to-r from-slate-900 to-blue-900 bg-clip-text text-transparent">
+              <h1 className="text-2xl md:text-3xl font-bold bg-gradient-to-r from-slate-900 to-blue-900 bg-clip-text text-transparent">
                 {t('wallet.title')}
               </h1>
               <p className="text-slate-600 mt-2">{t('wallet.subtitle')}</p>
             </div>
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
                <TooltipProvider>
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <div className="inline-block"> {/* Wrap button in a div for tooltip to work when button is disabled */}
                       <Button
                         onClick={() => setDepositModalOpen(true)}
-                        className="gap-2 bg-blue-600 hover:bg-blue-700"
+                        className="gap-2 bg-slate-900 hover:bg-teal-800"
                         disabled={!isKYCApproved || isLoading}
                       >
                         <PlusCircle className="w-4 h-4" />
@@ -264,49 +206,27 @@ export default function Wallet() {
             </div>
           </motion.div>
 
-          {cryptoCoins.length === 0 && !isLoading && <p className="mb-4 text-sm text-amber-700">加密货币报价暂不可用，相关资产暂未计入下方的投资组合估值。</p>}
-
-          {/* Portfolio Overview */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.1 }}
-            className="mb-8"
-          >
-            <Card className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white border-0 shadow-2xl">
-              <CardContent className="p-8">
-                <div className="grid md:grid-cols-3 gap-8">
-                  <div>
-                    <p className="text-blue-100 mb-2">{t('wallet.total_portfolio_value')}</p>
-                    <p className="text-4xl font-bold">
-                      ${getTotalPortfolioValue().toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-blue-100 mb-2">{t('wallet.change_24h')}</p>
-                    {/* Placeholder for 24h change, can be improved using priceChanges state */}
-                    <div className="flex items-center gap-2">
-                      {React.createElement(changeIcon, { className: `w-5 h-5 ${changeColorClass}` })}
-                      <span className={`text-2xl font-bold ${changeColorClass}`}>
-                        {/* Display change for a primary asset, e.g., Gold, or aggregate */}
-                        {typeof priceChanges.gold === 'number' ? `${priceChanges.gold > 0 ? '+' : ''}${priceChanges.gold.toFixed(2)}%` : 'N/A'}
-                      </span>
-                    </div>
-                  </div>
-                  <div>
-                    <p className="text-blue-100 mb-2">{t('wallet.active_assets')}</p>
-                    <p className="text-2xl font-bold">
-                      {user?.wallet_balances ? Object.entries(user.wallet_balances).filter(([k, b]) => !k.startsWith("frozen_") && b > 0).length + (user.locked_balances ? Object.entries(user.locked_balances).filter(([k, b]) => !k.startsWith("frozen_") && b > 0).length : 0) : 0}
-                    </p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </motion.div>
-
-          <div className="grid lg:grid-cols-3 gap-8">
+          {error && <p role="alert" className="mb-3 text-sm text-red-700">钱包刷新失败，{user ? '当前显示上次数据。' : '请重试。'}</p>}
+          <section className="engraving mb-5 rounded-2xl p-5 sm:p-7 shadow-sm" aria-busy={isLoading}>
+            <div className="text-xs tracking-widest text-amber-200">EVEGOLD　/　PORTFOLIO</div>
+            <h2 className="mt-4 text-sm text-slate-200">{t('wallet.total_portfolio_value')} · USD</h2>
+            <p className="text-3xl sm:text-4xl font-semibold break-all my-1">
+              {user && (!missing.length || total > 0) ? total.toLocaleString('en-US', { style: 'currency', currency: 'USD' }) : '—'}
+            </p>
+            <p className="text-xs text-slate-200">{t('wallet.active_assets')}　{user ? positions.length : '—'}　{updated && '·　' + updated}</p>
+            {!!allocation.length && <div className="max-w-md mt-5">
+              <div className="allocation flex rounded-full overflow-hidden bg-white/20 h-1.5">
+                {allocation.map((row,i) => <div key={row.key} style={{ width: row.value / total * 100 + '%', background: ['#ffd581','#67e8cf','#91baff'][i] }} />)}
+              </div>
+              <div className="flex flex-wrap mt-2 gap-x-4 gap-y-1 text-xs">
+                {allocation.map((row,i) => <span key={row.key} style={{color:['#ffd581','#67e8cf','#91baff'][i]}}>{row.symbol} {(row.value / total * 100).toFixed(1)}%</span>)}
+              </div>
+            </div>}
+            {!!missing.length && <p role="status" className="mt-3 text-sm text-amber-200">缺少报价，未计入估值及占比　{missing.map(row => row.symbol).join(' · ')}</p>}
+          </section>
+          <div className="grid lg:grid-cols-3 gap-5">
             {/* Balance Cards */}
-            <div className="lg:col-span-2">
+            <div className="lg:col-span-2 min-w-0">
               <BalanceCards
                 user={user}
                 isLoading={isLoading}
@@ -333,7 +253,7 @@ export default function Wallet() {
             className="mt-8"
           >
             <Tabs defaultValue="transactions" className="space-y-4">
-                <TabsList className="grid w-full grid-cols-4 bg-white/80 backdrop-blur-sm shadow-lg">
+                <TabsList className="grid h-auto w-full grid-cols-2 sm:grid-cols-4 bg-white shadow-sm">
                     <TabsTrigger value="transactions">{t('wallet.transaction_history')}</TabsTrigger>
                     <TabsTrigger value="pending" className="relative">
                       挂单

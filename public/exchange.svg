@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 220" fill="none">
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#edce8c"/><stop offset="1" stop-color="#c5924b" stop-opacity=".05"/></linearGradient>
+ <pattern id="flutes" width="7" height="5" patternUnits="userSpaceOnUse"><path d="M1 0v5" stroke="#e7ce9a" opacity=".58"/></pattern>
+ <g id="column" stroke="#e4c48b"><path d="M0 0h36l-3 6H3zM4 8h28v4H4zM7 14h22l3 114H4z" fill="url(#flutes)"/></g>
+</defs>
+<circle cx="512" cy="185" r="157" fill="url(#sky)" opacity=".42"/>
+<g stroke="#edce8c" opacity=".37"><circle cx="512" cy="185" r="170"/><circle cx="512" cy="185" r="180"/>
+<path d="M0 180Q170 190 335 87T720 65M0 200Q230 180 345 98T720 76M0 220Q300 170 355 109T720 87"/></g>
+<g transform="translate(360 48) skewY(-4)" stroke="#e7c88d">
+<path d="M-14 69 158 0 330 69v20H-14Z" fill="#123245"/>
+<path d="M-14 69h344M-14 76h344M10 63 158 6l148 57zM36 58l122-46 122 46z" fill="url(#flutes)"/>
+<path d="M-14 81h344" stroke-width="3"/>
+<use href="#column" y="90"/><use href="#column" x="56" y="90"/><use href="#column" x="112" y="90"/>
+<use href="#column" x="168" y="90"/><use href="#column" x="224" y="90"/><use href="#column" x="280" y="90"/>
+</g></svg>

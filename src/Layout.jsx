@@ -18,7 +18,6 @@ import {
   ChevronDown,
   BarChart2,
   Code2,
-  Atom,
   Building2
 } from "lucide-react";
 import {
@@ -42,7 +41,7 @@ import { Button } from "@/components/ui/button";
 import { LanguageProvider, useLanguage } from "@/components/common/LanguageProvider";
 import ChatbotWidget from "@/components/chatbot/ChatbotWidget";
 import { canAccessPage } from "@/lib/accessControl";
-import { motion } from "framer-motion";
+import { MotionConfig } from "framer-motion";
 
 const LanguageSwitcher = () => {
     const { language, setLanguage } = useLanguage();
@@ -119,11 +118,11 @@ const LanguageSwitcher = () => {
 };
 
 const SidebarMenuContent = ({ visibleNavItems, location, isGuest }) => {
-  const { setOpen } = useSidebar();
+  const { isMobile, setOpenMobile } = useSidebar();
 
   const handleMenuClick = () => {
-    if (window.innerWidth < 768) {
-      setOpen(false);
+    if (isMobile) {
+      setOpenMobile(false);
     }
   };
 
@@ -134,12 +133,12 @@ const SidebarMenuContent = ({ visibleNavItems, location, isGuest }) => {
           <SidebarMenuButton 
             asChild 
             onClick={handleMenuClick}
-            className={`transition-all duration-300 rounded-xl mb-1 ${
+            className={`transition-colors duration-150 rounded-lg h-10 ${
               isGuest && item.page === 'Account'
-                ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg ring-2 ring-blue-200 hover:from-blue-700 hover:to-indigo-700 hover:text-white'
-                : location.pathname === item.url
-                  ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg hover:text-white'
-                  : 'text-slate-600 hover:bg-gradient-to-r hover:from-blue-50 hover:to-indigo-50 hover:text-blue-700'
+                ? 'bg-amber-100 text-slate-900 hover:bg-amber-200'
+                : location.pathname.toLowerCase() === item.url.toLowerCase()
+                  ? 'bg-slate-900 text-white shadow-sm hover:bg-teal-900 hover:text-white'
+                  : 'text-slate-600 hover:bg-teal-50 hover:text-teal-900'
             }`}
           >
             <Link to={item.url} className="flex items-center gap-3 px-4 py-3">
@@ -264,58 +263,10 @@ const AppLayout = ({ children }) => {
           )}
         </Sidebar>
 
-        <main className="flex-1 flex flex-col">
-          <header className="bg-white/95 backdrop-blur-sm border-b border-slate-200/50 px-6 py-4 md:hidden">
+        <main className="flex-1 min-w-0 flex flex-col">
+          <header className="bg-white/95 backdrop-blur-sm border-b border-slate-200/50 sticky top-0 z-30 px-4 py-2 md:hidden">
             <div className="flex items-center gap-4">
-              <motion.div
-                animate={{
-                  scale: [1, 1.1, 1],
-                  rotate: [0, 5, -5, 0],
-                  boxShadow: [
-                    "0 0 0px rgba(99, 102, 241, 0)",
-                    "0 0 30px rgba(99, 102, 241, 0.6)",
-                    "0 0 0px rgba(99, 102, 241, 0)"
-                  ]
-                }}
-                transition={{
-                  duration: 2.5,
-                  repeat: Infinity,
-                  repeatDelay: 2,
-                  ease: "easeInOut"
-                }}
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-                className="rounded-xl"
-              >
-                <SidebarTrigger className="relative hover:bg-slate-100 p-3 rounded-xl transition-all duration-200 shadow-lg bg-gradient-to-r from-blue-500 to-indigo-500 text-white hover:from-blue-600 hover:to-indigo-600">
-                  <motion.div
-                    animate={{
-                      opacity: [0.5, 1, 0.5],
-                    }}
-                    transition={{
-                      duration: 1.5,
-                      repeat: Infinity,
-                      ease: "easeInOut"
-                    }}
-                    className="absolute inset-0 rounded-xl bg-gradient-to-r from-blue-400 to-indigo-400 blur"
-                  />
-                  <div className="relative z-10">
-                    <svg
-                      className="w-6 h-6"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M4 6h16M4 12h16M4 18h16"
-                      />
-                    </svg>
-                  </div>
-                </SidebarTrigger>
-              </motion.div>
+              <SidebarTrigger className="h-10 w-10 rounded-xl bg-slate-900 text-white hover:bg-teal-900 hover:text-white" />
               <div className="flex items-center gap-2">
                 <img 
                   src="https://qtrypzzcjebvfcihiynt.supabase.co/storage/v1/object/public/base44-prod/public/a0d6759fb_Screenshot2025-08-23105026.png" 
@@ -330,7 +281,7 @@ const AppLayout = ({ children }) => {
           </header>
 
           <div className="flex-1 overflow-auto">
-            {children}
+            <MotionConfig reducedMotion="user">{children}</MotionConfig>
           </div>
         </main>
         <ChatbotWidget />

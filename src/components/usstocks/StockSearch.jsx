@@ -8,28 +8,33 @@ export default function StockSearch({ onAdd, addedSymbols = [] }) {
   const [results, setResults] = useState([]);
   const [loading, setLoading] = useState(false);
   const [showResults, setShowResults] = useState(false);
-  const debounceRef = useRef(null);
+  const request = useRef(null);
   const containerRef = useRef(null);
 
   useEffect(() => {
+    const id = ++request.current;
+    setLoading(false);
+    setResults([]);
     const handler = setTimeout(() => {
       if (query.trim().length >= 1) {
-        doSearch(query.trim());
+        doSearch(query.trim(), id);
       } else {
         setResults([]);
         setShowResults(false);
       }
     }, 300);
-    return () => clearTimeout(handler);
+    return () => { clearTimeout(handler); request.current++; };
   }, [query]);
 
-  const doSearch = async (q) => {
+  const doSearch = async (q, id) => {
     setLoading(true);
     try {
       const res = await searchStocks({ q });
+      if (id !== request.current) return;
       setResults(res?.data?.results || []);
       setShowResults(true);
     } catch (e) {
+      if (id !== request.current) return;
       setResults([]);
     }
     setLoading(false);
@@ -50,7 +55,7 @@ export default function StockSearch({ onAdd, addedSymbols = [] }) {
       <div className="relative">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
         <input
-          type="text"
+          type="search" aria-label="搜索美股" onKeyDown={e => { if (e.key === "Escape") handleClear(); }}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onFocus={() => results.length > 0 && setShowResults(true)}

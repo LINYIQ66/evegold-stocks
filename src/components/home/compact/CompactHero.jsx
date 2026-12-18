@@ -1,3 +1,4 @@
+import '@/components/common/Desk.css';
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Shield, Zap, Activity } from 'lucide-react';
@@ -7,7 +8,7 @@ const TRUST_ICONS = [Shield, Zap, Activity];
 
 export default function CompactHero({ copy }) {
   return (
-    <section className="bg-desk-navy text-desk-silver">
+    <section className="engraving text-desk-silver">
       <div className="mx-auto max-w-6xl px-6 py-10 md:py-14 flex flex-col md:flex-row md:items-end md:justify-between gap-6">
         <div>
           <div className="h-1 w-12 bg-desk-gold rounded-full mb-4" />
@@ -20,7 +21,7 @@ export default function CompactHero({ copy }) {
             })}
           </div>
         </div>
-        <div className="flex gap-3 shrink-0">
+        <div className="flex gap-3 shrink-0 bg-slate-950/75 rounded-xl p-2 flex-wrap">
           <Link to="/Account">
             <Button className="bg-desk-gold text-desk-navy hover:bg-desk-gold/90 font-semibold">
               {copy.start}<ArrowRight className="w-4 h-4 ml-1" />

@@ -71,6 +71,7 @@ const US_STOCKS = [
 ];
 
 export default function BalanceCards({ user, isLoading, prices, priceChanges, cryptoCoins = [], stockPrices, onInfoClick, transactions = [] }) {
+  const [heldOnly, setHeldOnly] = useState(true);
   const [search, setSearch] = useState("");
   const [sortByValue, setSortByValue] = useState(true);
 
@@ -153,10 +154,11 @@ export default function BalanceCards({ user, isLoading, prices, priceChanges, cr
     });
 
     // Dynamically include any user-held stock not in the predefined US_STOCKS list
-    const customStocks = Object.keys(user?.wallet_balances || {})
+    const heldKeys = [...new Set([...Object.keys(user?.wallet_balances || {}), ...Object.keys(user?.locked_balances || {})].map(k => k.replace(/^frozen_/, '')))];
+    const customStocks = heldKeys
       .filter(k => !k.startsWith("frozen_") && !k.startsWith('crypto_'))
       .filter(k => !knownSymbols.has(k.toUpperCase()))
-      .filter(k => (user.wallet_balances[k] || 0) > 0 || (user.wallet_balances[`frozen_${k}`] || 0) > 0)
+      .filter(k => getAvailableBalance(k) + getLockedBalance(k) > 0)
       .map(symbol => {
         const sym = symbol.toUpperCase();
         const avail = getAvailableBalance(sym);
@@ -176,7 +178,7 @@ export default function BalanceCards({ user, isLoading, prices, priceChanges, cr
         };
       });
 
-    const heldCryptoSymbols = [...Object.keys(user?.wallet_balances || {}), ...Object.keys(user?.locked_balances || {})].filter(k => /^crypto_[a-z0-9]{2,15}$/.test(k)).map(k => k.slice(7).toUpperCase());
+    const heldCryptoSymbols = heldKeys.filter(k => /^crypto_[a-z0-9]{2,15}$/.test(k)).map(k => k.slice(7).toUpperCase());
     const allCrypto = [...cryptoCoins, ...heldCryptoSymbols.filter(symbol => !cryptoCoins.some(coin => coin.symbol === symbol)).map(symbol => ({ symbol, name: symbol, change: 0 }))];
     const cryptoAssets = allCrypto.filter(coin => coin.symbol !== 'USDT').map(coin => {
       const symbol = `CRYPTO_${coin.symbol}`;
@@ -187,7 +189,7 @@ export default function BalanceCards({ user, isLoading, prices, priceChanges, cr
       return { symbol, name: coin.name, icon: Coins, color: 'from-blue-500 to-indigo-600', avail, locked, total, price, change: coin.change || 0, usdValue: total * price, isCrypto: true };
     });
     return [...fiatMetals, ...stocks, ...customStocks, ...cryptoAssets];
-  }, [user, prices, priceChanges, stockPrices, cryptoCoins]);
+  }, [user, prices, priceChanges, stockPrices, cryptoCoins, pendingFrozen]);
 
   const filteredAssets = useMemo(() => {
     let list;
@@ -195,17 +197,17 @@ export default function BalanceCards({ user, isLoading, prices, priceChanges, cr
       const q = search.toLowerCase();
       list = allAssets.filter(a => a.symbol.toLowerCase().includes(q) || a.name.toLowerCase().includes(q));
     } else {
-      list = allAssets.filter(a => a.total > 0 || (a.isCrypto && a.price > 0));
+      list = allAssets.filter(a => a.total > 0 || a.price > 0);
     }
 
-    list = list.filter(asset => !asset.isStock || asset.total >= 0.01);
+    if (heldOnly) list = list.filter(asset => asset.total > 0);
 
     if (sortByValue) {
       list = [...list].sort((a, b) => b.usdValue - a.usdValue);
     }
 
     return list;
-  }, [allAssets, search, sortByValue]);
+  }, [allAssets, search, sortByValue, heldOnly]);
 
   const eveBalance = user?.wallet_balances?.eve || 0;
 
@@ -214,8 +216,8 @@ export default function BalanceCards({ user, isLoading, prices, priceChanges, cr
       {/* Header + controls */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <h2 className="text-2xl font-bold text-slate-900">资产余额</h2>
-          <Badge className="bg-green-100 text-green-800">实时价格</Badge>
+          <h2 className="text-xl font-semibold text-slate-900">资产余额</h2>
+          <button type="button" aria-pressed={heldOnly} onClick={() => setHeldOnly(!heldOnly)} className="rounded-lg border px-3 py-2 text-xs bg-white aria-pressed:bg-teal-900 aria-pressed:text-white">仅持仓</button>
         </div>
         <div className="flex items-center gap-2">
           <div className="relative">
@@ -224,7 +226,7 @@ export default function BalanceCards({ user, isLoading, prices, priceChanges, cr
               placeholder="搜索资产…"
               value={search}
               onChange={e => setSearch(e.target.value)}
-              className="pl-8 h-9 w-48"
+              className="pl-8 h-9 w-full max-w-48"
             />
           </div>
           <Button
@@ -240,10 +242,10 @@ export default function BalanceCards({ user, isLoading, prices, priceChanges, cr
       </div>
 
       {/* EVE Token Card */}
-      {(!search || "EVE".includes(search.toUpperCase()) || "EVE Reward Token".toLowerCase().includes(search.toLowerCase())) && (
+      {(!heldOnly || eveBalance > 0) && (!search || "EVE".includes(search.toUpperCase()) || "EVE Reward Token".toLowerCase().includes(search.toLowerCase())) && (
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
-          <Card className="bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white border-0 shadow-2xl hover:shadow-violet-400/40 transition-all duration-300">
-            <CardContent className="p-6">
+          <Card className="bg-gradient-to-r from-slate-900 to-teal-900 text-white border-0 shadow-sm transition-all duration-300">
+            <CardContent className="p-4">
               {isLoading ? (
                 <div className="flex items-center justify-between">
                   <div className="space-y-2">
@@ -288,11 +290,11 @@ export default function BalanceCards({ user, isLoading, prices, priceChanges, cr
       <hr className="border-slate-200" />
 
       {/* Asset Grid */}
-      <div className="grid md:grid-cols-2 gap-4">
+      <div className="grid md:grid-cols-2 gap-3">
         {isLoading ? (
           Array(6).fill(0).map((_, i) => (
             <Card key={i} className="bg-white/80 border-0 shadow-lg">
-              <CardContent className="p-6 space-y-3">
+              <CardContent className="p-4 space-y-3">
                 <Skeleton className="h-6 w-24" />
                 <Skeleton className="h-8 w-32" />
                 <Skeleton className="h-4 w-20" />
@@ -300,17 +302,17 @@ export default function BalanceCards({ user, isLoading, prices, priceChanges, cr
             </Card>
           ))
         ) : filteredAssets.length === 0 ? (
-          <div className="col-span-2 text-center py-10 text-slate-400">未找到资产。</div>
+          <div className="col-span-full text-center py-10 text-slate-400">未找到资产。</div>
         ) : (
           filteredAssets.map((asset, index) => (
             <motion.div
-              key={asset.symbol}
+              key={(asset.isCrypto ? "crypto_" : "") + asset.symbol}
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.4, delay: index * 0.03 }}
+              transition={{ duration: 0.4, delay: Math.min(index, 6) * 0.03 }}
             >
-              <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-lg hover:shadow-xl transition-all duration-300">
-                <CardContent className="p-6">
+              <Card className="panel bg-white">
+                <CardContent className="p-4">
                   <div className="flex items-start justify-between">
                     <div className="flex-1">
                       <div className="flex items-center gap-3 mb-3">
@@ -331,11 +333,11 @@ export default function BalanceCards({ user, isLoading, prices, priceChanges, cr
                         <div>
                           <p className="text-2xl font-bold text-slate-900">
                             {asset.isStock
-                              ? asset.total.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+                              ? asset.total.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 8 })
                               : formatBalance(asset.total, asset.symbol)}
                           </p>
                           <p className="text-sm text-slate-500">
-                                                       {asset.isCrypto && !asset.price ? '报价暂不可用' : `总价值 ≈ $${asset.usdValue.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+                                                       {!asset.price ? '报价暂不可用' : `总价值 ≈ $${asset.usdValue.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
                                                      </p>
                         </div>
 

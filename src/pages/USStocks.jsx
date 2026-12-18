@@ -2,8 +2,7 @@ import React, { useState, useEffect } from "react";
 import { User, Transaction } from "@/entities/all";
 import { getUserTransactions } from "@/functions/getUserTransactions";
 import { executeStockTrade } from "@/functions/executeStockTrade";
-import { Badge } from "@/components/ui/badge";
-import { TrendingUp, Zap } from "lucide-react";
+import "@/components/common/Desk.css";
 import { motion } from "framer-motion";
 
 import StockChart from "../components/usstocks/StockChart";
@@ -21,7 +20,6 @@ import { getAlpacaPrices } from "@/functions/getAlpacaPrices";
 export default function USStocks() {
   const [selectedSymbol, setSelectedSymbol] = useState("AAPL");
   const [user, setUser] = useState(null);
-  const [livePrice, setLivePrice] = useState(null);
   const [allPrices, setAllPrices] = useState({});
   const [transactions, setTransactions] = useState([]);
 
@@ -65,10 +63,7 @@ export default function USStocks() {
     return () => { active = false; };
   }, [user?.wallet_balances]);
 
-  // Keep the selected quote when it is already present, avoiding a loading flash.
-  useEffect(() => {
-    setLivePrice(allPrices[selectedSymbol]?.price || null);
-  }, [selectedSymbol, allPrices]);
+  const livePrice = allPrices[selectedSymbol]?.price || null;
 
   /**
    * handleTrade is called with the already-computed calc object from StockTradeInterface.
@@ -114,39 +109,26 @@ export default function USStocks() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 p-4 md:p-6">
+    <div className="desk min-h-screen p-3 md:p-6">
       <div className="max-w-7xl mx-auto">
         <RankingNavigation />
-        {/* Header */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-          className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-3"
-        >
-          <div>
-            <h1 className="text-3xl md:text-4xl font-bold bg-gradient-to-r from-slate-900 to-blue-900 bg-clip-text text-transparent">
-              美股交易
-            </h1>
-            <p className="text-slate-500 mt-1 text-sm">代币化美股 · 0.1% 手续费</p>
+        <header className="engraving rounded-2xl p-5 sm:px-7 mb-4">
+          <p className="text-xs tracking-widest text-amber-200">EVEGOLD　/　US MARKETS</p>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 mt-2">
+            <h1 className="text-2xl font-semibold">美股交易</h1>
+            <strong className="text-xl">{selectedSymbol}　{livePrice ? '$' + livePrice.toFixed(2) : '—'}</strong>
+            <a href="#stock-trade" className="rounded-lg bg-amber-200 text-slate-950 text-sm font-semibold px-4 py-2 hover:bg-amber-100">前往交易 ↓</a>
           </div>
-          <div className="flex items-center gap-2">
-            <Badge className="bg-green-100 text-green-800 text-xs">
-              <Zap className="w-3 h-3 mr-1" /> 实时行情
-            </Badge>
-            <Badge className="bg-blue-100 text-blue-800 text-xs">
-              <TrendingUp className="w-3 h-3 mr-1" /> 0.1% 手续费
-            </Badge>
-          </div>
-        </motion.div>
+          <p className="text-sm text-slate-200 mt-2">代币化美股 · 0.1% 手续费 · 以成交价为准</p>
+        </header>
 
         {/* Chart + Market List */}
-        <div className="grid lg:grid-cols-3 gap-6 mb-6">
+        <div className="grid lg:grid-cols-3 gap-4 mb-4">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.1 }}
-            className="lg:col-span-2 h-[520px]"
+            className="lg:col-span-2 min-w-0 h-[410px] sm:h-[520px]"
           >
             <StockChart symbol={selectedSymbol} />
           </motion.div>
@@ -155,12 +137,11 @@ export default function USStocks() {
             initial={{ opacity: 0, x: 20 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.5, delay: 0.15 }}
-            className="h-[520px]"
+            className="min-w-0 h-[420px] sm:h-[520px]"
           >
             <StockMarketOverview
               onStockClick={setSelectedSymbol}
               selectedSymbol={selectedSymbol}
-              onPriceUpdate={setLivePrice}
               onAllPricesUpdate={(updates) => setAllPrices(previous => ({ ...previous, ...updates }))}
               user={user}
             />
@@ -168,7 +149,7 @@ export default function USStocks() {
         </div>
 
         {/* Trade Interface */}
-        <div id="stock-trade" className="space-y-4 scroll-mt-5">
+        <div id="stock-trade" className="space-y-4 scroll-mt-20">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
