@@ -76,12 +76,8 @@ export default function USStocks() {
     try {
       if (!user) return { success: false, error: "Please log in to trade." };
 
-      // Delegate to server-side function for atomic execution with:
-      // - Fresh balance re-fetch from DB (prevents stale state)
-      // - Server-side price fetching for market orders (prevents price manipulation)
-      // - Server-side balance validation (prevents overdraft)
-      // - Atomic balance + transaction update (prevents race conditions)
       const result = await executeStockTrade({
+        version:user.updated_date,
         side,
         symbol,
         currency,
@@ -100,11 +96,12 @@ export default function USStocks() {
         loadTransactions();
         return { success: true, message: data.message };
       } else {
-        return { success: false, error: data.error };
+        await refreshUser();
+        return { success: false, review:data.review, error: data.error };
       }
     } catch (error) {
-      const msg = error?.response?.data?.error || error.message;
-      return { success: false, error: msg };
+      const rejected=error?.response?.status===400;
+      return {success:false,review:!rejected,error:rejected?error.response.data.error:'无法确认订单状态，请先核对账单，勿重复提交。'};
     }
   };
 

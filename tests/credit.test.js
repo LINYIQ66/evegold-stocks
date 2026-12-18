@@ -34,14 +34,16 @@ test('simple interest uses full days only',()=>{
 
 // Run the handler against an in-memory SDK. No remote calls or test accounts.
 const src=readFileSync(new URL('../base44/functions/securedCredit/entry.ts',import.meta.url),'utf8')
-  .replace(/^import .*@base44.*$/m,'const createClientFromRequest = req => req.client')
+  .replace('../../shared/posting.js',new URL('../base44/shared/posting.js',import.meta.url).href).replace(/^import .*@base44.*$/m,'const createClientFromRequest = req => req.client')
   .replace('../../shared/credit.js',new URL('../base44/shared/credit.js',import.meta.url).href)
 const handler=(await import('data:text/javascript;base64,'+Buffer.from(src).toString('base64'))).default
 function fixture(){
   let user=structuredClone(account)
   const rows=[],tx=[]
   const match=(row,q)=>Object.entries(q).every(([k,v])=>v?.$in ? v.$in.includes(row[k]) : row[k]===v)
+  const tickets=[]
   const db={
+    WalletPosting:{create:r=>{const t={...r,id:String(tickets.length)};tickets.push(t);return t},filter:q=>tickets.filter(t=>match(t,q)),update:(id,p)=>Object.assign(tickets[id],p)},
     User:{filter:()=>[structuredClone(user)],update:(id,patch)=>{
       assert.equal(id,user.id)
       user={...user,...patch,updated_date:user.updated_date+'x'}

@@ -1,3 +1,4 @@
+import { postWallet } from '../../shared/posting.js'
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.67'
 
 const metals = ['gold','silver','platinum','palladium']
@@ -134,8 +135,9 @@ export default async function(req) {
         change(wallet,'frozen_'+key,-refund)
         change(wallet,key,refund)
         await claim(db.Transaction,row,{status:'processing_review'})
-        await save()
+        const posting=await postWallet(db,account,{wallet_balances:wallet},'cancel:'+id)
         await db.Transaction.update(id,{status:'failed',description:JSON.stringify({...meta,cancelledAt:new Date().toISOString()})})
+        await posting.finish()
       }
       return ok()
     }

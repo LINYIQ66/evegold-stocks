@@ -31,8 +31,8 @@ export default function StockTradeInterface({ user, selectedSymbol, livePrice: l
   const livePrice = livePriceProp || (fetchedPrice?.symbol === selectedSymbol ? fetchedPrice.price : null);
 
   // BUY inputs: amount to spend (USD/USDT) AND quantity (shares) — linked
-  const [spendAmount, setSpendAmount] = useState("");   // how much currency to pay
-  const [buyShares, setBuyShares] = useState("");        // how many shares to buy
+  const [enteredSpend, setSpendAmount] = useState("");   // how much currency to pay
+  const [enteredShares, setBuyShares] = useState("");        // how many shares to buy
 
   // SELL inputs: shares to sell AND price per share (for limit; display only for market)
   const [sellShares, setSellShares] = useState("");
@@ -65,46 +65,12 @@ export default function StockTradeInterface({ user, selectedSymbol, livePrice: l
       ? midPrice * (1 + SPREAD)
       : midPrice * (1 - SPREAD);
 
-  // When spend amount changes, auto-compute shares
-  const handleSpendChange = (val) => {
-    setSpendAmount(val);
-    setLastBuyEdit("spend");
-    if (execPrice > 0 && val !== "") {
-      const spent = parseFloat(val) || 0;
-      const netSpent = spent * (1 - FEE_RATE);
-      setBuyShares((netSpent / execPrice).toFixed(6));
-    } else {
-      setBuyShares("");
-    }
-  };
-
-  // When shares changes, auto-compute spend
-  const handleBuySharesChange = (val) => {
-    setBuyShares(val);
-    setLastBuyEdit("shares");
-    if (execPrice > 0 && val !== "") {
-      const shares = parseFloat(val) || 0;
-      // grossCost = shares * price; spendAmount = grossCost / (1 - FEE_RATE)
-      const spendNeeded = (shares * execPrice) / (1 - FEE_RATE);
-      setSpendAmount(spendNeeded.toFixed(2));
-    } else {
-      setSpendAmount("");
-    }
-  };
-
-  // When limit price changes, re-derive the non-edited field
-  const handleLimitPriceChange = (val) => {
-    setLimitPrice(val);
-    const price = parseFloat(val) || 0;
-    if (price <= 0) return;
-    if (lastBuyEdit === "spend" && spendAmount !== "") {
-      const spent = parseFloat(spendAmount) || 0;
-      setBuyShares(((spent * (1 - FEE_RATE)) / price).toFixed(6));
-    } else if (lastBuyEdit === "shares" && buyShares !== "") {
-      const shares = parseFloat(buyShares) || 0;
-      setSpendAmount(((shares * price) / (1 - FEE_RATE)).toFixed(2));
-    }
-  };
+  // Always recalculate the linked field from this render's quote.
+  const spendAmount = lastBuyEdit==='spend' ? enteredSpend :
+    enteredShares && execPrice>0 ? (Number(enteredShares)*execPrice/(1-FEE_RATE)).toFixed(2) : ''
+  const handleSpendChange = val => {setSpendAmount(val);setLastBuyEdit('spend')}
+  const handleBuySharesChange = val => {setBuyShares(val);setLastBuyEdit('shares')}
+  const handleLimitPriceChange = setLimitPrice
 
   // ---- BUY calc ----
   const calcBuy = () => {
@@ -131,7 +97,7 @@ export default function StockTradeInterface({ user, selectedSymbol, livePrice: l
   const isInsufficientSell = side === "sell" && (parseFloat(sellShares) || 0) > stockBalance + EPSILON;
   const isInsufficient = isInsufficientBuy || isInsufficientSell;
   const isLimitPriceInvalid = orderType === "limit" && (parseFloat(limitPrice) || 0) <= 0;
-  const isDisabled = !calc || isInsufficient || isTrading || isLimitPriceInvalid || !execPrice;
+  const isDisabled = result?.review || !calc || isInsufficient || isTrading || isLimitPriceInvalid || !execPrice;
 
   const handleTrade = async () => {
     if (isDisabled) return;
@@ -147,7 +113,7 @@ export default function StockTradeInterface({ user, selectedSymbol, livePrice: l
   };
 
   const setPercentageBuy = (pct) => {
-    handleSpendChange((payBalance * pct / 100).toFixed(2));
+    handleSpendChange((Math.floor(payBalance*pct+1e-9)/100).toFixed(2));
   };
 
   const setPercentageSell = (pct) => {
@@ -243,7 +209,7 @@ export default function StockTradeInterface({ user, selectedSymbol, livePrice: l
           <div className="flex items-center justify-between px-3 py-2 bg-blue-50 rounded-lg border border-blue-100">
             <span className="text-xs text-blue-600 font-medium">{side === "buy" ? "买入价(Ask)" : "卖出价(Bid)"}</span>
             <span className="text-sm font-bold text-blue-700">
-              {execPrice > 0 ? `$${execPrice < 1 ? execPrice.toFixed(4) : execPrice.toFixed(2)}` : "—"}
+              {execPrice > 0 ? `$${execPrice.toFixed(4)}` : "—"}
             </span>
           </div>
         )}
@@ -295,7 +261,7 @@ export default function StockTradeInterface({ user, selectedSymbol, livePrice: l
             {/* Quantity (Shares) */}
             <div className="space-y-1">
               <div className="flex justify-between text-sm">
-                <Label className="text-slate-700">数量（股数）</Label>
+                <Label className="text-slate-700">数量（股数，按支付金额结算）</Label>
                 {execPrice > 0 && (
                   <span className="text-xs text-slate-400">
                     最多 ≈ {((payBalance * (1 - FEE_RATE)) / execPrice).toFixed(6)} {selectedSymbol}
@@ -305,7 +271,7 @@ export default function StockTradeInterface({ user, selectedSymbol, livePrice: l
               <Input
                 type="number"
                 placeholder="0.000000"
-                value={buyShares}
+                value={lastBuyEdit==='shares' ? enteredShares : calc?.sharesReceived?.toFixed(6) ?? ''}
                 onChange={e => handleBuySharesChange(e.target.value)}
                 className="text-base"
                 min="0"
@@ -383,8 +349,8 @@ export default function StockTradeInterface({ user, selectedSymbol, livePrice: l
             {side === "buy" ? (
               <>
                 <div className="flex justify-between">
-                  <span className="text-slate-500">成交价格</span>
-                  <span className="font-medium">${calc.execPrice.toFixed(2)}</span>
+                  <span className="text-slate-500">预计成交价</span>
+                  <span className="font-medium">${calc.execPrice.toFixed(4)}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-slate-500">支付金额</span>
@@ -402,8 +368,8 @@ export default function StockTradeInterface({ user, selectedSymbol, livePrice: l
             ) : (
               <>
                 <div className="flex justify-between">
-                  <span className="text-slate-500">成交价格</span>
-                  <span className="font-medium">${calc.execPrice.toFixed(2)}</span>
+                  <span className="text-slate-500">预计成交价</span>
+                  <span className="font-medium">${calc.execPrice.toFixed(4)}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-slate-500">卖出数量</span>

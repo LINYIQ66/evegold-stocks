@@ -80,12 +80,7 @@ export default function Trading() {
 
   const executeSwap = async (fromAsset, toAsset, amount) => {
     try {
-      // Delegate to server-side function for atomic execution with:
-      // - Fresh balance re-fetch from DB (prevents stale state)
-      // - Server-side price fetching (prevents price manipulation)
-      // - Server-side balance validation (prevents overdraft)
-      // - Atomic balance + transaction update (prevents race conditions)
-      const result = await executeSwapFn({ fromAsset, toAsset, amount });
+      const result = await executeSwapFn({ version:user?.updated_date, fromAsset, toAsset, amount });
       const data = result.data;
 
       if (data.success) {
@@ -93,12 +88,12 @@ export default function Trading() {
         loadUserData();
         return { success: true, netAmount: data.netAmount, fee: data.fee };
       } else {
-        return { success: false, error: data.error };
+        await loadUserData();
+        return { success: false, review:data.review, error: data.error };
       }
     } catch (error) {
-      console.error("Error executing swap:", error);
-      const msg = error?.response?.data?.error || error.message;
-      return { success: false, error: msg };
+      const rejected=error?.response?.status===400
+      return {success:false,review:!rejected,error:rejected?error.response.data.error:'兑换状态未确认，请核对账单，勿重复提交。'}
     }
   };
 

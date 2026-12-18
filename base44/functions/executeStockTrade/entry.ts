@@ -1,12 +1,5 @@
-// executeStockTrade - Server-side atomic stock trade execution
-// Fixes: race conditions, stale balances, no server-side validation
-// 1. Re-fetches user's CURRENT wallet balances from DB (not client state)
-// 2. Fetches live stock prices server-side (prevents price manipulation)
-// 3. Validates sufficient balance server-side
-// 4. Updates balances + creates transaction records atomically
-// Supports: market orders (immediate) and limit orders (freeze funds)
-
-import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
+import { postWallet } from '../../shared/posting.js'
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.67';
 
 const FEE_RATE = 0.001; // 0.1%
 const SPREAD = 0.003;   // 0.3% bid/ask spread — anti-arbitrage: buy at ask (higher), sell at bid (lower)
@@ -77,6 +70,8 @@ async function fetchStockPrice(symbol) {
 }
 
 Deno.serve(async (req) => {
+  let posting
+  let attempted=false
   try {
     const base44 = createClientFromRequest(req);
     const user = await base44.auth.me();
@@ -117,6 +112,12 @@ Deno.serve(async (req) => {
       return Response.json({ success: false, error: 'User record not found' }, { status: 404 });
     }
     const userRecord = users[0];
+    if (!body.version || body.version!==userRecord.updated_date || userRecord.account_status==='suspended')
+      return Response.json({success:false,error:'账户状态已变化，请刷新并核对持仓。'})
+    const commit=async()=>{
+      attempted=true
+      posting=await postWallet(base44.asServiceRole.entities,userRecord,{wallet_balances:currentBalances},[orderType,side,symbol,currency].join(':'))
+    }
     const currentBalances = { ...(userRecord.wallet_balances || {}) };
 
     // ==================== LIMIT ORDER: freeze funds ====================
@@ -143,16 +144,12 @@ Deno.serve(async (req) => {
         const frozenKey = `frozen_${currencyKey}`;
         currentBalances[frozenKey] = (currentBalances[frozenKey] || 0) + spent;
 
-        const sharesVal = parseFloat(shares) || 0;
+        const sharesVal = spent*(1-FEE_RATE)/numLimitPrice;
 
-        if (!userRecord.updated_date || (await base44.asServiceRole.entities.User.updateMany(
-        {id:userRecord.id,updated_date:userRecord.updated_date},
-        {$set:{wallet_balances:currentBalances}})).updated!==1) {
-        return Response.json({success:false,error:'Balance changed. Refresh and retry.'},{status:409});
-      }
+        await commit()
 
         await base44.asServiceRole.entities.Transaction.create({
-          transaction_type: "swap",
+          transaction_type: "swap", reference_id:posting.id,
           user_email: user.email,
           from_asset: currency,
           to_asset: symbol,
@@ -169,8 +166,9 @@ Deno.serve(async (req) => {
           }),
         });
 
-        return Response.json({
-          success: true,
+        await posting.finish()
+      return Response.json({
+        success: true,
           message: `Limit buy order placed @ $${numLimitPrice.toFixed(2)}. Funds frozen, awaiting execution.`,
           newBalances: currentBalances,
         });
@@ -193,14 +191,10 @@ Deno.serve(async (req) => {
         const frozenKey = `frozen_${stockKey}`;
         currentBalances[frozenKey] = (currentBalances[frozenKey] || 0) + sharesVal;
 
-        if (!userRecord.updated_date || (await base44.asServiceRole.entities.User.updateMany(
-        {id:userRecord.id,updated_date:userRecord.updated_date},
-        {$set:{wallet_balances:currentBalances}})).updated!==1) {
-        return Response.json({success:false,error:'Balance changed. Refresh and retry.'},{status:409});
-      }
+        await commit()
 
         await base44.asServiceRole.entities.Transaction.create({
-          transaction_type: "swap",
+          transaction_type: "swap", reference_id:posting.id,
           user_email: user.email,
           from_asset: symbol,
           to_asset: currency,
@@ -217,8 +211,9 @@ Deno.serve(async (req) => {
           }),
         });
 
-        return Response.json({
-          success: true,
+        await posting.finish()
+      return Response.json({
+        success: true,
           message: `Limit sell order placed @ $${numLimitPrice.toFixed(2)}. Shares frozen, awaiting execution.`,
           newBalances: currentBalances,
         });
@@ -227,9 +222,9 @@ Deno.serve(async (req) => {
 
     // ==================== MARKET ORDER: execute immediately ====================
     // Fetch live price SERVER-SIDE (prevents price manipulation)
-    const marketPrice = await fetchStockPrice(symbol);
+    const marketPrice = await fetchStockPrice(symbol).catch(()=>null);
     if (!Number.isFinite(marketPrice) || marketPrice <= 0) {
-      return Response.json({ success: false, error: `Unable to fetch live price for ${symbol}` }, { status: 400 });
+      return Response.json({ success: false, error: `${symbol} 暂无可用实时报价，订单未提交` }, { status: 400 });
     }
 
     if (side === 'buy') {
@@ -258,14 +253,10 @@ Deno.serve(async (req) => {
         currentBalances.eve = (currentBalances.eve || 0) + eveReward;
       }
 
-      if (!userRecord.updated_date || (await base44.asServiceRole.entities.User.updateMany(
-        {id:userRecord.id,updated_date:userRecord.updated_date},
-        {$set:{wallet_balances:currentBalances}})).updated!==1) {
-        return Response.json({success:false,error:'Balance changed. Refresh and retry.'},{status:409});
-      }
+      await commit()
 
       await base44.asServiceRole.entities.Transaction.create({
-        transaction_type: "swap",
+        transaction_type: "swap", reference_id:posting.id,
         user_email: user.email,
         from_asset: currency,
         to_asset: symbol,
@@ -287,6 +278,7 @@ Deno.serve(async (req) => {
         });
       }
 
+      await posting.finish()
       return Response.json({
         success: true,
         message: `Bought successfully! Received ${sharesReceived.toFixed(6)} ${symbol}`,
@@ -323,14 +315,10 @@ Deno.serve(async (req) => {
         currentBalances.eve = (currentBalances.eve || 0) + eveReward;
       }
 
-      if (!userRecord.updated_date || (await base44.asServiceRole.entities.User.updateMany(
-        {id:userRecord.id,updated_date:userRecord.updated_date},
-        {$set:{wallet_balances:currentBalances}})).updated!==1) {
-        return Response.json({success:false,error:'Balance changed. Refresh and retry.'},{status:409});
-      }
+      await commit()
 
       await base44.asServiceRole.entities.Transaction.create({
-        transaction_type: "swap",
+        transaction_type: "swap", reference_id:posting.id,
         user_email: user.email,
         from_asset: symbol,
         to_asset: currency,
@@ -352,6 +340,7 @@ Deno.serve(async (req) => {
         });
       }
 
+      await posting.finish()
       return Response.json({
         success: true,
         message: `Sold successfully! Received $${netUsdt.toFixed(2)} ${currency}`,
@@ -362,6 +351,7 @@ Deno.serve(async (req) => {
     }
 
   } catch (error) {
-    return Response.json({ success: false, error: 'Service unavailable. Please check status before retrying.' }, { status: 500 });
+    console.error('stock_order',posting?'ledger':attempted?'wallet':'validation',error.name)
+    return Response.json({success:false,review:attempted,error:attempted?'订单状态待核对，请查看账单并联系客服，勿重复下单。':'未提交订单，请刷新行情和余额。'})
   }
 });

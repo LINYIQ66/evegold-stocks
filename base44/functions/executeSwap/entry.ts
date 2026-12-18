@@ -1,11 +1,5 @@
-// executeSwap - Server-side atomic swap execution for metals & currencies
-// Fixes: race conditions, stale balances, no server-side validation
-// 1. Re-fetches user's CURRENT wallet balances from DB (not client state)
-// 2. Fetches live prices server-side (prevents price manipulation)
-// 3. Validates sufficient balance server-side
-// 4. Updates balances + creates transaction records atomically
-
-import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
+import { postWallet } from '../../shared/posting.js'
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.67';
 import { getCryptoMarket, loadListedTokens } from '../../shared/cryptoMarket.ts';
 import { useAveBudget } from '../../shared/aveToken.ts';
 
@@ -57,7 +51,7 @@ async function fetchMetalPrices() {
 }
 
 // Fetch forex rates from ExchangeRate-API
-async function fetchForexRates() {
+async function fetchForexRates(keys) {
   const exchangeRateApiKey = Deno.env.get('EXCHANGERATE_API_KEY');
   if (!exchangeRateApiKey) throw new Error('EXCHANGERATE_API_KEY not configured');
   const url = `https://v6.exchangerate-api.com/v6/${exchangeRateApiKey}/latest/USD`;
@@ -65,31 +59,18 @@ async function fetchForexRates() {
   const data = await response.json();
   if (data.result !== 'success') throw new Error('Failed to fetch exchange rates');
   const rates = data.conversion_rates;
-  const required = ['SGD','CNY','INR','MYR','THB','VND','IDR','LAK','EUR','GBP','AUD','NZD','JPY','HKD','TWD','CAD','AED'];
-  const updated = Date.parse(data.time_last_update_utc || new Date(data.time_last_update_unix * 1000).toISOString());
-  if (!required.every(code => Number.isFinite(rates?.[code]) && rates[code] > 0) || !Number.isFinite(updated) || Date.now() - updated > 4 * 24 * 60 * 60 * 1000) throw new Error('Forex quote unavailable or stale');
-  return {
-    sgd: 1 / rates.SGD,
-    cnh: 1 / (rates.CNY || 7.25),
-    inr: 1 / (rates.INR || 83.50),
-    myr: 1 / (rates.MYR || 4.70),
-    thb: 1 / (rates.THB || 36.50),
-    vnd: 1 / (rates.VND || 24500),
-    idr: 1 / (rates.IDR || 16200),
-    lak: 1 / (rates.LAK || 21700),
-    eur: 1 / (rates.EUR || 0.92),
-    gbp: 1 / (rates.GBP || 0.79),
-    aud: 1 / (rates.AUD || 1.50),
-    nzd: 1 / (rates.NZD || 1.62),
-    jpy: 1 / (rates.JPY || 155),
-    hkd: 1 / (rates.HKD || 7.82),
-    twd: 1 / (rates.TWD || 32.25),
-    cad: 1 / (rates.CAD || 1.37),
-    aed: 1 / (rates.AED || 3.67),
-  };
+  const updated = Number(data.time_last_update_unix)*1000 || Date.parse(data.time_last_update_utc)
+  if (!Number.isFinite(updated) || Date.now()-updated > 4*86400000 || updated>Date.now()+300000) throw Error('Stale forex')
+  const prices={}
+  for (const key of keys){
+    const rate=rates?.[key==='cnh'?'CNY':key.toUpperCase()]
+    if (Number.isFinite(rate) && rate>0) prices[key]=1/rate
+  }
+  return prices
 }
 
 export default async function(req) {
+  let started=false
   try {
     const base44 = createClientFromRequest(req);
     useAveBudget(base44);
@@ -122,6 +103,8 @@ export default async function(req) {
       return Response.json({ success: false, error: 'User record not found' }, { status: 404 });
     }
     const userRecord = users[0];
+    if (!body.version || userRecord.updated_date!==body.version || userRecord.account_status==='suspended')
+      return Response.json({success:false,error:'账户状态已变化，请刷新并核对余额。'})
     const currentBalances = { ...(userRecord.wallet_balances || {}) };
 
     // Only published top-20 coins or assets already owned can be swapped.
@@ -132,8 +115,10 @@ export default async function(req) {
     if (suspended) {
       return Response.json({ success: false, error: `${suspended.symbol} 已暂停交易` }, { status: 400 });
     }
-    const metalPrices = await fetchMetalPrices();
-    const forexRates = await fetchForexRates();
+    const pair=[fromKey,toKey]
+    const fx=pair.filter(k=>'sgd cnh inr myr thb vnd idr lak eur gbp aud nzd jpy hkd twd cad aed'.split(' ').includes(k))
+    const metalPrices = pair.some(k=>METALS.has(k)) ? await fetchMetalPrices() : {}
+    const forexRates = fx.length ? await fetchForexRates(fx) : {}
     const prices = { usd: 1.0, usdt: 1.0, ...forexRates, ...metalPrices, ...crypto.prices };
 
     const fromPrice = prices[fromKey];
@@ -176,6 +161,7 @@ export default async function(req) {
     }
 
     // Record the intended trade before changing balances; only completed records count as earned fees.
+    started=true
     const trade = await base44.asServiceRole.entities.Transaction.create({
       transaction_type: "swap",
       user_email: user.email,
@@ -185,7 +171,7 @@ export default async function(req) {
       source_quantity:numAmount, target_quantity:netAmountToAsset,
       fee_usd: feeValueUSD,
       exchange_rate: exchangeRate,
-      status: "pending",
+      status: "processing_review",
       description: `${numAmount} ${fromAsset.toUpperCase()} → ${grossAmountToAsset} ${toAsset.toUpperCase()} gross; ${feeInToAsset} ${toAsset.toUpperCase()} fee (${feeRate * 100}%); ${netAmountToAsset} ${toAsset.toUpperCase()} net`,
     });
     const feeEntry = isForex ? await base44.asServiceRole.entities.PlatformFee.create({
@@ -203,12 +189,8 @@ export default async function(req) {
       status: 'pending',
     }) : null;
 
-    if (!userRecord.updated_date || (await base44.asServiceRole.entities.User.updateMany(
-        {id:userRecord.id,updated_date:userRecord.updated_date},
-        {$set:{wallet_balances:currentBalances}})).updated!==1) {
-        return Response.json({success:false,error:'Balance changed. Refresh and retry.'},{status:409});
-      }
-    await base44.asServiceRole.entities.Transaction.update(trade.id, { status: 'completed' });
+    const posting=await postWallet(base44.asServiceRole.entities,userRecord,{wallet_balances:currentBalances},'swap:'+trade.id)
+    await base44.asServiceRole.entities.Transaction.update(trade.id, { status: 'completed', reference_id:posting.id });
     if (feeEntry) await base44.asServiceRole.entities.PlatformFee.update(feeEntry.id, { status: 'completed' });
 
     if (eveReward > 0) {
@@ -223,6 +205,7 @@ export default async function(req) {
       });
     }
 
+    await posting.finish()
     return Response.json({
       success: true,
       netAmount: netAmountToAsset,
@@ -233,6 +216,7 @@ export default async function(req) {
     });
 
   } catch (error) {
-    return Response.json({ success: false, error: 'Service unavailable. Please check status before retrying.' }, { status: 500 });
+    console.error('swap',started?'posting':'quote',error.name)
+    return Response.json({success:false,review:started,error:started?'兑换状态待核对，请先查看账单并联系客服，勿重复提交。':'账户或实时行情暂不可用，兑换未提交。'})
   }
 }

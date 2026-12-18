@@ -117,7 +117,7 @@ export default function SwapInterface({ user, prices, quote, quoteUnavailable, o
   const fromBalance = getBalance(fromAsset);
   const isInsufficientBalance = parseFloat(amount) > fromBalance;
   // Disable conditions for the main swap button
-  const isSwapButtonDisabled = !amount || Number(amount) <= 0 || !calculation || isInsufficientBalance || isSwapping || fromAsset === toAsset || quoteUnavailable;
+  const isSwapButtonDisabled = swapResult?.review || !amount || Number(amount) <= 0 || !calculation || isInsufficientBalance || isSwapping || fromAsset === toAsset || quoteUnavailable;
 
 
   return (

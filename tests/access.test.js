@@ -5,7 +5,7 @@ import { transformSync } from 'esbuild'
 const source=p=>readFileSync(new URL('../base44/'+p,import.meta.url),'utf8')
 const schema=n=>JSON.parse(source('entities/'+n+'.jsonc'))
 test('sensitive entities have explicit CRUD access policies',()=>{
-  for(const name of ['Loan','Stake','Transaction','PhysicalRedemption','AuditLog','FundRequest','SupportTicket','Company','SecuredLoan']){
+  for(const name of ['Loan','Stake','Transaction','PhysicalRedemption','AuditLog','FundRequest','SupportTicket','Company','SecuredLoan','WalletPosting']){
     const {rls}=schema(name)
     if(name==='AuditLog'){
       assert.equal(rls.update,false)
@@ -34,7 +34,7 @@ test('all handlers parse and check identity',()=>{
   }
 })
 const compile=async name=>{
-  const code=transformSync(source('functions/'+name+'/entry.ts').replace(/^import .*@base44.*$/m,'const createClientFromRequest = req => req.sdk'),{loader:'ts',format:'esm'}).code
+  const code=transformSync(source('functions/'+name+'/entry.ts').replace('../../shared/posting.js',new URL('../base44/shared/posting.js',import.meta.url).href).replace(/^import .*@base44.*$/m,'const createClientFromRequest = req => req.sdk'),{loader:'ts',format:'esm'}).code
   return (await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'))).default
 }
 const wallet=await compile('walletOperation')

@@ -1,8 +1,9 @@
+import { postWallet } from '../../shared/posting.js'
 // executeLimitOrders - Checks pending limit orders and executes them if market price conditions are met
 // BUY limit: executes when market price <= limit price
 // SELL limit: executes when market price >= limit price
 
-import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.67';
 import { secrets } from 'base44:runtime';
 
 const FEE_RATE = 0.001;
@@ -176,10 +177,9 @@ export default async function(req) {
       const claimed=await base44.asServiceRole.entities.Transaction.updateMany(
         {id:tx.id,updated_date:tx.updated_date,status:'pending'},{$set:{status:'processing_review'}});
       if(claimed.updated!==1) continue;
+      let posting
       const commitWallet=async()=>{
-        const result=await base44.asServiceRole.entities.User.updateMany(
-          {id:userRecord.id,updated_date:userRecord.updated_date},{$set:{wallet_balances:newBalances}});
-        if(result.updated!==1) throw Error('Order requires reconciliation');
+        posting=await postWallet(base44.asServiceRole.entities,userRecord,{wallet_balances:newBalances},'fill:'+tx.id)
       };
       if (side === "buy") {
         // Funds were frozen: spent = tx.amount_usd
@@ -259,6 +259,7 @@ export default async function(req) {
         }
       }
 
+      await posting.finish()
       executed++;
     }
 

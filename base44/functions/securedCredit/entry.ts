@@ -1,3 +1,4 @@
+import { postWallet } from '../../shared/posting.js'
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.67'
 import { APR, AUTO_CAP, cashKey, amountDue, balances, keyFor } from '../../shared/credit.js'
 
@@ -61,7 +62,7 @@ export default async function(req) {
     const currency=loan.currency ?? 'USD'
     const cash=cashKey(currency)
     const key=keyFor(loan.group,loan.symbol)
-    await User.update(account.id,next)
+    const posting=await postWallet(client.asServiceRole.entities,account,next,'credit:'+loan.id)
     const [posted]=await User.filter({email:me.email})
     if (posted?.id !== account.id || posted.wallet_balances?.[cash] !== next.wallet_balances[cash] ||
         posted.wallet_balances?.[key] !== next.wallet_balances[key] ||
@@ -71,6 +72,7 @@ export default async function(req) {
       amount_usd:amount, reference_id:loan.id, from_asset:repay ? currency : asset, to_asset:repay ? asset : currency, native_amount:amount, fee_usd:0,
       description:'SecuredLoan ' + loan.id})
     await SecuredLoan.update(loan.id,{status:repay ? 'repaid' : 'active'})
+    await posting.finish()
     return Response.json({success:true})
   } catch (error) {
     console.error('securedCredit', error.message)
