@@ -45,7 +45,7 @@ export default function LoanCalculator({ user, prices, onCreateLoan, isLoading }
   // Auto-calculate required collateral when desired loan amount changes
   useEffect(() => {
     if (desiredLoanAmount && parseFloat(desiredLoanAmount) > 0) {
-      const loanAmountUSD = parseFloat(desiredLoanAmount) * (prices[loanAsset.toLowerCase()] || 1);
+      const loanAmountUSD = parseFloat(desiredLoanAmount) * (prices[loanAsset.toLowerCase()] || 0);
       const collateralValueNeeded = loanAmountUSD / 0.8; // Since max LTV is 80%
       const collateralPrice = prices[collateralAsset.toLowerCase()] || 0;
       
@@ -64,7 +64,7 @@ export default function LoanCalculator({ user, prices, onCreateLoan, isLoading }
     if (!desiredLoanAmount || parseFloat(desiredLoanAmount) <= 0 || requiredCollateral <= 0) return null;
     
     const loanAmount = parseFloat(desiredLoanAmount);
-    const loanAmountUSD = loanAmount * (prices[loanAsset.toLowerCase()] || 1);
+    const loanAmountUSD = loanAmount * (prices[loanAsset.toLowerCase()] || 0);
     const collateralPrice = prices[collateralAsset.toLowerCase()] || 0;
     const collateralValue = requiredCollateral * collateralPrice;
     const ltvRatio = collateralValue > 0 ? (loanAmountUSD / collateralValue) * 100 : 0;
@@ -241,7 +241,7 @@ export default function LoanCalculator({ user, prices, onCreateLoan, isLoading }
           {/* Create Loan Button */}
           <Button
             onClick={handleCreateLoan}
-            disabled={!hasValidInput || !calculation || isInsufficientBalance || isCreating}
+            disabled={isLoading || !prices[loanAsset.toLowerCase()] || !prices[collateralAsset.toLowerCase()] || !hasValidInput || !calculation || isInsufficientBalance || isCreating}
             className="w-full bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-lg py-6"
           >
             {isCreating ? (

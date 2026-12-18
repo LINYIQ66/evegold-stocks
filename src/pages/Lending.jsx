@@ -1,15 +1,12 @@
 import React, { useState, useEffect } from "react";
 import { User, Loan, Transaction } from "@/entities/all";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { 
-  Banknote,
-  DollarSign,
-  Coins,
-  Calculator
-} from "lucide-react";
-import { motion } from "framer-motion";
+import { base44 } from "@/api/base44Client";
+import { getCryptoPrices } from "@/functions/getCryptoPrices";
+import { getStockPrices } from "@/functions/getStockPrices";
+import Vault from "../components/lending/Vault";
+import CreditDesk, { quote, usd } from "../components/lending/CreditDesk";
+import "@/components/common/Desk.css";
 import { getMetalPrices } from "@/functions/getMetalPrices";
 
 import LoanCalculator from "../components/lending/LoanCalculator";
@@ -22,26 +19,44 @@ export default function Lending() {
   const [prices, setPrices] = useState({});
   const [isLoading, setIsLoading] = useState(true);
 
-  useEffect(() => {
-    loadData();
-  }, []);
+  const [rows,setRows] = useState([]);
+  const [error,setError] = useState('');
+  const [updated,setUpdated] = useState('');
+  const [ready,setReady] = useState(false);
+  const generation = React.useRef(0);
+  useEffect(() => { loadData(); }, []);
 
   const loadData = async () => {
+    const id = ++generation.current;
+    setIsLoading(true);
+    setReady(false);
     try {
-      const userData = await User.me();
-      const userLoans = await Loan.filter({ created_by: userData.email }, "-created_date");
-      const priceData = await getMetalPrices();
-      
-      setUser(userData);
-      setLoans(userLoans);
-      setPrices(priceData.data.prices);
-    } catch (error) {
-      console.error("Error loading lending data:", error);
+      const account = await User.me();
+      if (!account?.email) throw Error();
+      const [legacy,credit,metals,crypto,stocks] = await Promise.all([
+        Loan.filter({created_by:account.email,status:'active'}, '-created_date'),
+        base44.entities.SecuredLoan.filter({user_email:account.email,status:{$in:['active','opening','closing']}},'-created_date').catch(()=>null),
+        getMetalPrices().catch(()=>null), getCryptoPrices({}).catch(()=>null), getStockPrices({}).catch(()=>null)
+      ]);
+      if (generation.current!==id) return;
+      const values = Object.fromEntries(Object.entries(stocks?.data?.prices || {}).map(([s,q])=>[s.toLowerCase(),q.price]));
+      const metalPrices = metals?.data?.fallback ? null : metals?.data?.prices;
+      setPrices({...values,...crypto?.data?.prices,...metalPrices,usd:1,usdt:1});
+      setLoans(legacy);
+      setRows(credit || []);
+      setUser(account);
+      setReady(!!credit && !!account.updated_date && !credit.some(row => row.status !== "active"));
+      setError(!credit ? '新借据服务暂不可用，请稍后刷新' : !metalPrices || !crypto?.data?.prices || !stocks?.data?.prices ? '部分行情暂不可用，缺失报价的资产已暂停借入' : '');
+      setUpdated(new Date().toLocaleTimeString());
+    } catch {
+      if (generation.current===id) setError('账户加载失败，请登录后刷新');
+    } finally {
+      if (generation.current===id) setIsLoading(false);
     }
-    setIsLoading(false);
   };
 
   const createLoan = async (loanData) => {
+    if (!prices[loanData.loan_asset.toLowerCase()] || !prices[loanData.collateral_asset.toLowerCase()]) return {success:false,error:"请刷新报价"};
     try {
       // 1. Create Loan record
       await Loan.create(loanData);
@@ -169,109 +184,37 @@ export default function Lending() {
     }
   };
 
-  const getTotalCollateral = () => {
-    // This now reflects total collateral across both wallet_balances and locked_balances
-    // For active loans, we're interested in the *locked* collateral value
-    return loans
-      .filter(loan => loan.status === "active")
-      .reduce((total, loan) => {
-        const price = prices[loan.collateral_asset.toLowerCase()] || 0;
-        return total + (loan.collateral_amount * price);
-      }, 0);
-  };
-
-  const getTotalBorrowed = () => {
-    return loans
-      .filter(loan => loan.status === "active")
-      .reduce((total, loan) => total + loan.loan_amount, 0);
-  };
-
+  const active = rows.filter(row=>row.status==='active');
+  const collateral = active.reduce((v,row)=>v+quote(row,prices)*row.units,0)
+    + loans.reduce((v,row)=>v+prices[row.collateral_asset.toLowerCase()]*row.collateral_amount,0);
+  const debt = active.reduce((v,row)=>v+row.principal,0)
+    + loans.reduce((v,row)=>v+prices[row.loan_asset.toLowerCase()]*row.loan_amount,0);
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 p-6">
-      <div className="max-w-7xl mx-auto">
-        {/* Header */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
-          className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4"
-        >
-          <div>
-            <h1 className="text-3xl md:text-4xl font-bold bg-gradient-to-r from-slate-900 to-blue-900 bg-clip-text text-transparent">
-              借贷中心
-            </h1>
-            <p className="text-slate-600 mt-2">以您的贵金属作为抵押进行借款</p>
+    <div className="desk min-h-screen p-3 md:p-6">
+      <div className="max-w-6xl mx-auto space-y-4">
+        <header className="engraving rounded-2xl p-6 sm:p-9">
+          <Vault />
+          <div className="relative">
+            <p className="tracking-widest text-xs text-amber-200">EVE FINANCE　/　CREDIT</p>
+            <h1 className="text-3xl font-semibold mt-5">借贷中心</h1>
+            <p className="text-sm text-slate-200 mt-3">加密货币 · 代币化美股</p>
+            <p className="mt-2 text-sm">最高可借市值的 <b className="text-3xl text-amber-200">70%</b></p>
           </div>
-          <div className="flex items-center gap-3">
-            <Badge className="bg-green-100 text-green-800">
-              最高 80% 抵押率
-            </Badge>
-            <Badge className="bg-blue-100 text-blue-800">
-              竞争性利率
-            </Badge>
-          </div>
-        </motion.div>
-
-        {/* Overview Cards */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.1 }}
-          className="grid md:grid-cols-3 gap-6 mb-8"
-        >
-          <Card className="bg-gradient-to-r from-green-600 to-emerald-600 text-white border-0 shadow-lg">
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-green-100 mb-2">总抵押价值</p>
-                  <p className="text-3xl font-bold">${getTotalCollateral().toFixed(2)}</p>
-                </div>
-                <Coins className="w-10 h-10 text-green-200" />
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white border-0 shadow-lg">
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-blue-100 mb-2">已借总额</p>
-                  <p className="text-3xl font-bold">${getTotalBorrowed().toFixed(2)}</p>
-                </div>
-                <DollarSign className="w-10 h-10 text-blue-200" />
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="bg-gradient-to-r from-purple-600 to-violet-600 text-white border-0 shadow-lg">
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-purple-100 mb-2">活跃贷款</p>
-                  <p className="text-3xl font-bold">{loans.filter(l => l.status === "active").length}</p>
-                </div>
-                <Banknote className="w-10 h-10 text-purple-200" />
-              </div>
-            </CardContent>
-          </Card>
-        </motion.div>
-
-        <Tabs defaultValue="calculator" className="space-y-8">
-          <TabsList className="grid w-full grid-cols-3 bg-white shadow-lg">
-            <TabsTrigger value="calculator" className="data-[state=active]:bg-blue-600 data-[state=active]:text-white">
-              <Calculator className="w-4 h-4 mr-2" />
-              贷款计算器
-            </TabsTrigger>
-            <TabsTrigger value="active" className="data-[state=active]:bg-blue-600 data-[state=active]:text-white">
-              <Banknote className="w-4 h-4 mr-2" />
-              活跃贷款
-            </TabsTrigger>
-            <TabsTrigger value="collateral" className="data-[state=active]:bg-blue-600 data-[state=active]:text-white">
-              <Coins className="w-4 h-4 mr-2" />
-              抵押资产
-            </TabsTrigger>
+        </header>
+        <div className="bg-white rounded-2xl border grid grid-cols-2 md:grid-cols-4 p-4 gap-4 text-sm">
+          {[['抵押市值',usd(collateral)],['未还本金',usd(debt)],['活跃借据',active.length+loans.length]].map(([k,v])=>
+            <div key={k}><p className="text-slate-500">{k}</p><strong className="text-lg break-all">{ready?v:'—'}</strong></div>)}
+          <button onClick={loadData} disabled={isLoading} className="bg-slate-100 rounded-xl hover:bg-teal-50">{isLoading?'刷新中…':'刷新 '+updated}</button>
+        </div>
+        {error && <p role="alert" className="text-sm text-amber-800">{error}</p>}
+        <Tabs defaultValue="crypto" className="space-y-4">
+          <TabsList className="grid grid-cols-3 sm:grid-cols-5 h-auto w-full bg-slate-200">
+            {[['crypto','加密货币'],['stock','美股'],['calculator','贵金属'],['active','金属借据'],['collateral','金属持仓']].map(([k,label])=>
+              <TabsTrigger key={k} value={k} className="py-2 px-1 data-[state=active]:bg-slate-900 data-[state=active]:text-white">{label}</TabsTrigger>)}
           </TabsList>
-
+          {['crypto','stock'].map(group=><TabsContent key={group} value={group}>
+            <CreditDesk group={group} user={user} prices={prices} rows={rows} ready={ready} refresh={loadData}/>
+          </TabsContent>)}
           <TabsContent value="calculator">
             <LoanCalculator 
               user={user}

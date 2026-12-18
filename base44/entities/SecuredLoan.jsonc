@@ -1,0 +1,60 @@
+{
+  "name": "SecuredLoan",
+  "type": "object",
+  "properties": {
+    "user_email": {
+      "type": "string"
+    },
+    "symbol": {
+      "type": "string"
+    },
+    "group": {
+      "type": "string"
+    },
+    "units": {
+      "type": "number"
+    },
+    "principal": {
+      "type": "number"
+    },
+    "price": {
+      "type": "number"
+    },
+    "apr": {
+      "type": "number"
+    },
+    "settlement": {
+      "type": "number"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "opening",
+        "active",
+        "closing",
+        "repaid",
+        "cancelled"
+      ]
+    }
+  },
+  "required": [
+    "user_email",
+    "symbol",
+    "group",
+    "units",
+    "principal",
+    "price",
+    "apr",
+    "status"
+  ],
+  "rls": {
+    "read": {
+      "user_email": "{{user.email}}"
+    },
+    "write": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

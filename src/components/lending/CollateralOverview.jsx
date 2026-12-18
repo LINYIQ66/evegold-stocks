@@ -9,16 +9,17 @@ export default function CollateralOverview({ user, loans, prices, isLoading }) {
   const metals = ["GOLD", "SILVER", "PLATINUM", "PALLADIUM"];
 
   const getAssetData = (asset) => {
-    const balance = user?.wallet_balances?.[asset.toLowerCase()] || 0;
+    const available = user?.wallet_balances?.[asset.toLowerCase()] || 0;
     const price = prices[asset.toLowerCase()] || 0;
-    const value = balance * price;
+
     
     // Calculate locked amount in loans
     const locked = loans
       .filter(loan => loan.status === "active" && loan.collateral_asset === asset)
       .reduce((total, loan) => total + loan.collateral_amount, 0);
     
-    const available = balance - locked;
+    const balance = available + locked;
+    const value = balance * price;
     const lockedValue = locked * price;
     const availableValue = available * price;
     
