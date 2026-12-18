@@ -20,6 +20,23 @@ export default async function(req) {
     const db = client.asServiceRole.entities
     const body = await req.json()
     const { action,id } = body
+    if(action==='notifyKyc'||action==='notifyTicket'){
+      check(actor.role==='admin' && typeof id==='string' && id.length>0)
+      const kyc=action==='notifyKyc'
+      const row=await (kyc?db.User:db.SupportTicket).get(id)
+      check(row?.id===id)
+      const to=kyc?row.email:row.user_email
+      check(typeof to==='string' && /^[^\s@,;<>]+@[^\s@,;<>]+$/.test(to))
+      if(!kyc)check(row.created_by===to && row.admin_response)
+      const status=row.kyc_status
+      if(kyc)check(['approved','rejected','pending'].includes(status))
+      await client.integrations.Core.SendEmail({
+        to,subject:kyc?'EVE FINANCE identity review':'EVE FINANCE support update',
+        body:kyc?'Your identity review status is '+status+'. Sign in to EVE FINANCE to review the details.':
+          'Your support ticket has a new reply. Sign in to EVE FINANCE to view the response.'
+      })
+      return ok()
+    }
     let email = actor.email
     const adjustment=action==='credit'||action==='debit'
     if(adjustment){

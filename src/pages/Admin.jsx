@@ -1,7 +1,6 @@
 import { walletOperation } from '@/lib/walletOperation';
 import React, { useState, useEffect } from "react";
 import { User, Transaction, Loan, AuditLog, FundRequest, SystemSetting, PhysicalProduct, PhysicalRedemption, SupportTicket } from "@/entities/all"; // Added SupportTicket
-import { SendEmail } from "@/integrations/Core";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -125,17 +124,7 @@ export default function Admin() {
           details: `Status set to ${status}. Notes: ${notes}`
       });
 
-      await SendEmail({
-          to: targetUser.email,
-          subject: `Your EVE FINANCE KYC Status Update: ${status.toUpperCase()}`,
-          body: `
-              <p>Hello ${targetUser.full_name},</p>
-              <p>Your KYC application status has been updated to: <strong>${status.toUpperCase()}</strong>.</p>
-              ${status === 'rejected' ? `<p><strong>Reason:</strong> ${notes}</p><p>Please review the feedback and resubmit your documents on the KYC page.</p>` : ''}
-              ${status === 'approved' ? `<p>You can now access all trading and lending features on the platform.</p>` : ''}
-              <p>Thank you,<br/>The EVE FINANCE Team</p>
-          `
-      });
+      await walletOperation('notifyKyc',{id:userId});
 
       loadAdminData();
       return { success: true };
@@ -215,11 +204,7 @@ export default function Admin() {
 
         // Optionally send an email notification to the user
         if (response && ticket.admin_response !== response) {
-            await SendEmail({
-                to: ticket.user_email,
-                subject: `Re: Your Support Ticket: ${ticket.subject}`,
-                body: `<p>An admin has responded to your support ticket:</p><blockquote style="border-left: 2px solid #ccc; padding-left: 1em; margin-left: 1em;">${response}</blockquote><p>You can view the full ticket history in your account.</p>`
-            });
+            await walletOperation('notifyTicket',{id:ticketId});
         }
         
         await AuditLog.create({

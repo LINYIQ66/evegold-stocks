@@ -108,3 +108,19 @@ test('backend responses do not pass through exception details',()=>{
     assert.doesNotMatch(s,/error:\s*(?:error|err|e)\.message|\$\{errText\}/,entry)
   }
 })
+
+test('notifications require an admin and only use verified stored recipients and templates',async()=>{
+  const sent=[]
+  const sdk={auth:{me:()=>({role:'user',email:'actor@example.test'})},asServiceRole:{entities:{
+    User:{get:id=>({id,email:'customer@example.test',kyc_status:'approved'})},
+    SupportTicket:{get:id=>({id,user_email:'customer@example.test',created_by:'other@example.test',admin_response:'secret'})}
+  }},integrations:{Core:{SendEmail:data=>sent.push(data)}}}
+  const run=async action=>(await wallet({sdk,json:()=>({id:'123',action,to:'spoof@example.test',body:'bad'})})).json()
+  assert.equal((await run('notifyKyc')).success,false)
+  sdk.auth.me=()=>({role:'admin',email:'actor@example.test'})
+  assert.equal((await run('notifyTicket')).success,false)
+  assert.equal((await run('notifyKyc')).success,true)
+  assert.equal(sent.length,1)
+  assert.equal(sent[0].to,'customer@example.test')
+  assert.ok(!sent[0].body.includes('bad'))
+})
