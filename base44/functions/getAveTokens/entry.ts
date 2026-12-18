@@ -45,6 +45,6 @@ export default async function(req) {
     tokens.sort((a, b) => b[orderby] - a[orderby]);
     return Response.json({ tokens, topics: topicsCache, topic: topicId, asOf: hit.asOf });
   } catch (error) {
-    return Response.json({ error: error.message }, { status: 500 });
+    return Response.json({ error: 'Service unavailable. Please check status before retrying.' }, { status: 500 });
   }
 }

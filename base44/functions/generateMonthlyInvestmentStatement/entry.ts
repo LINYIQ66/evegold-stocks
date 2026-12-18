@@ -79,7 +79,7 @@ export default async function(req){
       end=new Date(Date.UTC(+start.slice(0,4),+start.slice(5,7),0)).toISOString().slice(0,10)
     }
     let range
-    try{range=period(start,end)}catch(e){return Response.json({error:e.message},{status:400})}
+    try{range=period(start,end)}catch(e){return Response.json({error:"日期范围无效，请选择一年以内的期间"},{status:400})}
     const generated=new Date().toISOString()
     if(start>daySG(generated))return Response.json({error:'不能查询未来期间'},{status:400})
     const db=client.asServiceRole.entities

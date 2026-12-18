@@ -69,6 +69,6 @@ export default async function(req) {
     }
     return Response.json({ funds, total: filtered.length, page: pageNumber, categories: CATEGORIES, sectors: SECTORS, asOf: new Date().toISOString() });
   } catch (error) {
-    return Response.json({ error: error.message }, { status: 500 });
+    return Response.json({ error: 'Service unavailable. Please check status before retrying.' }, { status: 500 });
   }
 }

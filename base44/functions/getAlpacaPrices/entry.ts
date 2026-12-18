@@ -28,8 +28,7 @@ Deno.serve(async (req) => {
     );
 
     if (!snapshotRes.ok) {
-      const errText = await snapshotRes.text();
-      return Response.json({ error: `Alpaca snapshots error: ${snapshotRes.status} ${errText}` }, { status: 502 });
+      return Response.json({ error: 'Quotes unavailable' }, { status: 502 });
     }
 
     const snapshotData = await snapshotRes.json();
@@ -59,6 +58,6 @@ Deno.serve(async (req) => {
 
     return Response.json({ prices, timestamp: Date.now() });
   } catch (error) {
-    return Response.json({ error: error.message }, { status: 500 });
+    return Response.json({ error: 'Service unavailable. Please check status before retrying.' }, { status: 500 });
   }
 });

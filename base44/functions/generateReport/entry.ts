@@ -173,6 +173,6 @@ export default async function(req) {
       period: { start: start.toISOString(), end: end.toISOString() }
     });
   } catch (error) {
-    return Response.json({ error: error.message }, { status: 500 });
+    return Response.json({ error: 'Service unavailable. Please check status before retrying.' }, { status: 500 });
   }
 }

@@ -53,6 +53,6 @@ export default async function(req) {
     const ranked = latest.rows.filter(r => r.c >= 1 && r.v >= 1000000 && prior.has(r.T)).map(r => ({ symbol: r.T, price: r.c, volume: r.v, change: (r.c / prior.get(r.T) - 1) * 100 })).filter(r => Number.isFinite(r.change)).sort((a,b) => b.change - a.change);
     return Response.json({ gainers: ranked.slice(0, 30), losers: ranked.slice(-30).reverse(), asOf: latest.date, baseline: baseline.date, period, market: '美国上市证券（含 ETF）', criteria: '收盘价 ≥ $1，最新交易日成交量 ≥ 100 万股' });
   } catch (error) {
-    return Response.json({ error: error.message }, { status: 502 });
+    return Response.json({ error: 'Service unavailable. Please check status before retrying.' }, { status: 502 });
   }
 }

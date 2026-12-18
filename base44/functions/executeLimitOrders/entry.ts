@@ -134,10 +134,11 @@ export default async function(req) {
       if (!orderInfo.limitPrice || !orderInfo.side || !orderInfo.symbol) continue;
 
       const { limitPrice, side, shares, currency, symbol } = orderInfo;
+      if (!['USD','USDT'].includes(currency) || !['buy','sell'].includes(side) || !Number.isFinite(limitPrice) || limitPrice<=0 || typeof symbol !== 'string' || !/^[A-Z][A-Z0-9.-]{0,14}$/.test(symbol) || ["USD","USDT","EVE","EUR","GBP","AUD","NZD","CAD","SGD","HKD","JPY","THB","AED","CNH","CNY","TWD","INR","MYR","VND","IDR","LAK","CHF","GOLD","SILVER","PLATINUM","PALLADIUM","XAU","XAG","SKHYV"].includes(symbol)) continue;
       const normalizedSymbol = String(symbol).toUpperCase();
       if (BLOCKED_SYMBOLS.has(normalizedSymbol)) continue;
       const marketPrice = prices[normalizedSymbol];
-      if (!marketPrice) continue;
+      if (!Number.isFinite(marketPrice) || marketPrice<=0) continue;
 
       // Check execution condition against the ACTUAL fill price (incl. spread),
       // guaranteeing the fill is never worse than the customer's limit price
@@ -263,6 +264,6 @@ export default async function(req) {
 
     return Response.json({ message: `Executed ${executed} limit order(s).`, executed, errors });
   } catch (error) {
-    return Response.json({ error: error.message }, { status: 500 });
+    return Response.json({ error: 'Service unavailable. Please check status before retrying.' }, { status: 500 });
   }
 }

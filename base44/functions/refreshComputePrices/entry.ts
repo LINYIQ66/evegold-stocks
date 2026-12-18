@@ -52,7 +52,7 @@ export default async function(req) {
   const results = await Promise.allSettled([readPage(priceSource).then(html => parsePrices(html, checkedAt)), readPage(futuresSource)]);
   if (results[0].status === 'fulfilled') {
     Object.assign(snapshot, results[0].value, { prices_error: null });
-  } else snapshot.prices_error = String(results[0].reason?.message || 'Price source unavailable').slice(0, 250);
+  } else snapshot.prices_error = 'Source unavailable';
   if (results[1].status === 'fulfilled' && /GPU1/.test(results[1].value) && /GPU2/.test(results[1].value) && /730/.test(results[1].value)) {
     snapshot.futures_reference = { checked_at: checkedAt, source_url: futuresSource, status: 'official_product_information_only', quotes_connected: false };
   }

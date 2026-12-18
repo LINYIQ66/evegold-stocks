@@ -120,6 +120,8 @@ export default async function(req) {
       const row=await db.Transaction.get(id)
       check(row.user_email===email && row.status==='pending' && row.transaction_type==='swap')
       const meta=JSON.parse(row.description)
+      const {symbol,currency}=meta
+      check(['USD','USDT'].includes(currency) && !(typeof symbol !== 'string' || !/^[A-Z][A-Z0-9.-]{0,14}$/.test(symbol) || ["USD","USDT","EVE","EUR","GBP","AUD","NZD","CAD","SGD","HKD","JPY","THB","AED","CNH","CNY","TWD","INR","MYR","VND","IDR","LAK","CHF","GOLD","SILVER","PLATINUM","PALLADIUM","XAU","XAG","SKHYV"].includes(symbol)))
       check(['buy','sell'].includes(meta.side) && positive(meta.limitPrice))
       if (action==='edit') {
         check(positive(body.price))

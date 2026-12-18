@@ -100,6 +100,6 @@ Deno.serve(async (req) => {
     });
   } catch (error) {
     console.error('Error paying daily interest:', error);
-    return Response.json({ success: false, error: error.message }, { status: 500 });
+    return Response.json({ success: false, error: 'Service unavailable. Please check status before retrying.' }, { status: 500 });
   }
 });

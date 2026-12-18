@@ -27,7 +27,7 @@ export default async function(req: Request): Promise<Response> {
           if (result?.ticker !== symbol || !Number.isFinite(result.market_cap) || result.market_cap <= 0) throw new Error('无有效市值');
           return { symbol, marketCap: result.market_cap };
         } catch (error) {
-          return { symbol, error: error.message };
+          return { symbol, error: 'Service unavailable. Please check status before retrying.' };
         }
       }));
       for (const result of results) {
@@ -44,6 +44,6 @@ export default async function(req: Request): Promise<Response> {
     else await base44.asServiceRole.entities.SystemSetting.create({ setting_key: SETTING_KEY, setting_value });
     return Response.json({ updated, failed, checkedAt });
   } catch (error) {
-    return Response.json({ error: error.message }, { status: 500 });
+    return Response.json({ error: 'Service unavailable. Please check status before retrying.' }, { status: 500 });
   }
 }

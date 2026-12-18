@@ -94,3 +94,17 @@ for(const name of readdirSync(new URL('../base44/functions/',import.meta.url))){
     }
   })
 }
+
+test('market, limit and pending order paths use the same settlement allowlist',()=>{
+  for(const entry of ['executeStockTrade','executeLimitOrders','walletOperation']){
+    const s=source('functions/'+entry+'/entry.ts')
+    assert.ok(s.includes("['USD','USDT'].includes(currency)"),entry)
+    assert.ok(s.includes('.includes(symbol)'),entry)
+  }
+})
+test('backend responses do not pass through exception details',()=>{
+  for(const entry of readdirSync(new URL('../base44/functions/',import.meta.url))){
+    const s=source('functions/'+entry+'/entry.ts')
+    assert.doesNotMatch(s,/error:\s*(?:error|err|e)\.message|\$\{errText\}/,entry)
+  }
+})

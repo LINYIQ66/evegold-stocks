@@ -31,7 +31,7 @@ Deno.serve(async (req) => {
     } catch (error) {
         return new Response(JSON.stringify({
             success: false,
-            error: error.message,
+            error: 'Service unavailable. Please check status before retrying.',
             name: 'Assistant' // Fallback name
         }), {
             status: 500,

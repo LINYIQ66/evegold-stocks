@@ -25,6 +25,6 @@ export default async function(req) {
     const record = await Listed.create({ ...ref, ...contractFields(info), symbol: suggestSymbol(info.ave_symbol), status: 'pending', requested_by_id: user.id });
     return Response.json({ record: { id: record.id, token_id: record.token_id, status: record.status } });
   } catch (error) {
-    return Response.json({ error: error.message }, { status: 500 });
+    return Response.json({ error: 'Service unavailable. Please check status before retrying.' }, { status: 500 });
   }
 }

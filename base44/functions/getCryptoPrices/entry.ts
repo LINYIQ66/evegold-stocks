@@ -13,6 +13,6 @@ export default async function(req) {
       .map(key => key.slice(7));
     return Response.json(await getCryptoMarket(held, await loadListedTokens(base44)));
   } catch (error) {
-    return Response.json({ error: error.message }, { status: 503 });
+    return Response.json({ error: 'Service unavailable. Please check status before retrying.' }, { status: 503 });
   }
 }

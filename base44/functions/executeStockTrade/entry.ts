@@ -87,6 +87,13 @@ Deno.serve(async (req) => {
     const body = await req.json();
     const { side, symbol, currency, orderType, spendAmount, shares, limitPrice } = body;
 
+    if (!['USD','USDT'].includes(currency) || typeof symbol !== 'string' || !/^[A-Z][A-Z0-9.-]{0,14}$/.test(symbol) || ["USD","USDT","EVE","EUR","GBP","AUD","NZD","CAD","SGD","HKD","JPY","THB","AED","CNH","CNY","TWD","INR","MYR","VND","IDR","LAK","CHF","GOLD","SILVER","PLATINUM","PALLADIUM","XAU","XAG","SKHYV"].includes(symbol)) {
+      return Response.json({success:false,error:'Unsupported settlement currency or ticker'},{status:400})
+    }
+    const positive=n=>(typeof n==='number'||typeof n==='string' && /^\d+(?:\.\d+)?$/.test(n)) && Number.isFinite(Number(n)) && Number(n)>0
+    if (!positive(side==='buy'?spendAmount:shares) || (orderType==='limit' && !positive(limitPrice))) {
+      return Response.json({success:false,error:'Invalid order values'},{status:400})
+    }
     // --- Input validation ---
     if (!side || !symbol || !currency || !orderType) {
       return Response.json({ success: false, error: 'Missing parameters' }, { status: 400 });
@@ -221,7 +228,7 @@ Deno.serve(async (req) => {
     // ==================== MARKET ORDER: execute immediately ====================
     // Fetch live price SERVER-SIDE (prevents price manipulation)
     const marketPrice = await fetchStockPrice(symbol);
-    if (!marketPrice || marketPrice <= 0) {
+    if (!Number.isFinite(marketPrice) || marketPrice <= 0) {
       return Response.json({ success: false, error: `Unable to fetch live price for ${symbol}` }, { status: 400 });
     }
 
@@ -355,6 +362,6 @@ Deno.serve(async (req) => {
     }
 
   } catch (error) {
-    return Response.json({ success: false, error: error.message }, { status: 500 });
+    return Response.json({ success: false, error: 'Service unavailable. Please check status before retrying.' }, { status: 500 });
   }
 });

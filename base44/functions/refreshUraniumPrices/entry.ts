@@ -21,9 +21,9 @@ export default async function(req) {
       const result = results[index];
       if (result.status === 'fulfilled') value[key] = mergeSeries(old[key], result.value, checkedAt);
       else {
-        errors.push({ source: key, message: result.reason.message });
-        value[key] = { ...old[key], error: result.reason.message, last_attempt_at: checkedAt };
-        console.error(`Uranium ${key}: ${result.reason.message}`);
+        errors.push({ source: key, message: 'Source unavailable' });
+        value[key] = { ...old[key], error: 'Source unavailable', last_attempt_at: checkedAt };
+        console.error(`Uranium ${key}: ${'Source unavailable'}`);
       }
     });
     const data = { setting_key: 'uranium_market_prices_v1', setting_value: value };
@@ -32,6 +32,6 @@ export default async function(req) {
     return Response.json({ status: errors.length ? 'partial_or_failed' : 'updated', checked_at: checkedAt, spot: value.spot?.latest, futures: value.futures?.latest, years: Object.keys(value.spot?.by_year || {}), errors }, { status: errors.length ? 502 : 200 });
   } catch (error) {
     console.error(error.message);
-    return Response.json({ error: error.message }, { status: 500 });
+    return Response.json({ error: 'Service unavailable. Please check status before retrying.' }, { status: 500 });
   }
 }

@@ -139,7 +139,7 @@ export default async function(req) {
     const fromPrice = prices[fromKey];
     const toPrice = prices[toKey];
 
-    if (fromPrice === undefined || toPrice === undefined || toPrice === 0) {
+    if (!Number.isFinite(fromPrice) || !Number.isFinite(toPrice) || fromPrice<=0 || toPrice<=0) {
       return Response.json({ success: false, error: 'Price not available for selected assets' }, { status: 400 });
     }
 
@@ -233,6 +233,6 @@ export default async function(req) {
     });
 
   } catch (error) {
-    return Response.json({ success: false, error: error.message }, { status: 500 });
+    return Response.json({ success: false, error: 'Service unavailable. Please check status before retrying.' }, { status: 500 });
   }
 }
