@@ -1,3 +1,4 @@
+import {kind} from '../../../base44/shared/statement.js'
 import React, { useState, useEffect, useRef } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { TrendingUp, TrendingDown, RefreshCw, Star, X } from "lucide-react";
@@ -72,6 +73,7 @@ export default function StockMarketOverview({ onStockClick, selectedSymbol, onAl
       }} else {
       localStorage.setItem('addedStocks', JSON.stringify(updated));
     }
+    onStockClick(stock.symbol)
   };
 
   const handleRemoveStock = async (symbol) => {
@@ -104,7 +106,7 @@ export default function StockMarketOverview({ onStockClick, selectedSymbol, onAl
     const KNOWN_NON_STOCKS = new Set(["usd", "usdt", "gold", "silver", "platinum", "palladium", "eve"]);
     const heldCustomStocks = Object.keys(user?.wallet_balances || {}).
     filter((k) => !k.startsWith("frozen_") && !k.startsWith("crypto_")).
-    filter((k) => !KNOWN_NON_STOCKS.has(k.toLowerCase())).
+    filter((k) => !KNOWN_NON_STOCKS.has(k.toLowerCase()) && kind(k)==="stock").
     filter((k) => (user.wallet_balances[k] || 0) > 0).
     filter((k) => !DEFAULT_STOCKS.some((d) => d.symbol === k.toUpperCase())).
     map((k) => k.toUpperCase());
@@ -188,7 +190,7 @@ export default function StockMarketOverview({ onStockClick, selectedSymbol, onAl
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1">
-                      <button type="button" aria-pressed={isSelected} className={`font-semibold text-sm leading-tight ${isSelected ? "text-white" : "text-slate-900"}`}>
+                      <button type="button" aria-label={stock.symbol+" 资产详情"} className={`font-semibold text-sm leading-tight ${isSelected ? "text-white" : "text-slate-900"}`}>
                         {stock.symbol}
                       </button>
                       {isCustom &&

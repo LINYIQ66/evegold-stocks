@@ -28,7 +28,6 @@ export default function UraniumTradables({ onSelect, onPrices }) {
 
   const select = symbol => {
     onSelect(symbol);
-    document.getElementById('stock-trade')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   return (

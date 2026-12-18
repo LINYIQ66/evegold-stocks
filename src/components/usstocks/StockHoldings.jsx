@@ -1,3 +1,4 @@
+import {activity} from '../../../base44/shared/statement.js'
 import { quantity } from '../../../base44/shared/statement.js';
 import React, { useState, useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -28,7 +29,7 @@ const NON_STOCK_ASSETS = new Set([...CURRENCIES, ...METALS]);
 
 // Calculate average cost basis per symbol from completed buy transactions
 function calcCostBasis(transactions = []) {
-  const basis = {}; // { [symbolLower]: { totalShares, totalCost } }
+  const basis = Object.create(null); // { [symbolLower]: { totalShares, totalCost } }
 
   const completed = transactions.filter(t =>
     t.transaction_type === "swap" && t.status === "completed"
@@ -49,8 +50,8 @@ function calcCostBasis(transactions = []) {
 
     if (isBuy) {
       // buying stock: amount_usd = gross spent, net shares = gross*(1-fee)/price
-      const price = tx.exchange_rate || 0;
-      const shares = price > 0 ? (tx.executed_quantity ?? (tx.amount_usd - (tx.fee_usd ?? tx.amount_usd * 0.001)) / price) : 0;
+      const shares = activity(tx).units;
+      if (!(shares>0) || !Number.isFinite(tx.amount_usd)) {basis[toKey]={totalShares:NaN,totalCost:NaN};continue}
       if (!basis[toKey]) basis[toKey] = { totalShares: 0, totalCost: 0 };
       basis[toKey].totalShares += shares;
       basis[toKey].totalCost += tx.amount_usd; // cost = what user paid
@@ -58,8 +59,8 @@ function calcCostBasis(transactions = []) {
 
     if (isSell) {
       // selling stock: reduce cost basis proportionally
-      const price = tx.exchange_rate || 0;
-      const shares = price > 0 ? (tx.executed_quantity ?? tx.amount_usd / price) : 0;
+      const shares = activity(tx).units;
+      if (!(shares>0)) {basis[fromKey]={totalShares:NaN,totalCost:NaN};continue}
       if (basis[fromKey] && basis[fromKey].totalShares > 0) {
         const ratio = Math.min(shares / basis[fromKey].totalShares, 1);
         basis[fromKey].totalCost *= (1 - ratio);
@@ -80,6 +81,7 @@ export default function StockHoldings({ user, prices, onSymbolClick, transaction
 
   // Dynamically build stock keys from balances — includes custom-added stocks
   const stockKeys = [...new Set([
+    ...Object.keys(user?.locked_balances||{}).filter(k=>!NON_STOCK_ASSETS.has(k)&&!k.startsWith("crypto_")&&user.locked_balances[k]>0),
     ...Object.keys(balances).filter(k =>
       !NON_STOCK_ASSETS.has(k) && !k.startsWith('crypto_') && !k.startsWith("frozen_") && (balances[k] || 0) > 0
     ),
@@ -93,7 +95,8 @@ export default function StockHoldings({ user, prices, onSymbolClick, transaction
     .map(key => {
       const available = balances[key] || 0;
       const frozenShares = balances[`frozen_${key}`] || 0;
-      const shares = available + frozenShares;
+      const lockedShares=user?.locked_balances?.[key]||0;
+      const shares = available + frozenShares + lockedShares;
       const symbol = key.toUpperCase();
       const price = prices?.[symbol]?.price || null;
       const change24h = prices?.[symbol]?.change || 0;
@@ -106,7 +109,7 @@ export default function StockHoldings({ user, prices, onSymbolClick, transaction
       const pnlPct = (unrealizedPnl !== null && totalCost > 0) ? (unrealizedPnl / totalCost) * 100 : null;
 
       return {
-        key, symbol, shares, frozenShares, price, change24h,
+        key, symbol, shares, available, frozenShares, lockedShares, price, change24h,
         marketValue, avgCost, totalCost,
         unrealizedPnl, pnlPct,
         name: prices?.[symbol]?.name || DISPLAY_NAMES[key] || symbol
@@ -163,11 +166,11 @@ export default function StockHoldings({ user, prices, onSymbolClick, transaction
             }`}
           >
             <div>
-              <span className="text-slate-500 text-xs">总成本</span>
+              <span className="text-slate-500 text-xs">可核成本 ({comparable.length}/{holdings.length})</span>
               <p className="font-semibold text-slate-800">${totalCost.toFixed(2)}</p>
             </div>
             <div>
-              <span className="text-slate-500 text-xs">市值</span>
+              <span className="text-slate-500 text-xs">对应市值</span>
               <p className="font-semibold text-slate-800">${totalMarketValue.toFixed(2)}</p>
             </div>
             <div className="text-right">
@@ -192,7 +195,7 @@ export default function StockHoldings({ user, prices, onSymbolClick, transaction
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: i * 0.04 }}
-                onClick={() => onSymbolClick?.(h.symbol)}
+                tabIndex={0} onKeyDown={e=>{if(e.key==="Enter")onSymbolClick?.(h.symbol)}} onClick={() => onSymbolClick?.(h.symbol)}
                 className="bg-slate-50 hover:bg-blue-50 border border-slate-100 hover:border-blue-200 rounded-xl p-3 cursor-pointer transition-all"
               >
                 <div className="flex items-center justify-between mb-1">
@@ -206,7 +209,8 @@ export default function StockHoldings({ user, prices, onSymbolClick, transaction
                 </div>
                 <p className="text-xs text-slate-500 truncate">{h.name}</p>
                 <div className="text-xs text-slate-600 mt-1">
-                  <span><span title={String(h.shares)}>{quantity(h.shares,h.symbol)}</span> 股</span>
+                  <span className="mr-2">可卖 {quantity(h.available,h.symbol)}</span><span>总计 <span title={String(h.shares)}>{quantity(h.shares,h.symbol)}</span> 股</span>
+                  {h.lockedShares>0&&<span className="text-xs text-amber-800 ml-1">{quantity(h.lockedShares,h.symbol)} 锁定</span>}
                   {h.frozenShares > 0 && (
                     <span className="text-yellow-600 ml-1">({quantity(h.frozenShares,h.symbol)} 冻结)</span>
                   )}
@@ -241,7 +245,7 @@ export default function StockHoldings({ user, prices, onSymbolClick, transaction
                     initial={{ opacity: 0, x: -6 }}
                     animate={{ opacity: 1, x: 0 }}
                     transition={{ delay: i * 0.04 }}
-                    onClick={() => onSymbolClick?.(h.symbol)}
+                    tabIndex={0} onKeyDown={e=>{if(e.key==="Enter")onSymbolClick?.(h.symbol)}} onClick={() => onSymbolClick?.(h.symbol)}
                     className="border-b border-slate-50 hover:bg-blue-50 cursor-pointer transition-colors"
                   >
                     <td className="py-2.5 px-2">
@@ -250,7 +254,8 @@ export default function StockHoldings({ user, prices, onSymbolClick, transaction
                     </td>
                     <td className="py-2.5 px-2 text-right text-slate-700 font-medium">
                       <span title={String(h.shares)}>{quantity(h.shares,h.symbol)}</span>
-                      {h.frozenShares > 0 && (
+                      {h.lockedShares>0&&<span className="text-xs text-amber-800 ml-1">{quantity(h.lockedShares,h.symbol)} 锁定</span>}
+                  {h.frozenShares > 0 && (
                         <div className="text-xs text-yellow-600 font-normal">{quantity(h.frozenShares,h.symbol)} 待成交</div>
                       )}
                     </td>

@@ -1,3 +1,5 @@
+import {useNavigate} from 'react-router-dom'
+import {assetUrl} from '@/lib/assetDesk'
 import AssetArt from '@/components/common/AssetArt';
 import React, { useState, useEffect } from "react";
 import { User } from "@/entities/all";
@@ -23,14 +25,15 @@ export default function Trading() {
   const [quoteUnavailable, setQuoteUnavailable] = useState(true);
   const [cryptoCoins, setCryptoCoins] = useState([]);
   const [cryptoLoading, setCryptoLoading] = useState(true);
-  const [selectedCrypto, setSelectedCrypto] = useState(null);
+
   const [priceChanges, setPriceChanges] = useState({
     gold: 0,
     silver: 0,
     platinum: 0,
     palladium: 0
   });
-  const [selectedSymbol, setSelectedSymbol] = useState("GOLD"); // New state for selected symbol
+  const navigate=useNavigate()
+  const selectedSymbol='GOLD'
 
   useEffect(() => {
     const sync=()=>{if(!document.hidden) void loadUserData()}
@@ -106,7 +109,7 @@ export default function Trading() {
   };
 
   const handleSymbolClick = (symbol) => {
-    setSelectedSymbol(symbol);
+    navigate(assetUrl(symbol));
   };
 
   return (
@@ -163,7 +166,7 @@ export default function Trading() {
           </motion.div>
         </div>
 
-        <CryptoMarket coins={cryptoCoins} loading={cryptoLoading} onSelect={symbol => { setSelectedCrypto({ symbol }); document.getElementById('crypto-swap')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }} />
+        <CryptoMarket coins={cryptoCoins} loading={cryptoLoading} onSelect={handleSymbolClick} />
 
         {/* Swap Interface and Trading Tips */}
         <div className="grid lg:grid-cols-3 gap-8 mb-8">
@@ -176,7 +179,7 @@ export default function Trading() {
             <SwapInterface 
               user={user}
               cryptoCoins={cryptoCoins}
-              selectedCrypto={selectedCrypto}
+
               prices={prices}
               quote={quote}
               quoteUnavailable={quoteUnavailable}
@@ -202,7 +205,7 @@ export default function Trading() {
                   </div>
                   <div className="flex items-start gap-2">
                     <div className="w-2 h-2 bg-blue-300 rounded-full mt-2 flex-shrink-0" />
-                    <p className="text-sm">点击上方任意金属查看其价格走势图</p>
+                    <p className="text-sm">点击资产查看独立行情、持仓和交易明细</p>
                   </div>
                   <div className="flex items-start gap-2">
                     <div className="w-2 h-2 bg-blue-300 rounded-full mt-2 flex-shrink-0" />

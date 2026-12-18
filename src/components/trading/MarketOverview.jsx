@@ -59,7 +59,7 @@ export default function MarketOverview({ prices, priceChanges, onSymbolClick }) 
               animate={{ opacity: 1, x: 0 }}
               transition={{ duration: 0.3, delay: index * 0.1 }}
               className="p-3 bg-slate-50 rounded-lg hover:bg-slate-100 transition-colors duration-200 cursor-pointer"
-              onClick={() => onSymbolClick && onSymbolClick(metal.symbol)}
+              role="link" tabIndex={0} onKeyDown={e=>{if(e.key==="Enter")onSymbolClick?.(metal.symbol)}} onClick={() => onSymbolClick?.(metal.symbol)}
             >
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">

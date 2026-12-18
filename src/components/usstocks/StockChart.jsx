@@ -20,7 +20,7 @@ const STOCK_TV_MAP = {
   COIN:   "NASDAQ:COIN",
   BABA:   "NYSE:BABA",
   SNDK:   "NASDAQ:SNDK",
-  BRK:    "NYSE:BRK.B",
+  CRWV:   "NASDAQ:CRWV",
   JPM:    "NYSE:JPM",
   SPY:    "AMEX:SPY",
   QQQ:    "NASDAQ:QQQ",
@@ -34,7 +34,7 @@ function StockChart({ symbol = "AAPL" }) {
   const container = useRef();
 
   useEffect(() => {
-    const tvSymbol = STOCK_TV_MAP[symbol] || `NASDAQ:${symbol}`;
+    const tvSymbol = STOCK_TV_MAP[symbol] || symbol;
 
     if (container.current) {
       while (container.current.firstChild) {
@@ -47,7 +47,7 @@ function StockChart({ symbol = "AAPL" }) {
     script.type = "text/javascript";
     script.async = true;
     script.innerHTML = JSON.stringify({
-      allow_symbol_change: true,
+      allow_symbol_change: false,
       calendar: false,
       details: false,
       hide_side_toolbar: true,

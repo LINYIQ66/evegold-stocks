@@ -21,7 +21,7 @@ function TradingViewChart({ symbol = "OANDA:XAUUSD" }) {
     script.type = "text/javascript";
     script.async = true;
     script.innerHTML = JSON.stringify({
-      "allow_symbol_change": true,
+      "allow_symbol_change": false,
       "calendar": false,
       "details": false,
       "hide_side_toolbar": true,

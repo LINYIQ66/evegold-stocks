@@ -36,7 +36,6 @@ export default function TradableFunds({ onSelect, onPrices }) {
   useEffect(() => { const timer = setInterval(() => setRefresh(n => n + 1), 60000); return () => clearInterval(timer); }, []);
   const selectFund = symbol => {
     onSelect(symbol);
-    document.getElementById('stock-trade')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
   return <section id="funds" aria-labelledby="funds-title" className="mt-8 mb-8 space-y-5">
     <div className="relative overflow-hidden rounded-2xl border border-border bg-card min-h-48 md:min-h-56 flex items-center">

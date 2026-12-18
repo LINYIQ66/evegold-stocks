@@ -1,3 +1,4 @@
+import AssetDetail from '@/pages/AssetDetail';
 import GuestAccountGate from '@/components/account/GuestAccountGate';
 import { Toaster } from "@/components/ui/toaster"
 import { QueryClientProvider } from '@tanstack/react-query'
@@ -56,13 +57,14 @@ const AuthenticatedApp = () => {
   }
 
   // Keep the public Home and guides accessible outside the wallet.
-  if (!isAuthenticated && ['/', '/wallet', '/account'].includes(pathname.toLowerCase().replace(/\/$/, '') || '/')) {
+  if (!isAuthenticated && (/^\/Asset\//i.test(pathname) || ['/', '/wallet', '/account'].includes(pathname.toLowerCase().replace(/\/$/, '') || '/'))) {
     return <GuestAccountGate onLogin={navigateToLogin} />
   }
 
   // Render the main app
   return (
     <Routes>
+      <Route path="/Asset/:symbol" element={<LayoutWrapper currentPageName="AssetDetail"><AssetDetail /></LayoutWrapper>} />
       <Route path="/" element={
         <LayoutWrapper currentPageName={mainPageKey}>
           <MainPage />

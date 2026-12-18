@@ -1,0 +1,164 @@
+import React,{useEffect,useState,useRef} from 'react'
+import {Link,useParams} from 'react-router-dom'
+import {ArrowLeft,RefreshCw,ArrowUpRight} from 'lucide-react'
+import {User} from '@/entities/all'
+import {getStockPrices} from '@/functions/getStockPrices'
+import {getAlpacaPrices} from '@/functions/getAlpacaPrices'
+import {getMetalPrices} from '@/functions/getMetalPrices'
+import {getCryptoPrices} from '@/functions/getCryptoPrices'
+import {getUserTransactions} from '@/functions/getUserTransactions'
+import {getTradableFunds} from '@/functions/getTradableFunds'
+import StockChart from '@/components/usstocks/StockChart'
+import MetalChart from '@/components/trading/TradingViewChart'
+import USStockPendingOrders from '@/components/usstocks/USStockPendingOrders'
+import AssetArt from '@/components/common/AssetArt'
+import AssetTicket from '@/components/AssetTicket'
+import {instrument,display,precise,history,balance,movement} from '@/lib/assetDesk'
+import {quantity,stamp} from '../../base44/shared/statement.js'
+import '@/components/common/AssetDesk.css'
+
+async function getQuote({type,key,symbol}){
+  const time=Date.now()
+  let q
+  if(type==='stock'){
+    const prices=await getStockPrices({}).catch(()=>null)
+    q=prices?.data?.prices?.[symbol]
+    if(!q?.price) q=(await getAlpacaPrices({symbols:symbol})).data?.prices?.[symbol]
+  }else if(type==='reward') q={price:0.01}
+  else if(key==='usd'||key==='usdt')q={price:1}
+  else if(type==='crypto'){
+    const {data}=await getCryptoPrices({})
+    const coin=data?.coins?.find(c=>c.symbol===display(symbol))
+    q={price:data?.prices?.[key],name:coin?.name,blocked:!coin||coin.tradable===false}
+  }else{
+    const {data}=await getMetalPrices()
+    const updated=Date.parse(data.forexUpdatedAt)
+    if(!data.success||data.fallback||type==='cash'&&(!Number.isFinite(updated)||Date.now()-updated>4*86400000))return null
+    q={price:data.prices[key]}
+  }
+  return Number.isFinite(q?.price)&&q.price>0?{...q,time}:null
+}
+
+const statuses={completed:'已成交',pending:'待处理',failed:'未成交',processing_review:'待核账'}
+const types={deposit:'入金',withdrawal:'出金',loan:'借款',repayment:'还款',eve_reward:'奖励',interest:'利息',staking:'质押',unstaking:'解押',staking_reward:'质押收益'}
+function Ledger({items}){
+  return <section className="ad-box">
+    <div className="flex justify-between items-center mb-3"><h2>近期流水</h2><Link to="/DailyStatement" className="text-teal-800 inline-flex items-center">完整账单<ArrowUpRight size={16}/></Link></div>
+    <p className="text-xs text-slate-500 mb-2">新加坡时间 · 最近记录中与该资产相关的 10 笔。费用已含在净额中。</p>
+    {!items?<p role="status">流水暂不可用</p>:!items.length?<p className="py-4">近期未查到相关记录</p>:items.slice(0,10).map(r=>{
+      const legs=movement(r)
+      return <details key={r.id} className="py-3 border-t">
+        <summary className="cursor-pointer">
+          <b>{r.swap?display(r.from)+' → '+display(r.to):types[r.side]||r.side}</b>
+          <span className="float-right text-xs text-slate-600">{!r.swap&&r.status==='completed'?'已入账':statuses[r.status]||r.status}</span>
+          <span className="mt-1 block text-xs text-slate-500">{Number.isFinite(Date.parse(r.posted))?stamp(r.posted):'—'}</span>
+          {legs&&<span className="block mt-1 break-words">−{precise(legs[0])} {display(r.from)}　<span className="text-teal-700">+{precise(legs[1])} {display(r.to)}</span></span>}
+        </summary>
+        <dl className="ad-summary">
+          <div><dt>记录金额 · USD</dt><dd>{precise(r.reported)}</dd></div>
+          <div><dt>费用 · USD</dt><dd>{precise(r.fee)}</dd></div>
+          <div><dt>流水号</dt><dd>{r.id}</dd></div>
+          {r.reference&&<div><dt>关联号</dt><dd>{r.reference}</dd></div>}
+        </dl>
+        {r.flags.length>0&&<p className="text-amber-800">{r.flags.join(' · ')}</p>}
+      </details>
+    })}
+  </section>
+}
+
+function Detail({asset}){
+  const {symbol,type,art,label,name,intro,unit}=asset
+  const stock=type==='stock'
+  const [quote,setQuote]=useState(null)
+  const [fund,setFund]=useState(null)
+  const [user,setUser]=useState(null)
+  const [rows,setRows]=useState(null)
+  const [loading,setLoading]=useState(true)
+  const [exact,setExact]=useState(false)
+  const version=useRef(0)
+  const quotes=useRef(0)
+  async function market(){
+    const n=++quotes.current
+    const q=await getQuote(asset).catch(()=>null)
+    if(n===quotes.current)setQuote(q)
+  }
+  async function reload(){
+    const n=++version.current
+    setLoading(true)
+    let timer
+    try{
+      const [u,t]=await Promise.race([
+        Promise.all([User.me(),getUserTransactions({})]),
+        new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('timeout')),15000)})
+      ])
+      if(n===version.current){
+        setUser(u)
+        setRows(Array.isArray(t?.data?.transactions)?t.data.transactions:null)
+      }
+    }catch{if(n===version.current){setUser(null);setRows(null)}}
+    finally{clearTimeout(timer);if(n===version.current)setLoading(false)}
+  }
+  function refresh(){void market();void reload()}
+  useEffect(()=>{
+    window.scrollTo(0,0)
+    document.querySelector('.eve-page')?.scrollTo(0,0)
+    refresh()
+    if(stock)getTradableFunds({query:symbol,page:1}).then(r=>setFund(r.data?.funds?.find(f=>f.symbol===symbol))).catch(()=>{})
+    const timer=setInterval(()=>{if(!document.hidden)void market()},30000)
+    window.addEventListener('focus',refresh)
+    return ()=>{clearInterval(timer);window.removeEventListener('focus',refresh);quotes.current++;version.current++}
+  },[symbol])
+  const position=user&&rows?balance(user,symbol,rows):{}
+  const price=quote?.price
+  const value=position.total!=null&&price?position.total*price:null
+  const items=rows?history(rows,symbol):null
+  const fmt=n=>exact&&Number.isFinite(n)?String(n):quantity(n,symbol)
+  const marketUrl=stock?'/USStocks':type==='reward'?'/Wallet':'/Trading'
+  const title=fund?.name||name||quote?.name||user?.stock_watchlist?.find(s=>s.symbol===symbol)?.name
+  return <div className="asset-desk min-h-screen"><div className="mx-auto max-w-6xl">
+    <nav className="flex gap-4 items-center pb-3">
+      <Link to={marketUrl} className="flex gap-1 items-center"><ArrowLeft size={16}/>{stock?'美股市场':type==='reward'?'钱包':'交易中心'}</Link>
+      <Link to="/Wallet">持仓</Link>
+      <button className="ml-auto flex items-center gap-2" onClick={refresh} disabled={loading}><RefreshCw size={15}/>{loading?'加载中':'刷新'}</button>
+    </nav>
+    <header className={'ad-banner ad-'+type}>
+      <AssetArt page={art} size={86}/>
+      <div className="min-w-0"><p>{fund?'ETF · '+(fund.category||'基金'):stock?'代币化美股 / ETF':label}　/　{unit}</p>
+        <h1>{display(symbol)}</h1>{title&&title!==display(symbol)&&<div>{title}</div>}
+      </div>
+      <div className="ad-price"><p>参考价 · USD</p><b>{precise(price)}</b>
+        <p>{quote?'获取于 '+new Date(quote.time).toLocaleTimeString('zh-CN',{hour12:false}):'等待有效报价'}</p>
+      </div>
+    </header>
+    <div className="ad-grid">
+      <div className="ad-info">
+        <section className="ad-box">
+          <div className="flex items-center justify-between gap-2"><h2>我的持仓</h2>
+          <button className="text-teal-800 text-xs" aria-pressed={exact} onClick={()=>setExact(!exact)}>{exact?'标准显示':'查看精确数量'}</button></div>
+          <div className="ad-stats">
+            {[[stock?'总股数':'总数量',fmt(position.total)],['估值 · USD',value==null?'—':value>0&&value<.01?'<0.01':value.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})],['可用',fmt(position.free)],['挂单冻结',fmt(position.frozen)],['抵押 / 质押',fmt(position.locked)]].map(([k,v])=><div key={k}><p>{k}</p><b>{v}</b></div>)}
+          </div>
+          {stock&&<p className="text-xs text-slate-500 mt-3">⁺ 含零股，估值使用实际数量。冻结与锁定部分不可卖出。</p>}
+        </section>
+        <section className="ad-box">
+          <h2>资产介绍</h2>
+          <p className="text-slate-600 leading-6 mt-2">{fund?[fund.exchange,fund.category,fund.sector,'基金价格会受持仓表现、跟踪误差和流动性影响。'].filter(Boolean).join(' · '):intro}</p>
+          {stock&&<div className="ad-quotes"><span>买入参考 <b>{price?precise(price*1.003):'—'}</b></span><span>卖出参考 <b>{price?precise(price*.997):'—'}</b></span></div>}
+        </section>
+      </div>
+      {type!=='reward'&&<AssetTicket asset={asset} quote={quote} user={user} rows={rows} loading={loading} reload={refresh}/>}
+      <div className="ad-history">
+        {price&&(stock||type==='metal')&&<section className="ad-box">
+          <h2>参考走势</h2><p className="text-xs text-slate-500 mt-2 mb-3">外部图表与平台成交报价可能不同。</p>
+          <div className="h-[320px]">{stock?<StockChart symbol={symbol}/>:<MetalChart symbol={symbol}/>}</div>
+        </section>}
+        {stock&&rows&&<USStockPendingOrders transactions={rows.filter(r=>[r.from_asset,r.to_asset].includes(symbol))} onRefresh={refresh} allPrices={{[symbol]:quote}} livePrice={price}/>}
+        <Ledger items={items}/>
+      </div>
+    </div>
+  </div></div>
+}
+export default function AssetDetail(){
+  const asset=instrument(useParams().symbol)
+  return asset?<Detail asset={asset} key={asset.symbol}/>:<div className="p-8">不支持此资产代码。<Link className="underline" to="/Wallet">返回钱包</Link></div>
+}

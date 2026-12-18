@@ -1,0 +1,53 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {instrument,assetUrl,balance,estimate,history,movement} from '../src/lib/assetDesk.js'
+
+test('routes preserve crypto namespace and exclude reserved keys',()=>{
+  assert.equal(assetUrl('crypto_btc'),'/Asset/CRYPTO_BTC')
+  assert.equal(instrument('BTC').type,'stock')
+  assert.equal(instrument('CRYPTO_BTC').type,'crypto')
+  for(const s of ['frozen_usd','../../Wallet','__proto__','CRYPTO_USDT','']) assert.equal(instrument(s),null)
+})
+test('available inventory excludes funds reserved or locked, without duplicating freezes',()=>{
+  const user={wallet_balances:{crwv:3.5,frozen_crwv:2},locked_balances:{crwv:4}}
+  const tx=shares=>({transaction_type:'swap',status:'pending',description:JSON.stringify({side:'sell',symbol:'CRWV',shares})})
+  assert.deepEqual(balance(user,'CRWV',[tx(2)]),{free:3.5,frozen:2,locked:4,total:9.5})
+  assert.deepEqual(balance(user,'CRWV',[tx(3)]),{free:2.5,frozen:3,locked:4,total:9.5})
+  assert.equal(balance(user,'CRWV',[tx(12)]).free,null)
+})
+const base={asset:instrument('CRWV'),side:'buy',price:54.15,currency:'USD',amount:4163.24}
+test('stock quote debits exactly the approved budget including the fee',()=>{
+  const b=estimate(base)
+  assert.ok(Math.abs(b.fee-4.16324)<1e-10)
+  assert.ok(Math.abs(b.net*b.rate+b.fee-base.amount)<1e-9)
+  const s=estimate({...base,currency:'USDT',side:'sell',amount:5})
+  assert.equal(s.to,'USDT')
+  assert.equal(s.rate,base.price*.997)
+  assert.ok(Math.abs(s.net+s.fee-s.rate*5)<1e-10)
+  assert.equal(estimate({...base,limit:50}).rate,50)
+})
+test('swap fees are denominated in the target asset and never subtracted twice',()=>{
+  for(const [symbol,price] of [['GOLD',4000],['SGD',.75],['CRYPTO_BTC',50000]]){
+    const asset=instrument(symbol)
+    const b=estimate({...base,asset,price,amount:1000})
+    assert.equal(b.feeAsset,symbol)
+    assert.ok(Math.abs(b.net*price-995)<1e-8)
+    const s=estimate({...base,asset,price,amount:b.net,side:'sell'})
+    assert.ok(Math.abs(s.net-990.025)<1e-8)
+    assert.equal(s.feeAsset,'USD')
+  }
+})
+test('missing and invalid quotes cannot produce an order',()=>{
+  for(const price of [null,0,-5,Infinity,NaN])assert.equal(estimate({...base,price}),null)
+  assert.equal(estimate({...base,asset:instrument('EVE')}),null)
+  assert.equal(estimate({...base,asset:instrument('USD')}),null)
+  assert.equal(estimate({...base,limit:0}),null)
+})
+test('account history uses executed date, matched symbol, actual units and net proceeds',()=>{
+  const row={id:'a',transaction_type:'swap',from_asset:'CRWV',to_asset:'USDT',amount_usd:100,fee_usd:.1,executed_quantity:2,exchange_rate:50,status:'completed',created_date:'2026-01-02'}
+  const rows=history([row,{...row,id:'b',created_date:'2025-12-20',executed_at:'2026-03-12'},{...row,from_asset:'AAPL'}],'CRWV')
+  assert.deepEqual(rows.map(r=>r.id),['b','a'])
+  assert.deepEqual(movement(rows[0]),[2,99.9])
+  assert.equal(movement({...rows[0],status:'pending'}),null)
+  assert.equal(movement({...rows[0],fee:null}),null)
+})

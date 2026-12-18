@@ -1,3 +1,5 @@
+import {Link} from 'react-router-dom'
+import {assetUrl} from '@/lib/assetDesk'
 import AssetArt from '@/components/common/AssetArt';
 import React, { useState, useEffect } from "react";
 import { User, FundRequest, SystemSetting } from "@/entities/all";
@@ -220,7 +222,7 @@ export default function Wallet() {
                 {allocation.map((row,i) => <div key={row.key} style={{ width: row.value / total * 100 + '%', background: ['#ffd581','#67e8cf','#91baff'][i] }} />)}
               </div>
               <div className="flex flex-wrap mt-2 gap-x-4 gap-y-1 text-xs">
-                {allocation.map((row,i) => <span key={row.key} style={{color:['#ffd581','#67e8cf','#91baff'][i]}}>{row.symbol} {(row.value / total * 100).toFixed(1)}%</span>)}
+                {allocation.map((row,i) => <Link to={assetUrl(row.key)} key={row.key} style={{color:['#ffd581','#67e8cf','#91baff'][i]}}>{row.symbol} {(row.value / total * 100).toFixed(1)}% ↗</Link>)}
               </div>
             </div>}
             {!!missing.length && <p role="status" className="mt-3 text-sm text-amber-200">缺少报价，未计入估值及占比　{missing.map(row => row.symbol).join(' · ')}</p>}

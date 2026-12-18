@@ -1,3 +1,5 @@
+import {Link} from 'react-router-dom'
+import {assetUrl} from '@/lib/assetDesk'
 import { quantity } from '../../../base44/shared/statement.js';
 import React, { useState, useMemo } from "react";
 import { Card, CardContent } from "@/components/ui/card";
@@ -258,7 +260,7 @@ export default function BalanceCards({ user, isLoading, prices, priceChanges, cr
                         <Star className="w-6 h-6 text-yellow-300" />
                       </div>
                       <div>
-                        <h3 className="font-bold text-xl text-white">EVE</h3>
+                        <Link to="/Asset/EVE" className="font-bold text-xl text-white">EVE ↗</Link>
                         <p className="text-sm text-violet-200">EVE Reward Token</p>
                       </div>
                     </div>
@@ -307,7 +309,7 @@ export default function BalanceCards({ user, isLoading, prices, priceChanges, cr
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.4, delay: Math.min(index, 6) * 0.03 }}
             >
-              <Card className="panel bg-white">
+              <Link to={assetUrl(asset.symbol)} className="block rounded-xl focus-visible:ring-2 focus-visible:ring-teal-700"><Card className="panel bg-white hover:border-teal-500">
                 <CardContent className="p-4">
                   <div className="flex items-start justify-between">
                     <div className="flex-1">
@@ -317,7 +319,7 @@ export default function BalanceCards({ user, isLoading, prices, priceChanges, cr
                         </div>
                         <div>
                           <div className="flex items-center gap-2">
-                            <h3 className="font-bold text-slate-900">{asset.isCrypto ? asset.symbol.slice(7) : asset.symbol}</h3>
+                            <h3 className="font-bold text-slate-900">{asset.isCrypto ? asset.symbol.slice(7) : asset.symbol} ↗</h3>
                                                          {asset.isCrypto && <Badge className="bg-blue-100 text-blue-700 text-xs px-1.5 py-0">加密货币</Badge>}
                                                          {asset.isStock && <Badge className="bg-blue-100 text-blue-700 text-xs px-1.5 py-0">股票</Badge>}
                           </div>
@@ -370,7 +372,7 @@ export default function BalanceCards({ user, isLoading, prices, priceChanges, cr
                     </div>
                   </div>
                 </CardContent>
-              </Card>
+              </Card></Link>
             </motion.div>
           ))
         )}

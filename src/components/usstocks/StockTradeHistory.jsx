@@ -1,3 +1,6 @@
+import {activity} from '../../../base44/shared/statement.js'
+import {Link} from 'react-router-dom'
+import {assetUrl} from '@/lib/assetDesk'
 import React, { useState, useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -33,9 +36,9 @@ export default function StockTradeHistory({ transactions = [], prices = {} }) {
         const fromKey = (t.from_asset || "").toLowerCase();
         const isBuy = CURRENCIES.has(fromKey);
         const symbol = isBuy ? toKey : fromKey;
-        const price = t.exchange_rate || 0;
-        const shares = price > 0 ? (isBuy ? t.amount_usd - (t.fee_usd || 0) : t.amount_usd) / price : 0;
-        const fee = t.fee_usd || 0;
+        const price = t.exchange_rate;
+        const shares = activity(t).units
+        const fee = t.fee_usd ?? null;
         return {
           id: t.id,
           side: isBuy ? "buy" : "sell",
@@ -46,9 +49,9 @@ export default function StockTradeHistory({ transactions = [], prices = {} }) {
           amount: t.amount_usd,
           fee,
           currency: isBuy ? (t.from_asset || "USDT").toUpperCase() : (t.to_asset || "USDT").toUpperCase(),
-          date: t.created_date,
+          date: activity(t).posted,
         };
-      });
+      }).sort((a,b)=>Date.parse(b.date)-Date.parse(a.date));
   }, [transactions, prices]);
 
   const filtered = filter === "all" ? stockTrades : stockTrades.filter(t => t.side === filter);
@@ -58,7 +61,7 @@ export default function StockTradeHistory({ transactions = [], prices = {} }) {
 
   const totalBought = stockTrades.filter(t => t.side === "buy").reduce((s, t) => s + t.amount, 0);
   const totalSold = stockTrades.filter(t => t.side === "sell").reduce((s, t) => s + t.amount, 0);
-  const totalFees = stockTrades.reduce((s, t) => s + t.fee, 0);
+  const totalFees = stockTrades.some(t=>t.fee==null)?null:stockTrades.reduce((s,t)=>s+t.fee,0);
 
   return (
     <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-lg">
@@ -66,7 +69,7 @@ export default function StockTradeHistory({ transactions = [], prices = {} }) {
         <div className="flex items-center justify-between flex-wrap gap-2">
           <CardTitle className="text-sm font-semibold text-slate-700 flex items-center gap-2">
             <History className="w-4 h-4 text-indigo-500" />
-            交易记录
+            近期交易 · USD 等值
             <Badge className="bg-indigo-100 text-indigo-700 text-xs">{stockTrades.length} 笔交易</Badge>
           </CardTitle>
 
@@ -91,16 +94,16 @@ export default function StockTradeHistory({ transactions = [], prices = {} }) {
         {/* Summary stats */}
         <div className="grid grid-cols-3 gap-3 mt-2">
           <div className="bg-green-50 rounded-lg px-3 py-2 text-center">
-            <p className="text-xs text-slate-500">累计买入</p>
+            <p className="text-xs text-slate-500">买入支出</p>
             <p className="text-sm font-bold text-green-700">${totalBought.toFixed(2)}</p>
           </div>
           <div className="bg-red-50 rounded-lg px-3 py-2 text-center">
-            <p className="text-xs text-slate-500">累计卖出</p>
+            <p className="text-xs text-slate-500">卖出毛额</p>
             <p className="text-sm font-bold text-red-600">${totalSold.toFixed(2)}</p>
           </div>
           <div className="bg-slate-50 rounded-lg px-3 py-2 text-center">
-            <p className="text-xs text-slate-500">累计手续费</p>
-            <p className="text-sm font-bold text-slate-600">${totalFees.toFixed(4)}</p>
+            <p className="text-xs text-slate-500">已含费用</p>
+            <p className="text-sm font-bold text-slate-600">{totalFees==null?'待核对':'USD '+totalFees.toFixed(4)}</p>
           </div>
         </div>
       </CardHeader>
@@ -133,7 +136,7 @@ export default function StockTradeHistory({ transactions = [], prices = {} }) {
                     {/* Stock info */}
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-1.5">
-                        <span className="font-bold text-slate-900 text-sm">{trade.symbol}</span>
+                        <Link className="font-bold text-teal-900 text-sm" to={assetUrl(trade.symbol)}>{trade.symbol} ↗</Link>
                         <Badge className={`text-xs px-1.5 py-0 ${trade.side === "buy" ? "bg-green-100 text-green-700" : "bg-red-100 text-red-600"}`}>
                           {trade.side === "buy" ? "买入" : "卖出"}
                         </Badge>
@@ -143,8 +146,8 @@ export default function StockTradeHistory({ transactions = [], prices = {} }) {
 
                     {/* Shares & price */}
                     <div className="text-right text-xs text-slate-500 hidden sm:block">
-                      <div>{trade.shares.toFixed(6)} 股</div>
-                      <div>@ ${trade.price.toFixed(2)}</div>
+                      <div>{trade.shares!=null?trade.shares.toFixed(6)+' 股':'数量待核'}</div>
+                      <div>@ {trade.price>0?trade.price.toFixed(4):'待核'}</div>
                     </div>
 
                     {/* Amount */}
@@ -154,7 +157,7 @@ export default function StockTradeHistory({ transactions = [], prices = {} }) {
                       }`}>
                         {trade.side === "sell" && <ArrowUpRight className="w-3.5 h-3.5" />}
                         {trade.side === "buy" && <ArrowDownRight className="w-3.5 h-3.5 text-slate-400" />}
-                        ${trade.amount.toFixed(2)} {trade.currency}
+                        {trade.side==='buy'?'支付':'净收'} {trade.amount==null||trade.side==='sell'&&trade.fee==null?'待核':(trade.side==='sell'?trade.amount-trade.fee:trade.amount).toFixed(2)} {trade.currency}
                       </div>
                       <div className="text-xs text-slate-400">
                         {trade.date ? format(new Date(trade.date), "MMM d, HH:mm") : "—"}
