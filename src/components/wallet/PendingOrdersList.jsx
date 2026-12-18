@@ -1,3 +1,4 @@
+import {cashText} from '../../../base44/shared/statement.js'
 import { walletOperation } from '@/lib/walletOperation';
 import React, { useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
@@ -97,7 +98,7 @@ export default function PendingOrdersList({ orders, isLoading, onRefresh }) {
                         <div className="text-xs text-slate-500 mt-0.5 space-x-2">
                           <span>
                             {isBuy
-                              ? `Frozen: $${meta.quantityMode==='shares' ? order.amount_usd : order.amount_usd.toFixed(2)} ${currency || "USDT"}`
+                              ? `Frozen: $${cashText(order.amount_usd)} ${currency || "USDT"}`
                               : `Frozen: ${shares || "—"} ${symbol || order.from_asset}`}
                           </span>
                           <span>·</span>

@@ -1,6 +1,6 @@
 import {Link} from 'react-router-dom'
 import {assetUrl} from '@/lib/assetDesk'
-import { availableQuantity,walletUnits } from '../../../base44/shared/statement.js';
+import { availableQuantity,walletUnits,cashText } from '../../../base44/shared/statement.js';
 import React, { useState, useMemo } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -359,10 +359,7 @@ export default function BalanceCards({ user, isLoading, prices, priceChanges, cr
                         {asset.price > 0 && (
                           <div className="flex items-center gap-2 pt-2 border-t mt-2">
                             <span className="text-sm font-medium text-slate-600">
-                              ${asset.isStock ? asset.price.toFixed(2) : asset.price.toFixed(
-                                ['VND', 'IDR', 'LAK', 'JPY', 'TWD'].includes(asset.symbol) || (asset.isCrypto && asset.price < 1) ? 6 :
-                                ['INR', 'MYR', 'THB', 'CNH', 'SGD', 'USD', 'EUR', 'GBP', 'AUD', 'NZD', 'CAD', 'AED', 'USDT', 'HKD'].includes(asset.symbol) ? 3 : 2
-                              )}
+                              ${cashText(asset.price)}
                             </span>
                             <div className={`flex items-center gap-1 ${asset.change >= 0 ? 'text-green-600' : 'text-red-600'}`}>
                               {asset.change >= 0 ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}

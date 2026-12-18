@@ -1,3 +1,4 @@
+import {cashText} from '../../../base44/shared/statement.js'
 import {budgetBuy} from '../../../base44/shared/stockOrder.js'
 import { walletOperation } from '@/lib/walletOperation';
 import React, { useState } from "react";
@@ -29,6 +30,14 @@ export default function USStockPendingOrders({ transactions = [], onRefresh, liv
     try { meta = JSON.parse(t.description || "{}"); } catch {}
     return meta.symbol && meta.side && meta.limitPrice;
   });
+
+  const reserved = new Map()
+  for(const order of pendingOrders){
+    const meta=JSON.parse(order.description)
+    if(meta.side!=='buy')continue
+    const currency=meta.currency||order.from_asset||'USDT'
+    reserved.set(currency,(reserved.get(currency)||0)+Number(order.amount_usd||0))
+  }
 
   const handleCancel = async (order) => {
     setCancellingId(order.id);
@@ -147,7 +156,7 @@ export default function USStockPendingOrders({ transactions = [], onRefresh, liv
                     estimatedNote = fill?'按限价可买 '+fill.net+' 股，低价成交按预算买入整股。':'按限价不足一股，等待价格降低或撤单。';
                   } else if (orderMarketPrice && side === "sell" && shares) {
                     const net = shares * displayPrice * (1 - FEE_RATE);
-                    estimatedNote = `≈ $${net.toFixed(2)} USDT at fill`;
+                    estimatedNote = `预计到账 ${cashText(net)} ${currency}`;
                   }
 
                   return (
@@ -193,16 +202,16 @@ export default function USStockPendingOrders({ transactions = [], onRefresh, liv
                               <div className="flex flex-wrap gap-x-3 gap-y-0.5">
                                 <span>
                                   {isBuy
-                                    ? <><strong className="text-slate-600">${fixed ? order.amount_usd : order.amount_usd?.toFixed(2)}</strong> {currency || "USDT"} 已冻结</>
+                                    ? <><strong className="text-slate-600">${cashText(order.amount_usd)}</strong> {currency || "USDT"} 已冻结</>
                                     : <><strong className="text-slate-600">{shares || 0}</strong> {displaySymbol} 已冻结</>
                                   }
                                 </span>
                                 <span className="text-slate-300">|</span>
-                                <span>限价 @ <strong className="text-slate-700">${fixed ? displayPrice : displayPrice.toFixed(2)}</strong></span>
+                                <span>限价 @ <strong className="text-slate-700">${cashText(displayPrice)}</strong></span>
                                 {orderMarketPrice && (
                                   <>
                                     <span className="text-slate-300">|</span>
-                                    <span>市价 <strong className={orderMarketPrice >= displayPrice ? "text-green-600" : "text-red-500"}>${orderMarketPrice.toFixed(2)}</strong></span>
+                                    <span>市价 <strong className={orderMarketPrice >= displayPrice ? "text-green-600" : "text-red-500"}>${cashText(orderMarketPrice)}</strong></span>
                                   </>
                                 )}
                               </div>
@@ -249,7 +258,7 @@ export default function USStockPendingOrders({ transactions = [], onRefresh, liv
                           >
                             <p className="text-xs font-medium text-slate-700 mb-2">
                               修改限价
-                              {orderMarketPrice && <span className="ml-2 text-slate-400 font-normal">(当前市价: ${orderMarketPrice.toFixed(2)})</span>}
+                              {orderMarketPrice && <span className="ml-2 text-slate-400 font-normal">(当前市价: ${cashText(orderMarketPrice)})</span>}
                             </p>
                             <div className="flex gap-2 items-start">
                               <div className="flex-1">
@@ -302,14 +311,9 @@ export default function USStockPendingOrders({ transactions = [], onRefresh, liv
 
               <div className="pt-2 border-t border-slate-100">
                 <div className="flex flex-wrap gap-4 text-xs text-slate-500">
-                  <span>
-                    <strong className="text-slate-700">
-                      ${pendingOrders
-                        .filter(o => { let m = {}; try { m = JSON.parse(o.description || "{}"); } catch {} return m.side === "buy"; })
-                        .reduce((s, o) => s + (o.amount_usd || 0), 0)
-                        .toFixed(2)}
-                    </strong> USDT 冻结于买入订单
-                  </span>
+                  {[...reserved].map(([currency,amount])=><span key={currency}>
+                    买入冻结 <strong className="text-slate-700">{cashText(amount)} {currency}</strong>
+                  </span>)}
                   <span>
                     <strong className="text-slate-700">
                       {pendingOrders.filter(o => { let m = {}; try { m = JSON.parse(o.description || "{}"); } catch {} return m.side === "sell"; }).length}

@@ -92,7 +92,7 @@ Deno.serve(async (req) => {
       : maxSpend !== undefined)) {
       return Response.json({success:false,error:'请核对整股数量和最高支付金额。'},{status:400})
     }
-    const overCap = () => Response.json({success:false,error:'应付金额超出确认上限或报价无效，未下单。请刷新后重新核对。'},{status:400})
+    const overCap = () => Response.json({success:false,error:'最新应付金额超出订单上限，未成交。请核对预算或刷新报价。'},{status:400})
 
     if (!['USD','USDT'].includes(currency) || typeof symbol !== 'string' || !/^[A-Z][A-Z0-9.-]{0,14}$/.test(symbol) || ["USD","USDT","EVE","EUR","GBP","AUD","NZD","CAD","SGD","HKD","JPY","THB","AED","CNH","CNY","TWD","INR","MYR","VND","IDR","LAK","CHF","GOLD","SILVER","PLATINUM","PALLADIUM","XAU","XAG","SKHYV"].includes(symbol)) {
       return Response.json({success:false,error:'Unsupported settlement currency or ticker'},{status:400})
@@ -246,17 +246,17 @@ Deno.serve(async (req) => {
     if (side === 'buy') {
       const askPrice = marketPrice * (1 + SPREAD);
       const fill = fixed ? wholeShareBuy(shares, askPrice) : budgetBuy(Number(spendAmount), askPrice)
-      if (!fill) return tooSmall()
-      if (fixed && fill.amount > maxSpend) return overCap()
+      if (!fill) return fixed
+        ? Response.json({success:false,error:'报价或股数无效，未成交。请刷新后重新核对。'},{status:400})
+        : tooSmall()
+      // Always debit the full repriced, fee-inclusive cost. A client ceiling
+      // can restrict a purchase but can never authorize an overdraft.
       const spent = fill.amount
-      // Server-side balance validation
-      const newCurrBal = (currentBalances[currencyKey] || 0) - spent;
-      if (newCurrBal < 0 || newCurrBal === currentBalances[currencyKey]) {
-        return Response.json({
-          success: false,
-          error: `Insufficient ${currency} balance. Available: ${(currentBalances[currencyKey] || 0).toFixed(2)}, Needed: ${spent.toFixed(2)}`
-        }, { status: 400 });
-      }
+      const available = currentBalances[currencyKey] ?? 0
+      const newCurrBal = available - spent
+      if (!Number.isFinite(available) || newCurrBal<0 || newCurrBal===available)
+        return Response.json({success:false,error:currency+' 可用余额不足以支付最新股价及手续费，未成交。'},{status:400})
+      if (fixed && spent > maxSpend) return overCap()
 
       const fee = fill.fee;
       const sharesReceived = fill.net;

@@ -1,6 +1,6 @@
 import {wholeShareBuy,budgetBuy} from '../base44/shared/stockOrder.js'
 import {activity,kind} from '../base44/shared/statement.js'
-import {estimate,instrument,movement} from '../src/lib/assetDesk.js'
+import {estimate,instrument,movement,stockBuyCap,tradeAmount} from '../src/lib/assetDesk.js'
 import {transformSync} from 'esbuild'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -28,7 +28,7 @@ function fixture(name,initial={}) {
     const c={Response,console,wholeShareBuy,budgetBuy,kind,secrets:{get:()=>'fixture'},postWallet,useAveBudget:()=>{},createClientFromRequest:()=>({auth:{me:()=>({...user,role:name==="executeLimitOrders"?"admin":"user"})},asServiceRole:{entities:db}}),
       Deno:{serve:fn=>{c.handler=fn},env:{get:()=>'fixture'}},
       fetch:async url=>({ok:true,json:async()=>url.includes('alpaca')?{trades:{MRNA:{p:247.56},SPCX:{p:151.21}}}:url.includes('metalprice')?{success:true,rates:{XAU:1/4000}}:url.includes('exchangerate')?
-        {result:'success',time_last_update_unix:Date.now()/1000,conversion_rates:{SGD:1.3}}:{data:{39471:{quote:{USD:{price:266.592385/1.003}}},39497:{quote:{USD:{price:54.15}}}}}})}
+        {result:'success',time_last_update_unix:Date.now()/1000,conversion_rates:{SGD:1.3}}:{data:{39478:{quote:{USD:{price:73.36}}},39471:{quote:{USD:{price:266.592385/1.003}}},39497:{quote:{USD:{price:54.15}}}}}})}
     const src=readFileSync(new URL('../base44/functions/'+name+'/entry.ts',import.meta.url),'utf8')
     vm.runInNewContext(transformSync(src.replace(/^import .*$/gm,'').replace('export default async function','handler=async function'),{loader:'ts'}).code,c)
     return c.handler
@@ -184,4 +184,81 @@ test('whole-share budget boundary uses actual fee-inclusive charge',()=>{
   assert.equal(budgetBuy(2485.51,248.30268).net,9)
   assert.equal(budgetBuy(wholeShareBuy(10,248.30268).amount,248.30268).net,10)
   assert.equal(budgetBuy(123,248.30268),null)
+})
+
+test('HOOD snapshot amount as a strict cap rejects even a small upward tick without posting',async()=>{
+  const f=fixture('executeStockTrade',{usd:10092.90})
+  const snapshot=estimate({asset:instrument('HOOD'),price:73.47978/1.003,amount:16,byShares:true,currency:'USD',side:'buy'})
+  assert.equal(snapshot.amount,1176.8533333333)
+  const result=await f.run({side:'buy',symbol:'HOOD',currency:'USD',quantityMode:'shares',shares:16,orderType:'market',maxSpend:snapshot.amount})
+  assert.equal(result.success,false)
+  assert.match(result.error,/上限/)
+  assert.equal(f.db.WalletPosting.rows.length,0)
+})
+
+const hoodQuote=(currency,extra={})=>estimate({asset:instrument('HOOD'),side:'buy',price:73.47978/1.003,amount:16,byShares:true,currency,...extra})
+const hoodReq=(o,available)=>({side:'buy',symbol:'HOOD',currency:o.currency,quantityMode:'shares',shares:o.net,
+  orderType:o.limit?'limit':'market',limitPrice:o.limit,maxSpend:stockBuyCap(o,available)})
+for(const currency of ['USD','USDT']){
+  const key=currency.toLowerCase()
+  const live=wholeShareBuy(16,73.36*1.003)
+  test(currency+' HOOD 16 shares at the higher server quote debit only actual cost and fee',async()=>{
+    const available=10092.9012656258
+    const f=fixture('executeStockTrade',{[key]:available})
+    const o=hoodQuote(currency)
+    assert.equal(tradeAmount(o.amount,currency),'1,176.85')
+    assert.equal(tradeAmount(o.fee,currency),'1.18')
+    assert.equal(tradeAmount(o.rate,currency),'73.48')
+    assert.equal(tradeAmount(o.net,'HOOD'),'16')
+    assert.ok(live.amount>o.amount)
+    const req=hoodReq(o,available)
+    const r=await f.run(req)
+    assert.equal(r.success,true)
+    assert.equal(r.sharesReceived,16)
+    assert.equal(r.spent,live.amount)
+    assert.equal(r.fee,live.fee)
+    assert.equal(f.balances()[key],available-live.amount)
+    assert.equal(f.balances().hood,16)
+    assert.equal(f.db.Transaction.rows[0].exchange_rate,73.36*1.003)
+    assert.deepEqual(movement(activity(f.db.Transaction.rows[0])),[live.amount,16])
+    assert.equal((await f.run(req)).success,false)
+    assert.equal(f.db.WalletPosting.rows.length,1)
+  })
+  test(currency+' exact funds clear, insufficient fee coverage cannot use frozen funds or an inflated cap',async()=>{
+    const o=hoodQuote(currency)
+    const f=fixture('executeStockTrade',{[key]:live.amount})
+    assert.equal((await f.run(hoodReq(o,live.amount))).success,true)
+    assert.equal(f.balances()[key],0)
+    const small=fixture('executeStockTrade',{[key]:live.amount-.01,['frozen_'+key]:9000})
+    const r=await small.run(hoodReq(o,10000))
+    assert.equal(r.success,false)
+    assert.match(r.error,/余额不足/)
+    assert.equal(small.db.WalletPosting.rows.length,0)
+    assert.equal(small.db.Transaction.rows.length,0)
+  })
+  test(currency+' budget stops at entered amount and a limit only reserves its agreed cost',async()=>{
+    const under=hoodQuote(currency,{byShares:false,amount:1177})
+    assert.equal(under.net,16)
+    assert.equal(stockBuyCap(under,5000),1177)
+    assert.equal(stockBuyCap(under,1100),null)
+    const f=fixture('executeStockTrade',{[key]:5000})
+    assert.equal((await f.run(hoodReq(under,5000))).success,false)
+    assert.equal(f.db.WalletPosting.rows.length,0)
+    const enough=hoodQuote(currency,{byShares:false,amount:1180})
+    assert.equal((await f.run(hoodReq(enough,5000))).spent,live.amount)
+    const limit=hoodQuote(currency,{limit:73})
+    assert.equal(stockBuyCap(limit,5000),limit.amount)
+    const held=fixture('executeStockTrade',{[key]:5000})
+    assert.equal((await held.run(hoodReq(limit,5000))).success,true)
+    assert.equal(held.balances()['frozen_'+key],limit.amount)
+    assert.equal(held.balances().hood,undefined)
+  })
+}
+test('ticket cash amounts have at most two decimals without changing noncash units',()=>{
+  for (const cur of ['USD','USDT','JPY','SGD','EUR','GBP','HKD','CNH','MYR','IDR','VND']) {
+    assert.equal(tradeAmount(1176.8533333333,cur),'1,176.85')
+    assert.equal(tradeAmount(.00004,cur),'<0.01')
+    assert.equal(tradeAmount(0,cur),'0.00')
+  }
+  assert.equal(tradeAmount(.12345678,'CRYPTO_BTC'),'0.12345678')
 })

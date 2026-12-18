@@ -13,8 +13,8 @@ import MetalChart from '@/components/trading/TradingViewChart'
 import USStockPendingOrders from '@/components/usstocks/USStockPendingOrders'
 import AssetArt from '@/components/common/AssetArt'
 import AssetTicket from '@/components/AssetTicket'
-import {instrument,display,precise,history,balance,movement} from '@/lib/assetDesk'
-import {walletUnits,stamp,availableQuantity} from '../../base44/shared/statement.js'
+import {instrument,display,tradeAmount,history,balance,movement} from '@/lib/assetDesk'
+import {walletUnits,stamp,availableQuantity,cashText} from '../../base44/shared/statement.js'
 import '@/components/common/AssetDesk.css'
 
 async function getQuote({type,key,symbol}){
@@ -52,11 +52,11 @@ function Ledger({items}){
           <b>{r.swap?display(r.from)+' → '+display(r.to):types[r.side]||r.side}</b>
           <span className="float-right text-xs text-slate-600">{!r.swap&&r.status==='completed'?'已入账':statuses[r.status]||r.status}</span>
           <span className="mt-1 block text-xs text-slate-500">{Number.isFinite(Date.parse(r.posted))?stamp(r.posted):'—'}</span>
-          {legs&&<span className="block mt-1 break-words">−{precise(legs[0])} {display(r.from)}　<span className="text-teal-700">+{precise(legs[1])} {display(r.to)}</span></span>}
+          {legs&&<span className="block mt-1 break-words">−{tradeAmount(legs[0],r.from)} {display(r.from)}　<span className="text-teal-700">+{tradeAmount(legs[1],r.to)} {display(r.to)}</span></span>}
         </summary>
         <dl className="ad-summary">
-          <div><dt>记录金额 · USD</dt><dd>{precise(r.reported)}</dd></div>
-          <div><dt>费用 · USD</dt><dd>{precise(r.fee)}</dd></div>
+          <div><dt>记录金额 · USD</dt><dd>{cashText(r.reported)}</dd></div>
+          <div><dt>费用 · USD</dt><dd>{cashText(r.fee)}</dd></div>
           <div><dt>流水号</dt><dd>{r.id}</dd></div>
           {r.reference&&<div><dt>关联号</dt><dd>{r.reference}</dd></div>}
         </dl>
@@ -126,7 +126,7 @@ function Detail({asset}){
       <div className="min-w-0"><p>{fund?'ETF · '+(fund.category||'基金'):stock?'代币化美股 / ETF':label}　/　{unit}</p>
         <h1>{display(symbol)}</h1>{title&&title!==display(symbol)&&<div>{title}</div>}
       </div>
-      <div className="ad-price"><p>参考价 · USD</p><b>{precise(price)}</b>
+      <div className="ad-price"><p>参考价 · USD</p><b>{cashText(price)}</b>
         <p>{quote?'获取于 '+new Date(quote.time).toLocaleTimeString('zh-CN',{hour12:false}):'等待有效报价'}</p>
       </div>
     </header>
@@ -143,7 +143,7 @@ function Detail({asset}){
         <section className="ad-box">
           <h2>资产介绍</h2>
           <p className="text-slate-600 leading-6 mt-2">{fund?[fund.exchange,fund.category,fund.sector,'基金价格会受持仓表现、跟踪误差和流动性影响。'].filter(Boolean).join(' · '):intro}</p>
-          {stock&&<div className="ad-quotes"><span>买入参考 <b>{price?precise(price*1.003):'—'}</b></span><span>卖出参考 <b>{price?precise(price*.997):'—'}</b></span></div>}
+          {stock&&<div className="ad-quotes"><span>买入参考 <b>{price?cashText(price*1.003):'—'}</b></span><span>卖出参考 <b>{price?cashText(price*.997):'—'}</b></span></div>}
         </section>
       </div>
       {type!=='reward'&&<AssetTicket asset={asset} quote={quote} user={user} rows={rows} loading={loading} reload={refresh}/>}

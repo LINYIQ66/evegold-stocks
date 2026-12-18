@@ -17,8 +17,15 @@ export function quantity(n,key) {
   if(n && Number(text.replaceAll(',',''))===0) return (n<0?'−':'')+'<'+(10**-digits).toFixed(digits)
   return text + (type==='stock' && rounded!==n?'⁺':'')
 }
+const moneyFormat=new Intl.NumberFormat('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})
+export function cashText(n){
+  if(!Number.isFinite(n))return '—'
+  if(n!==0&&Math.abs(n)<0.01)return (n<0?'−':'')+'<0.01'
+  return moneyFormat.format(n)
+}
 export function walletUnits(n,key) {
   if(!Number.isFinite(n)) return '—'
+  if(cashBalance(key))return cashText(n)
   return kind(key)==='stock' ? Math.trunc(n).toLocaleString('en-US') : quantity(n,key)
 }
 // Available cash must never suggest more spendable cents than the wallet holds.

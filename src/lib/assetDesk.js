@@ -1,5 +1,5 @@
 import {wholeShareBuy,budgetBuy} from '../../base44/shared/stockOrder.js'
-import {activity,kind,code} from '../../base44/shared/statement.js'
+import {activity,kind,code,cashText,cashBalance} from '../../base44/shared/statement.js'
 
 const names={
   USD:'美元',SGD:'新加坡元',EUR:'欧元',GBP:'英镑',AUD:'澳元',NZD:'新西兰元',CAD:'加拿大元',AED:'阿联酋迪拉姆',
@@ -53,6 +53,7 @@ export function instrument(raw){
 }
 export const assetUrl=s=>'/Asset/'+encodeURIComponent(String(s).toUpperCase())
 export const precise=n=>!Number.isFinite(n)?'—':n!==0&&Math.abs(n)<1e-10?n.toExponential(5):n.toLocaleString('en-US',{maximumFractionDigits:10})
+export const tradeAmount=(value,asset)=>cashBalance(asset)?cashText(value):precise(value)
 export function balance(user,symbol,transactions=[]){
   const key=symbol.toLowerCase()
   const raw=user.wallet_balances?.[key]??0
@@ -100,6 +101,15 @@ export function estimate({asset,side,currency,amount,price,limit,byShares=false}
   const net=gross-fee
   if(![gross,fee,net].every(v=>Number.isFinite(v)&&v>0))return null
   return {from,to,rate,amount,fee,feeAsset:stock?currency:to,net,limit,side,currency}
+}
+
+// Freeze the customer's authorization at review. A refreshed quote must
+// never increase the reviewed quantity, budget, or available cash ceiling.
+export function stockBuyCap(order,available){
+  if(!order?.byShares || order.side!=='buy' || !Number.isSafeInteger(order.net) || order.net<1 ||
+     !Number.isFinite(available) || !Number.isFinite(order.amount) || order.amount<=0)return null
+  const cap=order.limit!=null ? order.amount : order.budget ?? available
+  return Number.isFinite(cap)&&cap>=order.amount&&cap<=available ? cap : null
 }
 
 export function stockList(user,defaults,current){
