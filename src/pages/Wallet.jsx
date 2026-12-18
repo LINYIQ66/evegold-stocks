@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { User, FundRequest, SystemSetting } from "@/entities/all";
-import { UploadFile } from "@/integrations/Core";
+import { uploadDocument } from '@/lib/privateDocuments';
 import { portfolio } from "@/lib/portfolio";
 import "@/components/common/Desk.css";
 import { Button } from "@/components/ui/button";
@@ -116,7 +116,7 @@ export default function Wallet() {
   const handleCreateDepositRequest = async (requestData) => {
     try {
       // 1. Upload proof of payment
-      const { file_url } = await UploadFile({ file: requestData.proofOfPayment });
+      const proof = await uploadDocument(requestData.proofOfPayment);
 
       // 2. Create FundRequest record
       await FundRequest.create({
@@ -125,7 +125,7 @@ export default function Wallet() {
         asset: requestData.asset,
         amount: requestData.amount,
         method: requestData.method,
-        proof_of_payment_url: file_url,
+        proof_of_payment_url: proof,
         status: 'pending'
       });
 

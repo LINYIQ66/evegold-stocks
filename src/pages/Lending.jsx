@@ -1,5 +1,6 @@
+import { walletOperation } from '@/lib/walletOperation';
 import React, { useState, useEffect } from "react";
-import { User, Loan, Transaction } from "@/entities/all";
+import { User, Loan } from "@/entities/all";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { base44 } from "@/api/base44Client";
 import { getCryptoPrices } from "@/functions/getCryptoPrices";
@@ -34,7 +35,7 @@ export default function Lending() {
       const account = await User.me();
       if (!account?.email) throw Error();
       const [legacy,credit,metals,crypto,stocks] = await Promise.all([
-        Loan.filter({created_by:account.email,status:'active'}, '-created_date'),
+        Loan.filter({$or:[{user_email:account.email},{created_by_id:account.id}],status:'active'}, '-created_date'),
         base44.entities.SecuredLoan.filter({user_email:account.email,status:{$in:['active','opening','closing']}},'-created_date').catch(()=>null),
         getMetalPrices().catch(()=>null), getCryptoPrices({}).catch(()=>null), getStockPrices({}).catch(()=>null)
       ]);
@@ -55,134 +56,20 @@ export default function Lending() {
     }
   };
 
-  const createLoan = async (loanData) => {
-    if (!prices[loanData.loan_asset.toLowerCase()] || !prices[loanData.collateral_asset.toLowerCase()]) return {success:false,error:"请刷新报价"};
+  async function processMetal(action,payload) {
     try {
-      // 1. Create Loan record
-      await Loan.create(loanData);
-      
-      const loanAmountUsd = loanData.loan_amount * (prices[loanData.loan_asset.toLowerCase()] || 1);
-
-      // 2. Create transaction record
-      await Transaction.create({
-        transaction_type: "loan",
-        amount_usd: loanAmountUsd,
-        user_email: user.email,
-        from_asset: loanData.collateral_asset,
-        to_asset: loanData.loan_asset,
-        status: "completed"
-      });
-
-      // 3. Update user balances - CRITICAL FIX
-      const newWalletBalances = { ...user.wallet_balances };
-      const newLockedBalances = { ...user.locked_balances || {} }; // Ensure locked_balances is an object
-
-      // Move collateral from available to locked
-      const collateralKey = loanData.collateral_asset.toLowerCase();
-      newWalletBalances[collateralKey] = (newWalletBalances[collateralKey] || 0) - loanData.collateral_amount;
-      newLockedBalances[collateralKey] = (newLockedBalances[collateralKey] || 0) + loanData.collateral_amount;
-      
-      // Add loan amount to available balance
-      const loanAssetKey = loanData.loan_asset.toLowerCase();
-      newWalletBalances[loanAssetKey] = (newWalletBalances[loanAssetKey] || 0) + loanData.loan_amount;
-
-      await User.updateMyUserData({ 
-        wallet_balances: newWalletBalances,
-        locked_balances: newLockedBalances
-      });
-      
-      loadData();
-      return { success: true };
-    } catch (error) {
-      console.error("Error creating loan:", error);
-      return { success: false, error: error.message };
+      await walletOperation(action,payload);
+      await loadData();
+      return {success:true};
+    } catch (e) {
+      return {success:false,error:e.message};
     }
-  };
-
-  const repayLoan = async (loanId, repaymentAmountUSD, paymentAsset) => {
-    try {
-      const loan = loans.find(l => l.id === loanId);
-      if (!loan) throw new Error("Loan not found");
-      if (!user) throw new Error("User data not loaded");
-
-      // --- 1. Calculate Accrued Interest & Total Owed ---
-      const loanCreatedDate = new Date(loan.created_date);
-      // Ensure interest isn't calculated for the day the loan is taken
-      const daysSinceLoan = Math.max(0, Math.floor((new Date() - loanCreatedDate) / (1000 * 60 * 60 * 24)));
-      const dailyRate = (loan.interest_rate / 100) / 365;
-      const accruedInterest = loan.loan_amount * dailyRate * daysSinceLoan;
-      const totalOwed = loan.loan_amount + accruedInterest;
-
-      // --- 2. Check User's Wallet Balance ---
-      const paymentAssetPrice = prices[paymentAsset.toLowerCase()] || 1;
-      const requiredAssetAmount = repaymentAmountUSD / paymentAssetPrice;
-      const userBalance = user.wallet_balances[paymentAsset.toLowerCase()] || 0;
-
-      if (userBalance < requiredAssetAmount) {
-        return { success: false, error: `Insufficient ${paymentAsset} balance` };
-      }
-
-      // --- 3. Determine Repayment Breakdown & New Loan State ---
-      const REPAYMENT_TOLERANCE_USD = 0.01; // Allow for 1 cent of rounding difference
-      const isConsideredFullRepayment = Math.abs(totalOwed - repaymentAmountUSD) <= REPAYMENT_TOLERANCE_USD || repaymentAmountUSD > totalOwed;
-
-      let loanUpdatePayload = {};
-      let paidInterest = 0;
-      let paidPrincipal = 0;
-      
-      const newWalletBalances = { ...user.wallet_balances };
-      const newLockedBalances = { ...user.locked_balances || {} }; // Safe initialization
-
-      if (isConsideredFullRepayment) {
-        paidInterest = accruedInterest;
-        paidPrincipal = loan.loan_amount;
-        // Mark as repaid and clear the principal
-        loanUpdatePayload = { status: 'repaid', loan_amount: 0 }; 
-        
-        // Release collateral
-        const collateralKey = loan.collateral_asset.toLowerCase();
-        newLockedBalances[collateralKey] = Math.max(0, (newLockedBalances[collateralKey] || 0) - loan.collateral_amount);
-        newWalletBalances[collateralKey] = (newWalletBalances[collateralKey] || 0) + loan.collateral_amount;
-
-      } else { // Partial Repayment Logic
-        // Payment covers interest first, then principal
-        paidInterest = Math.min(repaymentAmountUSD, accruedInterest);
-        paidPrincipal = repaymentAmountUSD - paidInterest;
-        const newPrincipal = loan.loan_amount - paidPrincipal;
-        
-        // Update the outstanding principal
-        loanUpdatePayload = { loan_amount: newPrincipal };
-      }
-
-      // --- 4. Execute Database Updates ---
-      
-      // a. Deduct from user's wallet and update locked balances if needed
-      newWalletBalances[paymentAsset.toLowerCase()] -= requiredAssetAmount;
-      await User.updateMyUserData({ 
-        wallet_balances: newWalletBalances,
-        locked_balances: newLockedBalances
-      });
-
-      // b. Update the loan record (status and/or principal)
-      await Loan.update(loanId, loanUpdatePayload);
-
-      // c. Create a clear transaction record
-      await Transaction.create({
-        transaction_type: "repayment",
-        amount_usd: repaymentAmountUSD,
-        user_email: user.email,
-        from_asset: paymentAsset,
-        status: "completed",
-        description: `Repayment. Principal: $${paidPrincipal.toFixed(2)}, Interest: $${paidInterest.toFixed(2)}.`
-      });
-      
-      loadData();
-      return { success: true };
-    } catch (error) {
-      console.error("Error repaying loan:", error);
-      return { success: false, error: error.message };
-    }
-  };
+  }
+  const createLoan = row => processMetal('metalLoan',{
+    asset:row.collateral_asset, units:row.collateral_amount,
+    amount:row.loan_amount, currency:row.loan_asset
+  });
+  const repayLoan = (id,amount,payment,debit) => processMetal('repayMetal',{id,amount,payment,debit});
 
   const active = rows.filter(row=>row.status==='active');
   const collateral = active.reduce((v,row)=>v+quote(row,prices)*row.units,0)

@@ -38,7 +38,8 @@
       "enum": [
         "pending",
         "approved",
-        "rejected"
+        "rejected",
+        "processing_review"
       ],
       "default": "pending"
     },
@@ -55,10 +56,36 @@
   ],
   "rls": {
     "read": {
-      "created_by": "{{user.email}}"
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.user_email": "{{user.email}}"
+        }
+      ]
     },
-    "write": {
-      "created_by": "{{user.email}}"
+    "create": {
+      "$and": [
+        {
+          "data.user_email": "{{user.email}}"
+        },
+        {
+          "data.status": "pending"
+        }
+      ]
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
     }
   }
 }

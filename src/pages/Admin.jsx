@@ -1,3 +1,4 @@
+import { walletOperation } from '@/lib/walletOperation';
 import React, { useState, useEffect } from "react";
 import { User, Transaction, Loan, AuditLog, FundRequest, SystemSetting, PhysicalProduct, PhysicalRedemption, SupportTicket } from "@/entities/all"; // Added SupportTicket
 import { SendEmail } from "@/integrations/Core";
@@ -146,81 +147,7 @@ export default function Admin() {
   
   const updateFundRequestStatus = async (requestId, status, notes = "") => {
     try {
-        const allRequests = await FundRequest.list();
-        const request = allRequests.find(r => r.id === requestId);
-        
-        if (!request) return { success: false, error: "Request not found" };
-
-        // BUG FIX 1: Prevent re-processing of a request
-        if (request.status !== 'pending') {
-            return { success: false, error: `Request already ${request.status}.` };
-        }
-
-        await FundRequest.update(requestId, { status, admin_notes: notes });
-
-        // If approved deposit, update user balance and create transaction record
-        if (status === 'approved' && request.request_type === 'deposit') {
-            const targetUser = await User.filter({ email: request.user_email });
-            if (targetUser.length > 0) {
-                const user = targetUser[0];
-                const newBalances = { ...user.wallet_balances };
-                newBalances[request.asset.toLowerCase()] = (newBalances[request.asset.toLowerCase()] || 0) + request.amount;
-                await User.update(user.id, { wallet_balances: newBalances });
-
-                // Create a transaction record for history
-                await Transaction.create({
-                    transaction_type: "deposit",
-                    user_email: request.user_email,
-                    to_asset: request.asset.toUpperCase(),
-                    asset: request.asset.toUpperCase(),
-                    amount_usd: request.amount,
-                    fee_usd: 0,
-                    status: "completed",
-                    description: `Admin approved deposit: ${request.amount} ${request.asset.toUpperCase()} via ${request.method}`
-                });
-            }
-        }
-        
-        // If approved withdrawal, balance is debited and create transaction record
-        if (status === 'approved' && request.request_type === 'withdrawal') {
-            const targetUser = await User.filter({ email: request.user_email });
-            if (targetUser.length > 0) {
-                const user = targetUser[0];
-                const newBalances = { ...user.wallet_balances };
-                // Ensure sufficient balance before deducting (though assumed by admin approval)
-                if ((newBalances[request.asset.toLowerCase()] || 0) < request.amount) {
-                  console.warn(`Admin approving withdrawal for user ${user.email} with insufficient balance. Proceeding as per admin decision.`);
-                }
-                newBalances[request.asset.toLowerCase()] = (newBalances[request.asset.toLowerCase()] || 0) - request.amount;
-                await User.update(user.id, { wallet_balances: newBalances });
-
-                // Create a transaction record for history
-                await Transaction.create({
-                    transaction_type: "withdrawal",
-                    user_email: request.user_email,
-                    from_asset: request.asset.toUpperCase(),
-                    asset: request.asset.toUpperCase(),
-                    amount_usd: request.amount,
-                    fee_usd: 0,
-                    status: "completed",
-                    description: `Admin approved withdrawal: ${request.amount} ${request.asset.toUpperCase()} via ${request.method}`
-                });
-            }
-        }
-
-        await AuditLog.create({
-            admin_email: adminUser.email,
-            action: `${status}_fund_request`,
-            target_user_email: request.user_email,
-            details: `Request ID ${requestId} (${request.request_type} ${request.amount} ${request.asset}) set to ${status}. Notes: ${notes}`
-        });
-
-        await SendEmail({
-            to: request.user_email,
-            subject: `Your EVE FINANCE Fund Request Update: ${status.toUpperCase()}`,
-            body: `<p>Your fund request (${request.request_type} of ${request.amount} ${request.asset}) has been ${status}.</p>`
-        });
-
+        await walletOperation('review',{id:requestId,status,notes});
         loadAdminData();
         return { success: true };
     } catch (error) {
@@ -229,91 +156,17 @@ export default function Admin() {
     }
   };
 
-  const addFundsToUser = async (userId, asset, amount, notes, balanceType = 'wallet') => {
+  const adjust = action => async (userId,asset,amount,notes,balanceType='wallet') => {
     try {
-      const targetUser = users.find(u => u.id === userId);
-      if (!targetUser) return { success: false, error: "User not found" };
-
-      const balanceKey = balanceType === 'wallet' ? 'wallet_balances' : 'locked_balances';
-      const currentBalances = { ...targetUser[balanceKey] };
-      currentBalances[asset.toLowerCase()] = (currentBalances[asset.toLowerCase()] || 0) + amount;
-
-      const updateData = {};
-      updateData[balanceKey] = currentBalances;
-      await User.update(userId, updateData);
-
-      // Create transaction record
-      await Transaction.create({
-        transaction_type: "deposit",
-        user_email: targetUser.email,
-        to_asset: asset.toUpperCase(),
-        asset: asset.toUpperCase(),
-        amount_usd: amount,
-        fee_usd: 0,
-        status: "completed",
-        description: `Admin manual ${balanceType} credit: ${amount} ${asset.toUpperCase()}${notes ? ` — ${notes}` : ''}`
-      });
-
-      await AuditLog.create({
-        admin_email: adminUser.email,
-        action: "add_funds",
-        target_user_email: targetUser.email,
-        details: `Added ${amount} ${asset.toUpperCase()} to ${balanceType} balance. Notes: ${notes}`
-      });
-
-      loadAdminData();
-      return { success: true };
-    } catch (error) {
-      console.error("Error adding funds:", error);
-      return { success: false, error: error.message };
+      await walletOperation(action,{id:userId,asset,amount,notes,balanceType});
+      await loadAdminData();
+      return {success:true};
+    } catch(error) {
+      return {success:false,error:error.message};
     }
   };
-
-  const deductFundsFromUser = async (userId, asset, amount, notes, balanceType = 'wallet') => {
-    try {
-      const targetUser = users.find(u => u.id === userId);
-      if (!targetUser) return { success: false, error: "User not found" };
-
-      const balanceKey = balanceType === 'wallet' ? 'wallet_balances' : 'locked_balances';
-      const currentBalance = targetUser[balanceKey][asset.toLowerCase()] || 0;
-      
-      if (amount > currentBalance) {
-        return { success: false, error: `Insufficient ${balanceType} balance` };
-      }
-
-      const currentBalances = { ...targetUser[balanceKey] };
-      currentBalances[asset.toLowerCase()] = currentBalance - amount;
-
-      const updateData = {};
-      updateData[balanceKey] = currentBalances;
-      await User.update(userId, updateData);
-
-      // Create transaction record
-      await Transaction.create({
-        transaction_type: "withdrawal",
-        user_email: targetUser.email,
-        from_asset: asset.toUpperCase(),
-        asset: asset.toUpperCase(),
-        amount_usd: amount,
-        fee_usd: 0,
-        status: "completed",
-        description: `Admin manual ${balanceType} debit: ${amount} ${asset.toUpperCase()}${notes ? ` — ${notes}` : ''}`
-      });
-
-      await AuditLog.create({
-        admin_email: adminUser.email,
-        action: "deduct_funds",
-        target_user_email: targetUser.email,
-        details: `Deducted ${amount} ${asset.toUpperCase()} from ${balanceType} balance. Notes: ${notes}`
-      });
-
-      loadAdminData();
-      return { success: true };
-    } catch (error) {
-      console.error("Error deducting funds:", error);
-      return { success: false, error: error.message };
-    }
-  };
+  const addFundsToUser = adjust('credit');
+  const deductFundsFromUser = adjust('debit');
 
   const handleProductUpdate = async (productData) => {
     try {

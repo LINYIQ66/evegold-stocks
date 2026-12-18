@@ -34,7 +34,7 @@ test('simple interest uses full days only',()=>{
 
 // Run the handler against an in-memory SDK. No remote calls or test accounts.
 const src=readFileSync(new URL('../base44/functions/securedCredit/entry.ts',import.meta.url),'utf8')
-  .replace(/^import .*base44:runtime.*$/m, 'const secrets = {get: () => "true"}')
+  .replace('enabled: false','enabled: true')
   .replace(/^import .*@base44.*$/m,'const createClientFromRequest = req => req.client')
   .replace('../../shared/credit.js',new URL('../base44/shared/credit.js',import.meta.url).href)
 const handler=(await import('data:text/javascript;base64,'+Buffer.from(src).toString('base64'))).default
@@ -81,7 +81,7 @@ test('server ignores forged price, APR and ownership',async()=>{
 })
 
 test('without the server release switch no SDK call or funds change is possible',async()=>{
-  const disabled=src.replace('get: () => "true"', 'get: () => undefined')
+  const disabled=src.replace('enabled: true','enabled: false')
   const blocked=(await import('data:text/javascript;base64,'+Buffer.from(disabled).toString('base64'))).default
   const result=await (await blocked({})).json()
   assert.match(result.error,/安全审核中/)

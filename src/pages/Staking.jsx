@@ -1,5 +1,6 @@
+import { walletOperation } from '@/lib/walletOperation';
 import React, { useState, useEffect } from "react";
-import { User, Stake, Transaction } from "@/entities/all";
+import { User, Stake } from "@/entities/all";
 import { Card, CardContent } from "@/components/ui/card";
 import { PiggyBank, DollarSign, TrendingUp } from "lucide-react";
 import { motion } from "framer-motion";
@@ -28,7 +29,7 @@ export default function Staking() {
       // FIX: RLS now handles user filtering automatically.
       // We only need to filter by status on the client-side call.
       const userStakes = await Stake.filter({ 
-        status: "active" 
+        user_email:userData.email,status: "active"
       }, "-created_date");
 
       const priceData = await getMetalPrices();
@@ -48,44 +49,7 @@ export default function Staking() {
 
   const handleStake = async (asset, amount) => {
     try {
-      console.log('Creating stake:', { asset, amount, user_email: user.email }); // 调试日志
-      
-      // 1. Create Stake record
-      const newStake = await Stake.create({
-        user_email: user.email,
-        asset: asset,
-        amount: amount,
-        start_date: new Date().toISOString(),
-        status: "active"
-      });
-      
-      console.log('Stake created:', newStake); // 调试日志
-
-      // 2. Create Transaction record for tracking
-      const stakeValueUsd = amount * (prices[asset.toLowerCase()] || 0);
-      await Transaction.create({
-        transaction_type: "staking",
-        user_email: user.email,
-        from_asset: asset,
-        amount_usd: stakeValueUsd,
-        status: "completed",
-        description: `Staked ${amount} ${asset}`
-      });
-      
-      // 3. Update user balances to move staked amount to 'locked_balances'
-      const assetKey = asset.toLowerCase();
-      const newWalletBalances = { ...user.wallet_balances };
-      const newLockedBalances = { ...user.locked_balances || {} }; // Initialize with empty object if null/undefined
-
-      newWalletBalances[assetKey] = (newWalletBalances[assetKey] || 0) - amount;
-      newLockedBalances[assetKey] = (newLockedBalances[assetKey] || 0) + amount;
-
-      await User.updateMyUserData({ 
-        wallet_balances: newWalletBalances,
-        locked_balances: newLockedBalances
-      });
-
-      // 重新加载数据以显示新的质押
+      await walletOperation('stake',{asset,units:amount});
       await loadData();
       return { success: true };
     } catch (error) {

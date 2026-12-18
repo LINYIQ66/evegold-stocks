@@ -13,7 +13,7 @@ export default function CryptoCollateralDashboard({ user }) {
     async function load() {
       try {
         const [loans, crypto, metal] = await Promise.all([
-          Loan.filter({ created_by: user.email, status: 'active' }, '-created_date'),
+          Loan.filter({ $or:[{user_email:user.email},{created_by_id:user.id}], status: 'active' }, '-created_date'),
           getCryptoPrices({}),
           getMetalPrices().catch(() => null),
         ]);

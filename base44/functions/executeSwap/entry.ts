@@ -202,7 +202,11 @@ export default async function(req) {
       status: 'pending',
     }) : null;
 
-    await base44.asServiceRole.entities.User.update(userRecord.id, { wallet_balances: currentBalances });
+    if (!userRecord.updated_date || (await base44.asServiceRole.entities.User.updateMany(
+        {id:userRecord.id,updated_date:userRecord.updated_date},
+        {$set:{wallet_balances:currentBalances}})).updated!==1) {
+        return Response.json({success:false,error:'Balance changed. Refresh and retry.'},{status:409});
+      }
     await base44.asServiceRole.entities.Transaction.update(trade.id, { status: 'completed' });
     if (feeEntry) await base44.asServiceRole.entities.PlatformFee.update(feeEntry.id, { status: 'completed' });
 

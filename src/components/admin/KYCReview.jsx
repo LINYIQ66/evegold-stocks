@@ -1,3 +1,4 @@
+import { openDocument } from '@/lib/privateDocuments';
 import React, { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -125,7 +126,7 @@ export default function KYCReview({ users, onUpdateKYC, isLoading }) {
                   Object.entries(selectedUser.kyc_documents).map(([docType, url]) => (
                     <div key={docType} className="flex items-center justify-between p-3 bg-slate-50 rounded-lg">
                       <span className="font-medium capitalize">{docType.replace(/_/g, ' ')}</span>
-                      <Button variant="outline" size="sm" onClick={() => window.open(url, '_blank')} className="gap-2"><Eye className="w-4 h-4" />View</Button>
+                      <Button variant="outline" size="sm" onClick={() => openDocument(url)} className="gap-2"><Eye className="w-4 h-4" />View</Button>
                     </div>
                   ))
                 ) : <p className="text-slate-600 text-sm">No documents uploaded</p>}

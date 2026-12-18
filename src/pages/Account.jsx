@@ -1,7 +1,8 @@
+import { walletOperation } from '@/lib/walletOperation';
 import React, { useState, useEffect } from "react";
 import { FundRequest, SystemSetting, Transaction, PhysicalRedemption, SupportTicket, User } from "@/entities/all";
 import { base44 } from "@/api/base44Client";
-import { UploadFile } from "@/integrations/Core";
+import { uploadDocument } from '@/lib/privateDocuments';
 import { Button } from "@/components/ui/button";
 import { UserCheck, LogOut, User as UserIcon, Activity, FileText, Package, LifeBuoy, TrendingUp } from "lucide-react";
 import { motion } from "framer-motion";
@@ -101,10 +102,7 @@ export default function Account() {
 
   const handleFormSubmit = async (formData) => {
     try {
-      await User.updateMyUserData({
-        ...formData,
-        kyc_status: "pending"
-      });
+      await walletOperation('kyc',{profile:formData});
       await loadUserData();
       return { success: true };
     } catch (error) {
@@ -115,18 +113,8 @@ export default function Account() {
 
   const handleDocumentUpload = async (documentType, file) => {
     try {
-      const { file_url } = await UploadFile({ file });
-      
-      const currentDocs = user.kyc_documents || {};
-      const updatedDocs = {
-        ...currentDocs,
-        [documentType]: file_url
-      };
-
-      await User.updateMyUserData({
-        kyc_documents: updatedDocs
-      });
-
+      const uri = await uploadDocument(file);
+      await walletOperation('kyc',{documentType,uri});
       await loadUserData();
       return { success: true };
     } catch (error) {
@@ -137,14 +125,14 @@ export default function Account() {
   
   const handleCreateDepositRequest = async (requestData) => {
     try {
-      const { file_url } = await UploadFile({ file: requestData.proofOfPayment });
+      const proof = await uploadDocument(requestData.proofOfPayment);
       await FundRequest.create({
         request_type: 'deposit',
         user_email: user.email,
         asset: requestData.asset,
         amount: requestData.amount,
         method: requestData.method,
-        proof_of_payment_url: file_url,
+        proof_of_payment_url: proof,
         status: 'pending'
       });
       setDepositModalOpen(false);

@@ -138,9 +138,11 @@ Deno.serve(async (req) => {
 
         const sharesVal = parseFloat(shares) || 0;
 
-        await base44.asServiceRole.entities.User.update(userRecord.id, {
-          wallet_balances: currentBalances,
-        });
+        if (!userRecord.updated_date || (await base44.asServiceRole.entities.User.updateMany(
+        {id:userRecord.id,updated_date:userRecord.updated_date},
+        {$set:{wallet_balances:currentBalances}})).updated!==1) {
+        return Response.json({success:false,error:'Balance changed. Refresh and retry.'},{status:409});
+      }
 
         await base44.asServiceRole.entities.Transaction.create({
           transaction_type: "swap",
@@ -184,9 +186,11 @@ Deno.serve(async (req) => {
         const frozenKey = `frozen_${stockKey}`;
         currentBalances[frozenKey] = (currentBalances[frozenKey] || 0) + sharesVal;
 
-        await base44.asServiceRole.entities.User.update(userRecord.id, {
-          wallet_balances: currentBalances,
-        });
+        if (!userRecord.updated_date || (await base44.asServiceRole.entities.User.updateMany(
+        {id:userRecord.id,updated_date:userRecord.updated_date},
+        {$set:{wallet_balances:currentBalances}})).updated!==1) {
+        return Response.json({success:false,error:'Balance changed. Refresh and retry.'},{status:409});
+      }
 
         await base44.asServiceRole.entities.Transaction.create({
           transaction_type: "swap",
@@ -247,9 +251,11 @@ Deno.serve(async (req) => {
         currentBalances.eve = (currentBalances.eve || 0) + eveReward;
       }
 
-      await base44.asServiceRole.entities.User.update(userRecord.id, {
-        wallet_balances: currentBalances,
-      });
+      if (!userRecord.updated_date || (await base44.asServiceRole.entities.User.updateMany(
+        {id:userRecord.id,updated_date:userRecord.updated_date},
+        {$set:{wallet_balances:currentBalances}})).updated!==1) {
+        return Response.json({success:false,error:'Balance changed. Refresh and retry.'},{status:409});
+      }
 
       await base44.asServiceRole.entities.Transaction.create({
         transaction_type: "swap",
@@ -309,9 +315,11 @@ Deno.serve(async (req) => {
         currentBalances.eve = (currentBalances.eve || 0) + eveReward;
       }
 
-      await base44.asServiceRole.entities.User.update(userRecord.id, {
-        wallet_balances: currentBalances,
-      });
+      if (!userRecord.updated_date || (await base44.asServiceRole.entities.User.updateMany(
+        {id:userRecord.id,updated_date:userRecord.updated_date},
+        {$set:{wallet_balances:currentBalances}})).updated!==1) {
+        return Response.json({success:false,error:'Balance changed. Refresh and retry.'},{status:409});
+      }
 
       await base44.asServiceRole.entities.Transaction.create({
         transaction_type: "swap",

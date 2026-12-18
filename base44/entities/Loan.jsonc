@@ -31,7 +31,8 @@
       "enum": [
         "active",
         "repaid",
-        "liquidated"
+        "liquidated",
+        "processing_review"
       ],
       "default": "active"
     },
@@ -39,6 +40,18 @@
       "type": "number",
       "default": 85,
       "description": "LTV threshold for liquidation"
+    },
+    "user_email": {
+      "type": "string"
+    },
+    "interest_since": {
+      "type": "string"
+    },
+    "unpaid_interest": {
+      "type": "number"
+    },
+    "ledger_verified": {
+      "type": "boolean"
     }
   },
   "required": [
@@ -49,10 +62,34 @@
   ],
   "rls": {
     "read": {
-      "created_by": "{{user.email}}"
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.user_email": "{{user.email}}"
+        },
+        {
+          "created_by_id": "{{user.id}}"
+        }
+      ]
     },
-    "write": {
-      "created_by": "{{user.email}}"
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
     }
   }
 }

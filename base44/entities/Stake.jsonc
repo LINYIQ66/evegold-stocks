@@ -23,9 +23,13 @@
       "type": "string",
       "enum": [
         "active",
-        "unstaked"
+        "unstaked",
+        "processing_review"
       ],
       "default": "active"
+    },
+    "ledger_verified": {
+      "type": "boolean"
     }
   },
   "required": [
@@ -35,11 +39,32 @@
     "start_date"
   ],
   "rls": {
-    "write": {
-      "user_email": "{{user.email}}"
-    },
     "read": {
-      "created_by": "{{user.email}}"
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.user_email": "{{user.email}}"
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
     }
   }
 }

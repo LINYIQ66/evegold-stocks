@@ -1,3 +1,4 @@
+import { openDocument } from '@/lib/privateDocuments';
 
 import React, { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -140,9 +141,9 @@ export default function FundRequests({ requests, onUpdateRequest, isLoading }) {
                 {selectedRequest.proof_of_payment_url && (
                     <div>
                         <p className="font-semibold">Proof of Payment:</p>
-                        <a href={selectedRequest.proof_of_payment_url} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline flex items-center gap-1">
+                        <button type="button" onClick={() => openDocument(selectedRequest.proof_of_payment_url)} className="text-blue-600 hover:underline flex items-center gap-1">
                             View Proof <ExternalLink className="w-4 h-4" />
-                        </a>
+                        </button>
                     </div>
                 )}
               </div>

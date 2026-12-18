@@ -7,6 +7,8 @@ const DAILY_RATE = ANNUAL_RATE / 365;
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
+    const actor = await base44.auth.me().catch(() => null);
+    if (!actor || actor.role !== 'admin') return Response.json({error:'Forbidden'}, {status:403});
 
     // Fetch all users (paginated)
     let allUsers = [];
@@ -26,7 +28,9 @@ Deno.serve(async (req) => {
     let usersPaid = 0;
     const records = [];
 
+    const today = new Date().toISOString().slice(0,10);
     for (const user of allUsers) {
+      if (!user.updated_date || user.last_interest_day === today) continue;
       const balances = user.wallet_balances || {};
       const locked = user.locked_balances || {};
 
@@ -49,7 +53,10 @@ Deno.serve(async (req) => {
         newBalances.usdt = (balances.usdt || 0) + interestUsdt;
       }
 
-      await base44.asServiceRole.entities.User.update(user.id, { wallet_balances: newBalances });
+      const claim = await base44.asServiceRole.entities.User.updateMany(
+        {id:user.id,updated_date:user.updated_date},
+        {$set:{wallet_balances:newBalances,last_interest_day:today}});
+      if (claim.updated !== 1) continue;
 
       // Create transaction record for USD interest
       if (interestUsd >= 0.01) {

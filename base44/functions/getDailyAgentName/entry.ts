@@ -11,6 +11,8 @@ const agentNames = [
 Deno.serve(async (req) => {
     try {
         const base44 = createClientFromRequest(req);
+    const actor = await base44.auth.me().catch(() => null);
+    if (!actor) return Response.json({error:'Forbidden'}, {status:403});
         
         // Get today's date and use it to select a consistent name for the day
         const today = new Date();

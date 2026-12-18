@@ -151,7 +151,7 @@ export default async function(req) {
 
       // Risk control: order must still be pending (not cancelled / already filled)
       const fresh = await base44.asServiceRole.entities.Transaction.get(tx.id);
-      if (fresh?.status !== "pending") continue;
+      if (fresh?.status !== "pending" || !tx.updated_date || fresh.updated_date !== tx.updated_date) continue;
 
       // Fetch the user's current balances
       const users = await base44.asServiceRole.entities.User.filter({ email: tx.user_email });
@@ -171,6 +171,15 @@ export default async function(req) {
         continue;
       }
 
+      if (!userRecord.updated_date || !Number.isFinite(needed) || needed<=0) continue;
+      const claimed=await base44.asServiceRole.entities.Transaction.updateMany(
+        {id:tx.id,updated_date:tx.updated_date,status:'pending'},{$set:{status:'processing_review'}});
+      if(claimed.updated!==1) continue;
+      const commitWallet=async()=>{
+        const result=await base44.asServiceRole.entities.User.updateMany(
+          {id:userRecord.id,updated_date:userRecord.updated_date},{$set:{wallet_balances:newBalances}});
+        if(result.updated!==1) throw Error('Order requires reconciliation');
+      };
       if (side === "buy") {
         // Funds were frozen: spent = tx.amount_usd
         const spent = tx.amount_usd;
@@ -185,6 +194,7 @@ export default async function(req) {
         if (eveReward > 0) newBalances.eve = (newBalances.eve || 0) + eveReward;
 
         // Update transaction to completed
+        await commitWallet();
         await base44.asServiceRole.entities.Transaction.update(tx.id, {
           status: "completed",
           fee_usd: fee,
@@ -220,6 +230,7 @@ export default async function(req) {
         newBalances[currencyKey] = (newBalances[currencyKey] || 0) + netUsdt;
         if (eveReward > 0) newBalances.eve = (newBalances.eve || 0) + eveReward;
 
+        await commitWallet();
         await base44.asServiceRole.entities.Transaction.update(tx.id, {
           status: "completed",
           fee_usd: fee,
@@ -244,11 +255,6 @@ export default async function(req) {
           });
         }
       }
-
-      // Save updated balances
-      await base44.asServiceRole.entities.User.update(userRecord.id, {
-        wallet_balances: newBalances,
-      });
 
       executed++;
     }

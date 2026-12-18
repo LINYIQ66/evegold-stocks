@@ -1,3 +1,4 @@
+import { walletOperation } from '@/lib/walletOperation';
 import React, { useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -5,7 +6,6 @@ import { Button } from "@/components/ui/button";
 import { Clock, X, TrendingUp, TrendingDown, Lock } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { format } from "date-fns";
-import { Transaction, User } from "@/entities/all";
 
 export default function PendingOrdersList({ orders, isLoading, onRefresh }) {
   const [cancellingId, setCancellingId] = useState(null);
@@ -13,37 +13,7 @@ export default function PendingOrdersList({ orders, isLoading, onRefresh }) {
   const handleCancel = async (order) => {
     setCancellingId(order.id);
     try {
-      // Parse the limit order metadata from description
-      let meta = {};
-      try { meta = JSON.parse(order.description || "{}"); } catch {}
-
-      const { side, currency, symbol, shares } = meta;
-      const currencyKey = (currency || "usdt").toLowerCase();
-      const stockKey = (symbol || order.from_asset || "").toLowerCase();
-
-      // Get latest user data
-      const user = await User.me();
-      const newBalances = { ...(user.wallet_balances || {}) };
-
-      if (side === "buy") {
-        // Unfreeze USDT/USD: add back frozen amount
-        const frozenKey = `frozen_${currencyKey}`;
-        const frozenAmt = newBalances[frozenKey] || 0;
-        const refundAmt = Math.min(order.amount_usd, frozenAmt);
-        newBalances[currencyKey] = (newBalances[currencyKey] || 0) + refundAmt;
-        newBalances[frozenKey] = Math.max(0, frozenAmt - refundAmt);
-      } else {
-        // Unfreeze shares: add back frozen stock
-        const frozenKey = `frozen_${stockKey}`;
-        const frozenAmt = newBalances[frozenKey] || 0;
-        const refundShares = Math.min(shares || 0, frozenAmt);
-        newBalances[stockKey] = (newBalances[stockKey] || 0) + refundShares;
-        newBalances[frozenKey] = Math.max(0, frozenAmt - refundShares);
-      }
-
-      // Mark transaction as failed (cancelled)
-      await Transaction.update(order.id, { status: "failed", description: JSON.stringify({ ...meta, cancelledAt: new Date().toISOString() }) });
-      await User.updateMyUserData({ wallet_balances: newBalances });
+      await walletOperation('cancel',{id:order.id});
       onRefresh();
     } catch (e) {
       console.error("Cancel failed:", e);

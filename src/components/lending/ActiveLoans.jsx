@@ -16,11 +16,11 @@ export default function ActiveLoans({ loans, prices, onRepayLoan, isLoading, use
 
   const calculateInterest = (loan) => {
     // Aligned with backend logic for consistency
-    const loanCreatedDate = new Date(loan.created_date);
+    const loanCreatedDate = new Date(loan.interest_since || loan.created_date);
     const daysSinceLoan = Math.max(0, Math.floor((new Date() - loanCreatedDate) / (1000 * 60 * 60 * 24)));
     const dailyRate = (loan.interest_rate / 100) / 365;
     const accruedInterest = loan.loan_amount * dailyRate * daysSinceLoan;
-    return accruedInterest;
+    return accruedInterest + (loan.unpaid_interest || 0);
   };
 
   const calculateRepaymentAmount = (loan, type) => {
@@ -46,7 +46,7 @@ export default function ActiveLoans({ loans, prices, onRepayLoan, isLoading, use
   const calculateCurrentLTV = (loan) => {
     const collateralPrice = prices[loan.collateral_asset.toLowerCase()] || 0;
     const currentCollateralValue = loan.collateral_amount * collateralPrice;
-    return currentCollateralValue > 0 ? (loan.loan_amount / currentCollateralValue) * 100 : 0;
+    return currentCollateralValue > 0 ? (loan.loan_amount * prices[loan.loan_asset.toLowerCase()] / currentCollateralValue) * 100 : 0;
   };
 
   const getLTVColor = (ltv) => {
@@ -66,7 +66,8 @@ export default function ActiveLoans({ loans, prices, onRepayLoan, isLoading, use
     
     const repaymentAmount = calculateRepaymentAmount(selectedLoan, repaymentType);
     // Pass the payment asset to the handler function
-    const result = await onRepayLoan(selectedLoan.id, repaymentAmount, paymentAsset);
+    const result = await onRepayLoan(selectedLoan.id, repaymentAmount, paymentAsset, getRepaymentAmountInAsset(repaymentAmount,paymentAsset));
+    if (!result.success) window.alert(result.error);
     
     if (result.success) {
       setIsConfirmModalOpen(false);
@@ -80,7 +81,7 @@ export default function ActiveLoans({ loans, prices, onRepayLoan, isLoading, use
 
   const getRepaymentAmountInAsset = (usdAmount, asset) => {
     const assetPrice = prices[asset.toLowerCase()] || 1;
-    return usdAmount / assetPrice;
+    return usdAmount * (prices[selectedLoan?.loan_asset?.toLowerCase()] || Infinity) / assetPrice;
   };
 
   if (isLoading) {

@@ -1,7 +1,10 @@
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.67';
 // getStockPrices - Fetches tokenized US stock/asset prices from CoinMarketCap
 // All IDs are verified Binance/tradfi-assets-derivatives tokens
 
 Deno.serve(async (req) => {
+  const actor = await createClientFromRequest(req).auth.me().catch(() => null);
+  if (!actor) return Response.json({error:'Unauthorized'}, {status:401});
   try {
     // Verified CMC IDs - all confirmed Binance tokenized derivatives
     const STOCKS = [

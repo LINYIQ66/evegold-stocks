@@ -1,5 +1,6 @@
+import { walletOperation } from '@/lib/walletOperation';
 import React, { useState, useEffect } from "react";
-import { User, PhysicalProduct, PhysicalRedemption, Transaction } from "@/entities/all";
+import { User, PhysicalProduct } from "@/entities/all";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -68,40 +69,7 @@ export default function Physical() {
         }
 
         try {
-            // Deduct from user's balance
-            const newBalances = { ...user.wallet_balances };
-            newBalances[costAsset] -= totalCost;
-            await User.update(user.id, { wallet_balances: newBalances });
-
-            // Decrement product stock
-            const newStock = selectedProduct.stock_quantity - quantity;
-            await PhysicalProduct.update(selectedProduct.id, { stock_quantity: newStock });
-
-            // Create redemption record
-            const redemptionData = {
-                user_email: user.email,
-                product_id: selectedProduct.id,
-                product_name: selectedProduct.name,
-                quantity: quantity,
-                delivery_address: user.residential_address,
-                status: "processing",
-                total_cost_gold: isGoldProduct ? totalCost : 0,
-                total_cost_silver: !isGoldProduct ? totalCost : 0,
-            };
-            await PhysicalRedemption.create(redemptionData);
-            
-            // Create transaction log
-            await Transaction.create({
-                transaction_type: "physical_redemption",
-                user_email: user.email,
-                from_asset: costAsset.toUpperCase(),
-                amount_usd: 0, // USD value can be calculated if needed
-                total_cost_gold: isGoldProduct ? totalCost : 0,
-                total_cost_silver: !isGoldProduct ? totalCost : 0,
-                status: "completed",
-                description: `Redeemed ${quantity} x ${selectedProduct.name}`
-            });
-
+            await walletOperation('redeem', {id:selectedProduct.id,quantity:Number(quantity)});
             setRedemptionResult({ success: true, message: "兑换成功！您的订单正在处理中。" });
             loadData(); // Refresh data
         } catch (error) {

@@ -14,11 +14,27 @@
         "dealer"
       ],
       "default": "customer_viewer",
-      "description": "admin = Super Admin. Enterprise role for access control."
+      "description": "admin = Super Admin. Enterprise role for access control.",
+      "rls": {
+        "create": false,
+        "update": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      }
     },
     "company_id": {
       "type": "string",
-      "description": "ID of the Company this user belongs to. Used for company-level data isolation."
+      "description": "ID of the Company this user belongs to. Used for company-level data isolation.",
+      "rls": {
+        "create": false,
+        "update": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      }
     },
     "account_status": {
       "type": "string",
@@ -28,14 +44,30 @@
         "pending"
       ],
       "default": "pending",
-      "description": "Account activation status"
+      "description": "Account activation status",
+      "rls": {
+        "create": false,
+        "update": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      }
     },
     "allowed_modules": {
       "type": "array",
       "items": {
         "type": "string"
       },
-      "description": "Optional override: specific module keys this user can access beyond their role defaults."
+      "description": "Optional override: specific module keys this user can access beyond their role defaults.",
+      "rls": {
+        "create": false,
+        "update": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      }
     },
     "last_login_at": {
       "type": "string",
@@ -91,7 +123,15 @@
         "approved",
         "rejected"
       ],
-      "default": "not_started"
+      "default": "not_started",
+      "rls": {
+        "create": false,
+        "update": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      }
     },
     "kyc_documents": {
       "type": "object",
@@ -108,29 +148,53 @@
         "proof_of_address": {
           "type": "string"
         }
+      },
+      "rls": {
+        "create": false,
+        "update": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
       }
     },
     "kyc_notes": {
       "type": "string",
-      "description": "Admin notes on KYC review"
+      "description": "Admin notes on KYC review",
+      "rls": {
+        "create": false,
+        "update": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      }
     },
     "risk_tags": {
       "type": "array",
       "items": {
         "type": "string"
       },
-      "description": "Admin-assigned risk tags"
+      "description": "Admin-assigned risk tags",
+      "rls": {
+        "create": false,
+        "update": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      }
     },
     "wallet_balances": {
       "type": "object",
       "properties": {
         "usd": {
           "type": "number",
-          "default": 10000
+          "default": 0
         },
         "sgd": {
           "type": "number",
-          "default": 5000
+          "default": 0
         },
         "cnh": {
           "type": "number",
@@ -198,28 +262,32 @@
         },
         "usdt": {
           "type": "number",
-          "default": 10000
+          "default": 0
         },
         "gold": {
           "type": "number",
-          "default": 5
+          "default": 0
         },
         "silver": {
           "type": "number",
-          "default": 100
+          "default": 0
         },
         "platinum": {
           "type": "number",
-          "default": 2
+          "default": 0
         },
         "palladium": {
           "type": "number",
-          "default": 1
+          "default": 0
         },
         "eve": {
           "type": "number",
           "default": 0
         }
+      },
+      "rls": {
+        "create": false,
+        "update": false
       }
     },
     "locked_balances": {
@@ -321,6 +389,17 @@
           "type": "number",
           "default": 0
         }
+      },
+      "rls": {
+        "create": false,
+        "update": false
+      }
+    },
+    "last_interest_day": {
+      "type": "string",
+      "rls": {
+        "create": false,
+        "update": false
       }
     }
   },

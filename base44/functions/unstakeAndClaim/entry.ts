@@ -1,106 +1,44 @@
-import { createClient } from 'npm:@base44/sdk@0.1.0';
-import { differenceInSeconds } from 'npm:date-fns@2.30.0';
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.67'
 
-const base44 = createClient({
-    appId: Deno.env.get('BASE44_APP_ID'),
-});
-
-Deno.serve(async (req) => {
-    try {
-        const { stakeId } = await req.json();
-
-        // 1. Authenticate user
-        const authHeader = req.headers.get('Authorization');
-        if (!authHeader) return new Response(JSON.stringify({ success: false, error: 'Unauthorized' }), { status: 401 });
-        const token = authHeader.split(' ')[1];
-        base44.auth.setToken(token);
-        const user = await base44.auth.me();
-        if (!user) return new Response(JSON.stringify({ success: false, error: 'Unauthorized' }), { status: 401 });
-
-        // 2. Fetch the stake and validate ownership
-        const stake = await base44.entities.Stake.get(stakeId);
-        if (!stake || stake.user_email !== user.email) {
-            return new Response(JSON.stringify({ success: false, error: 'Stake not found or access denied' }), { status: 404 });
-        }
-        if (stake.status !== 'active') {
-            return new Response(JSON.stringify({ success: false, error: 'Stake is not active' }), { status: 400 });
-        }
-
-        // 3. Calculate rewards
-        const secondsStaked = Math.max(0, differenceInSeconds(new Date(), new Date(stake.start_date)));
-        const yearlyRate = (stake.apr || 4.5) / 100;
-        const secondsPerYear = 365 * 24 * 60 * 60;
-        const secondlyRate = yearlyRate / secondsPerYear;
-        const rewards = stake.amount * secondlyRate * secondsStaked;
-
-        // 4. Get current user data
-        const currentUser = await base44.entities.User.get(user.id);
-        const assetKey = stake.asset.toLowerCase();
-        
-        // 5. Prepare updated balances
-        const newWalletBalances = { ...currentUser.wallet_balances };
-        const newLockedBalances = { ...currentUser.locked_balances };
-        
-        // UNLOCK: Move principal from locked to available balance + add rewards
-        newWalletBalances[assetKey] = (newWalletBalances[assetKey] || 0) + stake.amount + rewards;
-        newLockedBalances[assetKey] = Math.max(0, (newLockedBalances[assetKey] || 0) - stake.amount);
-
-        // 6. Execute updates in parallel where possible
-        const updatePromises = [
-            base44.entities.Stake.update(stake.id, { status: 'unstaked' }),
-            base44.entities.User.update(user.id, { 
-                wallet_balances: newWalletBalances,
-                locked_balances: newLockedBalances
-            })
-        ];
-
-        // 7. Create transaction logs (simplified - no external API calls)
-        const principalValueUsd = stake.amount * 2000; // Use approximate USD value
-        const rewardValueUsd = rewards * 2000;
-
-        if (principalValueUsd > 0) {
-            updatePromises.push(
-                base44.entities.Transaction.create({
-                    transaction_type: "unstaking",
-                    user_email: user.email,
-                    to_asset: stake.asset,
-                    amount_usd: principalValueUsd,
-                    status: "completed",
-                    description: `Unstaked ${stake.amount} ${stake.asset}`
-                })
-            );
-        }
-
-        if (rewardValueUsd > 0) {
-            updatePromises.push(
-                base44.entities.Transaction.create({
-                    transaction_type: "staking_reward",
-                    user_email: user.email,
-                    to_asset: stake.asset,
-                    amount_usd: rewardValueUsd,
-                    status: "completed",
-                    description: `Reward for staking ${stake.amount} ${stake.asset}`
-                })
-            );
-        }
-
-        // Execute all updates
-        await Promise.all(updatePromises);
-
-        return new Response(JSON.stringify({ 
-            success: true, 
-            claimedRewards: rewards, 
-            principalReturned: stake.amount 
-        }), {
-            status: 200,
-            headers: { "Content-Type": "application/json" },
-        });
-
-    } catch (error) {
-        console.error('Unstaking Error:', error.message);
-        return new Response(JSON.stringify({ success: false, error: error.message }), {
-            status: 500,
-            headers: { "Content-Type": "application/json" },
-        });
+export default async function(req) {
+  const fail=error=>Response.json({success:false,error})
+  try {
+    const client=createClientFromRequest(req)
+    const user=await client.auth.me()
+    if(!user?.email || user.account_status==='suspended') return fail('登录后操作')
+    const {stakeId}=await req.json()
+    if(typeof stakeId!=='string') return fail('无效记录')
+    const db=client.asServiceRole.entities
+    const [stake]=await db.Stake.filter({id:stakeId,user_email:user.email,status:'active',ledger_verified:true})
+    if(!stake) return fail('质押不存在或历史锁仓待核对')
+    const [account]=await db.User.filter({email:user.email})
+    const key=stake.asset.toLowerCase()
+    const amount=stake.amount
+    const locked={...account.locked_balances}
+    const wallet={...account.wallet_balances}
+    if(!['gold','silver','platinum','palladium'].includes(key) || !Number.isFinite(amount) || amount<=0 ||
+      !Number.isFinite(locked[key]) || locked[key]<amount || !account.updated_date || !stake.updated_date) return fail('锁仓不足')
+    const elapsed=Date.now()-Date.parse(stake.start_date)
+    const rewards=amount*.045*elapsed/31536000000
+    if(!Number.isFinite(rewards) || rewards<0 || stake.apr!==4.5) return fail('质押信息待核对')
+    const {data}=await client.functions.invoke('getMetalPrices',{})
+    const price=data?.prices?.[key]
+    if(!Number.isFinite(price)||price<=0||data.fallback) return fail('暂无报价')
+    locked[key]-=amount
+    wallet[key]=(wallet[key]||0)+amount+rewards
+    const claimed=await db.Stake.updateMany({id:stakeId,user_email:user.email,status:'active',updated_date:stake.updated_date,ledger_verified:true},
+      {$set:{status:'processing_review'}})
+    if(claimed.updated!==1) return fail('质押状态已更新')
+    const result=await db.User.updateMany({id:account.id,updated_date:account.updated_date},
+      {$set:{wallet_balances:wallet,locked_balances:locked}})
+    if(result.updated!==1) return fail('余额变更，请联系客服核对')
+    for (const [type,n] of [['unstaking',amount],['staking_reward',rewards]] as const) {
+      await db.Transaction.create({user_email:user.email,transaction_type:type,to_asset:stake.asset,
+        description:'Stake '+stakeId,status:'completed',amount_usd:n*price})
     }
-});
+    await db.Stake.update(stakeId,{status:'unstaked'})
+    return Response.json({success:true,rewards,principalReturned:amount})
+  } catch {
+    return fail('解押未确认，请核对账户并联系客服')
+  }
+}

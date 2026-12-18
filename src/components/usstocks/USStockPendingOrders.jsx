@@ -1,3 +1,4 @@
+import { walletOperation } from '@/lib/walletOperation';
 import React, { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -9,7 +10,6 @@ import {
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { format } from "date-fns";
-import { Transaction, User } from "@/entities/all";
 
 const FEE_RATE = 0.001;
 
@@ -32,38 +32,7 @@ export default function USStockPendingOrders({ transactions = [], onRefresh, liv
   const handleCancel = async (order) => {
     setCancellingId(order.id);
     try {
-      let meta = {};
-      try { meta = JSON.parse(order.description || "{}"); } catch {}
-      const { side, currency, symbol, shares } = meta;
-      const currencyKey = (currency || "usdt").toLowerCase();
-      const stockKey = (symbol || "").toLowerCase();
-
-      const user = await User.me();
-      const newBalances = { ...(user.wallet_balances || {}) };
-
-      if (side === "buy") {
-        const frozenKey = `frozen_${currencyKey}`;
-        const frozen = newBalances[frozenKey] || 0;
-        const refund = Math.min(order.amount_usd, frozen);
-        newBalances[currencyKey] = (newBalances[currencyKey] || 0) + refund;
-        newBalances[frozenKey] = Math.max(0, frozen - refund);
-      } else {
-        const frozenKey = `frozen_${stockKey}`;
-        const frozen = newBalances[frozenKey] || 0;
-        const refundShares = Math.min(shares || 0, frozen);
-        newBalances[stockKey] = (newBalances[stockKey] || 0) + refundShares;
-        newBalances[frozenKey] = Math.max(0, frozen - refundShares);
-      }
-
-      await Transaction.update(order.id, {
-        status: "failed",
-        description: JSON.stringify({
-          ...meta,
-          cancelledAt: new Date().toISOString(),
-          cancelReason: "User cancelled",
-        }),
-      });
-      await User.updateMyUserData({ wallet_balances: newBalances });
+      await walletOperation('cancel',{id:order.id});
       onRefresh();
     } catch (e) {
       console.error("Cancel failed:", e);
@@ -92,23 +61,9 @@ export default function USStockPendingOrders({ transactions = [], onRefresh, liv
       return;
     }
 
-    let meta = {};
-    try { meta = JSON.parse(order.description || "{}"); } catch {}
-
     setSavingId(order.id);
     try {
-      const updatedMeta = {
-        ...meta,
-        limitPrice: newPrice,
-        modifiedAt: new Date().toISOString(),
-        originalLimitPrice: meta.limitPrice || order.exchange_rate,
-      };
-
-      await Transaction.update(order.id, {
-        exchange_rate: newPrice,
-        description: JSON.stringify(updatedMeta),
-      });
-
+      await walletOperation('edit',{id:order.id,price:newPrice});
       setEditingId(null);
       setEditPrice("");
       setEditError("");
