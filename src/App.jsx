@@ -1,3 +1,4 @@
+import GuestAccountGate from '@/components/account/GuestAccountGate';
 import { Toaster } from "@/components/ui/toaster"
 import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClientInstance } from '@/lib/query-client'
@@ -21,7 +22,7 @@ const LayoutWrapper = ({ children, currentPageName }) => Layout ?
   : <>{children}</>;
 
 const AuthenticatedApp = () => {
-  const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
+  const { isAuthenticated, isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
   const { pathname } = useLocation();
 
   // Static draft documents stay readable without account access or an active session.
@@ -52,6 +53,11 @@ const AuthenticatedApp = () => {
       navigateToLogin();
       return null;
     }
+  }
+
+  // Keep the public Home and guides accessible outside the wallet.
+  if (!isAuthenticated && ['/', '/wallet', '/account'].includes(pathname.toLowerCase().replace(/\/$/, '') || '/')) {
+    return <GuestAccountGate onLogin={navigateToLogin} />
   }
 
   // Render the main app

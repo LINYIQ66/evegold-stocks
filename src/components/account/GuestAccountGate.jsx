@@ -9,7 +9,7 @@ const LOGO = 'https://qtrypzzcjebvfcihiynt.supabase.co/storage/v1/object/public/
 export default function GuestAccountGate({ onLogin }) {
   return <main className="eve-login">
     <section aria-label="EVE FINANCE 登录">
-      <a href="/" className="inline-flex gap-3 items-center text-lg font-bold tracking-wider"><img src={LOGO} alt="" width="34" height="34" className="rounded-full"/>EVE FINANCE</a>
+      <a href="/Home" aria-label="EVE FINANCE 主页" className="inline-flex gap-3 items-center text-lg font-bold tracking-wider"><img src={LOGO} alt="" width="34" height="34" className="rounded-full"/>EVE FINANCE</a>
       <GoldOrbit/>
       <h1 className="text-2xl font-semibold">欢迎回来</h1>
       <Button type="button" onClick={onLogin} className="mt-6 h-12 w-full rounded-xl text-base font-bold">登录或注册 <ArrowRight aria-hidden="true" /></Button>
