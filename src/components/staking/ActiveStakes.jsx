@@ -72,7 +72,8 @@ export default function ActiveStakes({ stakes, prices, onUnstake, isLoading }) {
   const handleConfirmUnstake = async () => {
     if (!selectedStake) return;
     setIsUnstaking(true);
-    await onUnstake(selectedStake);
+    const result = await onUnstake(selectedStake);
+    if (!result?.success) window.alert(result?.error || "解押未确认，请联系客服");
     setIsUnstaking(false);
     setShowConfirmModal(false);
     setSelectedStake(null);
@@ -147,7 +148,8 @@ export default function ActiveStakes({ stakes, prices, onUnstake, isLoading }) {
                       </div>
                     </div>
                   </div>
-                  <Button onClick={() => handleUnstakeClick(stake)} className="bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700">
+                  {!stake.ledger_verified && <p className="text-sm text-amber-800">历史锁仓待核对，请联系客服后再解押。</p>}
+                  <Button disabled={!stake.ledger_verified} onClick={() => handleUnstakeClick(stake)} className="bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700">
                     Unstake & Claim
                   </Button>
                 </div>

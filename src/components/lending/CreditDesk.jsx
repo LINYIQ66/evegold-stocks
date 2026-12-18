@@ -88,7 +88,7 @@ export default function CreditDesk({group,user,prices,rows,ready,refresh}) {
       </div>
     </section>
     <h2 className="font-semibold">加密货币与美股借据 · {rows.length}</h2>
-    {!rows.length && <p className="text-sm text-slate-500">{ready?'暂无未结清借款':'借据暂不可用'}</p>}
+    {!rows.length && <p className="text-sm text-slate-500">{!enabled?'试算不会生成借据':ready?'暂无未结清借款':'借据暂不可用'}</p>}
     {rows.map(row=>{
       const amount=amountDue(row)
       const current=quote(row,prices)*row.units

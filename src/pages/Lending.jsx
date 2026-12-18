@@ -36,7 +36,7 @@ export default function Lending() {
       if (!account?.email) throw Error();
       const [legacy,credit,metals,crypto,stocks] = await Promise.all([
         Loan.filter({$or:[{user_email:account.email},{created_by_id:account.id}],status:'active'}, '-created_date'),
-        base44.entities.SecuredLoan.filter({user_email:account.email,status:{$in:['active','opening','closing']}},'-created_date').catch(()=>null),
+        import.meta.env.VITE_SECURED_CREDIT_ENABLED !== "true" ? [] : base44.entities.SecuredLoan.filter({user_email:account.email,status:{$in:['active','opening','closing']}},'-created_date').catch(()=>null),
         getMetalPrices().catch(()=>null), getCryptoPrices({}).catch(()=>null), getStockPrices({}).catch(()=>null)
       ]);
       if (generation.current!==id) return;
@@ -112,6 +112,7 @@ export default function Lending() {
           </TabsContent>
 
           <TabsContent value="active">
+            {loans.some(loan=>!loan.ledger_verified) && <p className="mb-3 text-sm text-amber-800">历史借据需先由客服核对锁仓记录。请在还款前联系平台。</p>}
             <ActiveLoans 
               loans={loans.filter(l => l.status === "active")}
               prices={prices}

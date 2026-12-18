@@ -58,3 +58,32 @@ test('KYC form only writes approved profile keys and pending status',async()=>{
   assert.equal((await f.run({action:'kyc',profile:{nationality:'SG',kyc_status:'approved',role:'admin'}})).success,true)
   assert.deepEqual(f.updates,[{nationality:'SG',kyc_status:'pending'}])
 })
+
+import vm from 'node:vm'
+for(const name of readdirSync(new URL('../base44/functions/',import.meta.url))){
+  test('unauthenticated request is rejected by '+name,async()=>{
+    let reached=false
+    const forbidden=()=>{ reached=true;throw Error('unexpected privileged operation') }
+    const fake={
+      auth:{me:async()=>null},
+      get asServiceRole(){return forbidden()},
+      get entities(){return forbidden()},
+      get integrations(){return forbidden()}
+    }
+    const context={
+      Response,Request,URL,URLSearchParams,Headers,console:{error(){},log(){},warn(){}},
+      createClientFromRequest:()=>fake,useAveBudget:()=>{},fetch:forbidden,
+      secrets:{get:()=>undefined},Deno:{serve:handler=>{context.handler=handler},env:{get:()=>undefined}},
+      exports:{},module:{exports:{}}
+    }
+    const code=source('functions/'+name+'/entry.ts').replace(/^import .*$/gm,'')
+    vm.runInNewContext(transformSync(code,{loader:'ts',format:'cjs'}).code,context)
+    const run=context.handler || context.module.exports.default
+    const result=await run(new Request('https://example.invalid/',{method:'POST',body:'{}'}))
+    assert.equal(reached,false)
+    if (![401,403].includes(result.status)){
+      const data=await result.json()
+      assert.ok(data.success===false && /登录|审核中|unauthorized|forbidden|auth/i.test(data.error),name+' '+result.status+' '+data.error)
+    }
+  })
+}

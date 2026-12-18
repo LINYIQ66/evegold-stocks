@@ -56,6 +56,7 @@ export default function ActiveLoans({ loans, prices, onRepayLoan, isLoading, use
   };
 
   const handleRepaymentClick = (loan, type) => {
+    if (!loan.ledger_verified) { window.alert("历史借据待核对，请联系客服核实后再还款。"); return; }
     setSelectedLoan(loan);
     setRepaymentType(type);
     setIsConfirmModalOpen(true);
