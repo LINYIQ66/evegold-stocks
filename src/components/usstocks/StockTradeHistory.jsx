@@ -1,3 +1,4 @@
+import {cashText} from '../../../base44/shared/statement.js'
 import {activity} from '../../../base44/shared/statement.js'
 import {Link} from 'react-router-dom'
 import {assetUrl} from '@/lib/assetDesk'
@@ -103,7 +104,7 @@ export default function StockTradeHistory({ transactions = [], prices = {} }) {
           </div>
           <div className="bg-slate-50 rounded-lg px-3 py-2 text-center">
             <p className="text-xs text-slate-500">已含费用</p>
-            <p className="text-sm font-bold text-slate-600">{totalFees==null?'待核对':'USD '+totalFees.toFixed(4)}</p>
+            <p className="text-sm font-bold text-slate-600">{totalFees==null?'待核对':'USD '+cashText(totalFees)}</p>
           </div>
         </div>
       </CardHeader>
@@ -146,8 +147,8 @@ export default function StockTradeHistory({ transactions = [], prices = {} }) {
 
                     {/* Shares & price */}
                     <div className="text-right text-xs text-slate-500 hidden sm:block">
-                      <div>{trade.shares!=null?trade.shares.toFixed(6)+' 股':'数量待核'}</div>
-                      <div>@ {trade.price>0?trade.price.toFixed(4):'待核'}</div>
+                      <div>{trade.shares!=null?String(trade.shares)+' 股':'数量待核'}</div>
+                      <div>@ {trade.price>0?cashText(trade.price):'待核'}</div>
                     </div>
 
                     {/* Amount */}

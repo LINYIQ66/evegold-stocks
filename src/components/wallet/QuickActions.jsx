@@ -1,3 +1,4 @@
+import {cashText} from '../../../base44/shared/statement.js'
 
 import React from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -114,7 +115,7 @@ export default function QuickActions({ user, isLoading }) {
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-slate-600">Trading Limit</span>
-                <span className="text-slate-900 font-semibold">${tradingLimit.toLocaleString()}</span>
+                <span className="text-slate-900 font-semibold">${cashText(tradingLimit)}</span>
               </div>
               {user?.created_date && (
                 <div className="flex items-center justify-between">

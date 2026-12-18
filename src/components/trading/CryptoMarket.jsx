@@ -1,3 +1,4 @@
+import {cashText} from '../../../base44/shared/statement.js'
 import React, { useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import useIndicativePrices from '@/components/quotes/useIndicativePrices';
@@ -16,7 +17,7 @@ export default function CryptoMarket({ coins, loading, onSelect }) {
             {top.map((coin) => <button key={coin.symbol} type="button" onClick={() => onSelect(`CRYPTO_${coin.symbol}`)} className="text-left rounded-lg border p-3 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
               <div className="flex justify-between gap-2"><strong className="text-sm">{coin.symbol}</strong><span className="text-xs text-muted-foreground">{coin.onchain ? '链上' : `#${coin.rank}`}</span></div>
               <p className="text-xs text-muted-foreground truncate">{coin.name} · {coin.source || 'CoinMarketCap'}</p>
-              <div className="mt-2 flex items-center justify-between gap-2 text-sm"><span>${(indicative[coin.symbol] ?? coin.price) < 1 ? (indicative[coin.symbol] ?? coin.price).toFixed(6) : (indicative[coin.symbol] ?? coin.price).toLocaleString('en-US', { maximumFractionDigits: 2 })}</span><span className={coin.change >= 0 ? 'text-green-600' : 'text-red-600'}>{coin.change >= 0 ? '+' : ''}{coin.change.toFixed(2)}%</span></div>
+              <div className="mt-2 flex items-center justify-between gap-2 text-sm"><span>${cashText(indicative[coin.symbol] ?? coin.price)}</span><span className={coin.change >= 0 ? 'text-green-600' : 'text-red-600'}>{coin.change >= 0 ? '+' : ''}{coin.change.toFixed(2)}%</span></div>
             </button>)}
           </div>}
         

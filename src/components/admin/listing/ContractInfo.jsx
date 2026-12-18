@@ -1,3 +1,4 @@
+import {cashText} from '../../../../base44/shared/statement.js'
 import React from 'react';
 import { Badge } from '@/components/ui/badge';
 
@@ -20,7 +21,7 @@ export default function ContractInfo({ info }) {
   return (
     <div className="space-y-2 text-xs">
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        {info.price !== undefined && <p>价格：<strong>${Number(info.price).toPrecision(4)}</strong></p>}
+        {info.price !== undefined && <p>价格：<strong>${cashText(Number(info.price))}</strong></p>}
         <p>市值：<strong>{usd(info.market_cap)}</strong></p>
         <p>流动性：<strong>{usd(info.tvl)}</strong></p>
         <p>持币地址：<strong>{info.holders ? Number(info.holders).toLocaleString() : '—'}</strong></p>

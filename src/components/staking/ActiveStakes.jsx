@@ -1,3 +1,4 @@
+import {cashText} from '../../../base44/shared/statement.js'
 
 import React, { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -174,7 +175,7 @@ export default function ActiveStakes({ stakes, prices, onUnstake, isLoading }) {
                       </motion.p>
                       <TrendingUp className="w-4 h-4 text-green-500" />
                     </div>
-                    <p className="text-sm text-slate-500">≈ ${rewardsValue.toFixed(4)}</p>
+                    <p className="text-sm text-slate-500">≈ ${cashText(rewardsValue)}</p>
                   </div>
                   <div>
                     <p className="text-sm text-slate-600">Staking APR</p>

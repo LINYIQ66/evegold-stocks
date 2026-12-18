@@ -1,3 +1,4 @@
+import {cashText,currencyNote} from '../../../base44/shared/statement.js'
 import React, { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -257,15 +258,15 @@ export default function TransactionLogs({ transactions, isLoading }) {
                     </TableCell>
                     
                     <TableCell className="text-red-600 font-medium">
-                      ${transaction.fee_usd?.toFixed(4) || '0.0000'} {/* Changed to fixed 4 decimals */}
+                      ${cashText(transaction.fee_usd)}
                     </TableCell>
                     
                     <TableCell className="text-green-600 font-mono">
                       {transaction.eve_amount > 0 ? `+${transaction.eve_amount.toFixed(2)} EVE` : 'N/A'}
                     </TableCell>
 
-                    <TableCell className="text-slate-500 text-xs max-w-[180px] truncate" title={transaction.description || ''}>
-                      {transaction.description || '—'}
+                    <TableCell className="text-slate-500 text-xs max-w-[180px] truncate" title={currencyNote(transaction.description) || ''}>
+                      {currencyNote(transaction.description) || '—'}
                     </TableCell>
 
                     <TableCell>

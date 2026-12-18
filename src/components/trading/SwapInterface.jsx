@@ -1,3 +1,4 @@
+import {tradeAmount} from '@/lib/assetDesk'
 import {Link} from 'react-router-dom'
 import {assetUrl} from '@/lib/assetDesk'
 import { availableQuantity } from '../../../base44/shared/statement.js';
@@ -217,7 +218,7 @@ export default function SwapInterface({ user, prices, quote, quoteUnavailable, o
             
             <div className="flex-1 p-3 bg-slate-50 rounded-lg border">
               <span className="text-lg font-medium text-slate-900">
-                {calculation ? calculation.netAmount.toFixed(8) : "0.00"}
+                {calculation ? tradeAmount(calculation.netAmount,toAsset) : "0.00"}
               </span>
             </div>
           </div>
@@ -289,7 +290,7 @@ export default function SwapInterface({ user, prices, quote, quoteUnavailable, o
               {swapResult.success ? (
                 <>
                   <CheckCircle className="w-4 h-4" />
-                  兑换成功！收到 {swapResult.netAmount.toFixed(8)} {displayAsset(swapResult.toAsset || toAsset)}
+                  兑换成功！收到 {tradeAmount(swapResult.netAmount,swapResult.toAsset || toAsset)} {displayAsset(swapResult.toAsset || toAsset)}
                 </>
               ) : (
                 <>

@@ -10,8 +10,9 @@ export function kind(key) {
 }
 export function quantity(n,key) {
   if(!Number.isFinite(n)) return '—'
+  if(cashBalance(key))return cashText(n)
   const type=kind(key)
-  const digits=type==='stock'?0:type==='crypto'?4:['JPY','VND','IDR','LAK'].includes(code(key))?0:2
+  const digits=type==='stock'?0:type==='crypto'?4:2
   const rounded=type==='stock'?Math.trunc(n):n
   const text=rounded.toLocaleString('en-US',{minimumFractionDigits:digits,maximumFractionDigits:digits})
   if(n && Number(text.replaceAll(',',''))===0) return (n<0?'−':'')+'<'+(10**-digits).toFixed(digits)
@@ -25,7 +26,6 @@ export function cashText(n){
 }
 export function walletUnits(n,key) {
   if(!Number.isFinite(n)) return '—'
-  if(cashBalance(key))return cashText(n)
   return kind(key)==='stock' ? Math.trunc(n).toLocaleString('en-US') : quantity(n,key)
 }
 // Available cash must never suggest more spendable cents than the wallet holds.
@@ -33,6 +33,22 @@ const spendable = new Intl.NumberFormat('en-US',{
   minimumFractionDigits:2,maximumFractionDigits:2,roundingMode:'trunc'
 })
 export const cashBalance = key => cash.has(code(key)) || code(key)==='CRYPTO_USDT'
+// Format monetary fragments of old generated descriptions at read time only.
+export function currencyNote(value){
+  if(typeof value!=='string')return ''
+  const note=value.trim()
+  if(note.startsWith('{')){
+    try {
+      const order=JSON.parse(note)
+      if(order.limitPrice&&order.symbol&&['buy','sell'].includes(order.side))
+        return [order.symbol,order.side==='buy'?'限价买入':'限价卖出',cashText(order.limitPrice),order.currency].join(' ')
+    }catch{ /* Unstructured memo */ }
+  }
+  return value.replace(/(\$)?(-?(?:\d{1,3}(?:,\d{3})+|\d+)\.\d{3,}(?:e[+-]?\d+)?)(?=\s|$|[^\w])/gi,(all,prefix,raw,at,line)=>{
+    const asset=line.slice(at+all.length).match(/^\s+([A-Z]+)\b/)?.[1]
+    return prefix||cashBalance(asset)?(prefix||'')+cashText(Number(raw.replaceAll(",",""))):all
+  })
+}
 export function availableQuantity(n,key,other=quantity) {
   if (!Number.isFinite(n)) return '—'
   if (!cashBalance(key)) return other(n,key)

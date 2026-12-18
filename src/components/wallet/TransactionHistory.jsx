@@ -1,3 +1,4 @@
+import {currencyNote} from '../../../base44/shared/statement.js'
 import React from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -110,7 +111,7 @@ export default function TransactionHistory({ transactions, isLoading }) {
                       }
                     </h4>
                     {transaction.description && (
-                      <p className="text-xs text-slate-400 truncate max-w-xs">{transaction.description}</p>
+                      <p className="text-xs text-slate-400 truncate max-w-xs">{currencyNote(transaction.description)}</p>
                     )}
                     <p className="text-sm text-slate-600">
                       {format(new Date(transaction.created_date), 'MMM d, yyyy • h:mm a')}

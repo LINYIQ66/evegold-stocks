@@ -1,9 +1,10 @@
+import {cashText} from '../../../base44/shared/statement.js'
 import {Link} from 'react-router-dom'
 import {assetUrl,instrument} from '@/lib/assetDesk'
 import React from 'react'
 
 const turnover = n => n>=1e8 ? '$'+(n/1e8).toFixed(2)+'亿' : n>=1e4?'$'+(n/1e4).toFixed(2)+'万':'$'+Math.round(n)
-const usd = value => '$'+value.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:4})
+const usd = value => '$'+cashText(value)
 const cell='px-1.5 py-3 sm:px-3'
 const wide='hidden sm:table-cell sm:p-3 text-right'
 export default function RankingRows({rows,mode}) {

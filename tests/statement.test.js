@@ -1,14 +1,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { activity, walletUnits, availableQuantity, csvCell, period, positions, quantity, summarize } from '../base44/shared/statement.js'
+import { activity, currencyNote, walletUnits, availableQuantity, csvCell, period, positions, quantity, summarize } from '../base44/shared/statement.js'
 
 test('display precision never changes holdings or hides dust',()=>{
   assert.equal(quantity(2.98,'AAPL'),'2⁺')
   assert.equal(quantity(.009,'NVDA'),'<1')
   assert.equal(quantity(1.23456,'crypto_btc'),'1.2346')
   assert.equal(quantity(10,'gold'),'10.00')
-  assert.equal(quantity(10,'usdt'),'10.0000')
+  assert.equal(quantity(10,'usdt'),'10.00')
   assert.equal(quantity(.0000001,'crypto_btc'),'<0.0001')
   const p=positions({wallet_balances:{aapl:1.25,frozen_aapl:.25},locked_balances:{aapl:.5}})
   assert.deepEqual(p,[{symbol:'AAPL',free:1.25,frozen:.25,locked:.5,total:2}])
@@ -93,4 +93,13 @@ test('wallet separates whole shares from existing fractional entitlements',()=>{
   assert.equal(walletUnits(16.62,'SPCX'),'16')
   assert.equal(walletUnits(10,'MRNA'),'10')
   assert.equal(walletUnits(1.2345,'crypto_btc'),'1.2345')
+})
+
+test('cash presentation includes subcent charges, wallet totals and historical receipts',()=>{
+  assert.equal(walletUnits(1177.8130530653,'usdt'),'1,177.81')
+  assert.equal(quantity(.0004,'JPY'),'<0.01')
+  assert.equal(currencyNote('实收 16 HOOD · 实付 1,177.8130530653 USD'),'实收 16 HOOD · 实付 1,177.81 USD')
+  assert.equal(currencyNote('实收 16 HOOD · 实付 1177.8130530653 USD'),'实收 16 HOOD · 实付 1,177.81 USD')
+  assert.equal(currencyNote('费用 $0.0002 / 2.344869 USDT / 1.123456 BTC'),'费用 $<0.01 / 2.34 USDT / 1.123456 BTC')
+  assert.equal(currencyNote('{"side":"buy","symbol":"HOOD","limitPrice":73.47978,"currency":"USD"}'),'HOOD 限价买入 73.48 USD')
 })

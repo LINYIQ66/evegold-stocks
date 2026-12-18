@@ -1,12 +1,12 @@
 import React, {useEffect,useRef,useState} from 'react'
 import {base44} from '@/api/base44Client'
-import {csvCell,daySG,availableQuantity,quantity,stamp} from '../../../base44/shared/statement.js'
+import {csvCell,daySG,availableQuantity,quantity,stamp,cashText as money,cashBalance} from '../../../base44/shared/statement.js'
 import {ArrowDownToLine,FileText,RefreshCw} from 'lucide-react'
 import '@/components/common/Desk.css'
 
 const labels={buy:'买入',sell:'卖出',swap:'兑换',deposit:'入金',withdrawal:'出金',loan:'借款',repayment:'还款',liquidation:'清算',staking:'质押',unstaking:'解押',staking_reward:'质押收益',eve_reward:'EVE 奖励',interest:'利息',physical_redemption:'实物兑换',pending:'待处理',approved:'已审批',rejected:'已拒绝',completed:'已完成',failed:'失败或撤销',processing_review:'待核账'}
 const label=k=>labels[k]||k||'—'
-const money=n=>Number.isFinite(n)?n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:Math.abs(n)<.01?8:2}):'—'
+const units=(n,key)=>cashBalance(key)?money(n):n
 const button='inline-flex justify-center items-center gap-2 rounded-lg border bg-white px-3 py-2 text-sm text-slate-700 hover:bg-slate-100 disabled:opacity-50'
 const input='min-w-0 border rounded-lg bg-white px-3 py-2 text-sm'
 const save=(file,name)=>{
@@ -76,15 +76,15 @@ function Details({report:r}){
     </div>
     <Grid head={['入账时间 · 新加坡','业务','资产','成交数量','价格 / 汇率','记录金额','费用 USD','状态 / 核对','流水号 / 关联编号']} rows={rows.map(x=>[
       stamp(x.posted),label(x.side),[x.from,x.to].filter(Boolean).join(' → ')||x.asset,
-      x.units??(x.source!=null?x.source+' → '+x.target:null),x.price,money(x.amount)+' '+x.currency,money(x.fee),
+      x.units!=null?units(x.units,x.asset):x.source!=null?units(x.source,x.from)+' → '+units(x.target,x.to):null,money(x.price),money(x.amount)+' '+x.currency,money(x.fee),
       <div key="status">{label(x.status)}<p className="text-amber-800 text-xs">{x.flags.join(' · ')}</p></div>,
       <div key="id" className="font-mono text-xs">{x.id}<p>{x.reference}</p></div>
     ])}/>
     <h3 className="text-lg font-semibold">资金申请 · 不重复计入出入金</h3>
-    <Grid head={['申请时间','类型','资产','金额','渠道','状态','期内核对','申请号']} rows={r.requests.map(x=>[stamp(x.created_date),label(x.request_type),x.asset,x.amount,x.method,label(x.status),x.review,x.id])}/>
+    <Grid head={['申请时间','类型','资产','金额','渠道','状态','期内核对','申请号']} rows={r.requests.map(x=>[stamp(x.created_date),label(x.request_type),x.asset,money(x.amount),x.method,label(x.status),x.review,x.id])}/>
     <div className="flex items-center gap-3 flex-wrap"><h3 className="mr-auto text-lg font-semibold">当前持仓 · 生成时快照</h3>
       <button aria-pressed={exact} className={button} onClick={()=>toggle(!exact)}>{exact?'标准显示':'查看原始数量'}</button></div>
-    <Grid head={['资产','可用','挂单冻结','锁定','总数量']} rows={r.holdings.map(x=>[x.symbol,...[x.free,x.frozen,x.locked,x.total].map((n,i)=>exact?String(n):i===0?availableQuantity(n,x.symbol):quantity(n,x.symbol))])}/>
+    <Grid head={['资产','可用','挂单冻结','锁定','总数量']} rows={r.holdings.map(x=>[x.symbol,...[x.free,x.frozen,x.locked,x.total].map((n,i)=>exact&&!cashBalance(x.symbol)?String(n):i===0?availableQuantity(n,x.symbol):quantity(n,x.symbol))])}/>
     <h3 className="text-lg font-semibold">当前借贷负债 · 生成时快照</h3>
     {!r.debts?<p role="alert">借据未能载入，请另行核对。</p>:r.debts.length?
       <Grid head={['抵押物','原币','未还本金','应付利息','应还合计','状态','借据号']} rows={r.debts.map(d=>[d.collateral,d.currency,money(d.principal),money(d.interest),money(d.due),d.legacy?'历史待核':d.due==null?'待核账':'未结清',d.id])}/>:<p>无未结清借据</p>}
@@ -92,7 +92,7 @@ function Details({report:r}){
       <Grid head={['操作时间','操作人','动作','审计编号']} rows={r.audit.map(x=>[stamp(x.created_date),x.admin_email,x.action,x.id])}/></>}
     <div className="rounded-xl p-4 bg-white border text-xs leading-6 text-slate-600">
       <p>⁺ 表示另有零股。持仓按生成时的余额列示，历史期间没有可靠快照时不推算期初、期末或收益率。</p>
-      <p>— 表示缺少数据。历史非美元资金缺少原币金额时不并入汇总，原字段见 CSV。期内未关联可由跨期审批导致。限价单优先按成交时间，其余按记录创建时间归期。</p>
+      <p>— 表示缺少数据。历史非美元资金缺少原币金额时不并入汇总，页面及 PDF 金额保留两位小数，审计 CSV 保留原始精度。期内未关联可由跨期审批导致。限价单优先按成交时间，其余按记录创建时间归期。</p>
       <p>如发现差异，请通过账户支持提供账单号和流水号。此报表供账户核对使用，不构成独立审计意见。</p>
     </div>
   </div>

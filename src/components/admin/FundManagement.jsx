@@ -1,4 +1,4 @@
-import {positions,availableQuantity,quantity} from '../../../base44/shared/statement.js';
+import {cashBalance,positions,availableQuantity,quantity} from '../../../base44/shared/statement.js';
 import React, { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -243,7 +243,7 @@ export default function FundManagement({ users, onAddFunds, onDeductFunds, isLoa
                     <thead className="sticky top-0 bg-white"><tr>{['持仓','可用','挂单冻结','锁定','合计'].map(label=><th key={label} className="p-2">{label}</th>)}</tr></thead>
                     <tbody>{positions(selectedUserData).map(p=><tr key={p.symbol} className="border-t">
                       <th className="p-2">{p.symbol.replace('CRYPTO_','')}</th>
-                      {[p.free,p.frozen,p.locked,p.total].map((n,i)=><td className="p-2" key={i} title={String(n)}>{i===0?availableQuantity(n,p.symbol):quantity(n,p.symbol)}</td>)}
+                      {[p.free,p.frozen,p.locked,p.total].map((n,i)=><td className="p-2" key={i} title={cashBalance(p.symbol)?undefined:String(n)}>{i===0?availableQuantity(n,p.symbol):quantity(n,p.symbol)}</td>)}
                     </tr>)}</tbody>
                   </table>
                 </div>

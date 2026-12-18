@@ -1,7 +1,7 @@
 import {outstanding} from '../../shared/credit.js'
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.67'
 import { jsPDF } from 'npm:jspdf@4.2.1'
-import { activity, daySG, period, positions, stamp, summarize } from '../../shared/statement.js'
+import { activity, cashBalance, cashText, daySG, period, positions, stamp, summarize } from '../../shared/statement.js'
 
 async function collect(entity,query,sort='created_date') {
   const rows=[]
@@ -17,7 +17,8 @@ async function collect(entity,query,sort='created_date') {
 function render(report) {
   const doc=new jsPDF({orientation:'landscape',unit:'mm',format:'a4'})
   const {summary,rows,requests,holdings}=report
-  const num=n=>Number.isFinite(n)?n.toLocaleString('en-US',{maximumFractionDigits:10}):'-'
+  const num=n=>Number.isFinite(n)?cashText(n):'-'
+  const units=(n,key)=>cashBalance(key)?num(n):Number.isFinite(n)?n.toLocaleString('en-US',{maximumFractionDigits:10}):'-'
   let y=0
   function header(){
     doc.setFillColor(12,37,53).rect(0,0,297,27,'F')
@@ -44,15 +45,15 @@ function render(report) {
   if(!summary.funds.length)line('No classified movements.')
   line('02    ACTIVITY  /  timestamp, type, pair, quantity, rate, amount, fee USD, state, ID',true)
   for(const r of rows) {
-    line([stamp(r.posted),r.side,[r.from,r.to].filter(Boolean).join(' > ')||r.asset,num(r.units),num(r.price),
+    line([stamp(r.posted),r.side,[r.from,r.to].filter(Boolean).join(' > ')||r.asset,units(r.units,r.asset),num(r.price),
       num(r.amount)+' '+r.currency,num(r.fee),r.status,r.id,r.flags.length?'REVIEW':''].join(' | '))
-    if(r.reference||r.source!=null)line('    Ref '+r.reference+'   From '+num(r.source)+'   To '+num(r.target))
+    if(r.reference||r.source!=null)line('    Ref '+r.reference+'   From '+units(r.source,r.from)+'   To '+units(r.target,r.to))
   }
   line('03    FUND REQUESTS  /  not added to cash movements',true)
   for(const r of requests)line([stamp(r.created_date),r.request_type,r.asset,num(r.amount),r.method,r.status,r.id].join(' | '))
   line('04    CURRENT POSITIONS  /  as of generation, NOT historical closing balances',true)
   line('Symbol   |   Available   |   Frozen   |   Locked   |   Total')
-  for(const p of holdings)line([p.symbol,num(p.free),num(p.frozen),num(p.locked),num(p.total)].join('   |   '))
+  for(const p of holdings)line([p.symbol,units(p.free,p.symbol),units(p.frozen,p.symbol),units(p.locked,p.symbol),units(p.total,p.symbol)].join('   |   '))
   line('05    CURRENT BORROWINGS  /  at generation, original currencies',true)
   if(!report.debts)line('Unavailable - verify loans separately.')
   else if(!report.debts.length)line('No open loans.')

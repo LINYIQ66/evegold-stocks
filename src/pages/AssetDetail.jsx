@@ -14,7 +14,7 @@ import USStockPendingOrders from '@/components/usstocks/USStockPendingOrders'
 import AssetArt from '@/components/common/AssetArt'
 import AssetTicket from '@/components/AssetTicket'
 import {instrument,display,tradeAmount,history,balance,movement} from '@/lib/assetDesk'
-import {walletUnits,stamp,availableQuantity,cashText} from '../../base44/shared/statement.js'
+import {walletUnits,stamp,availableQuantity,cashText,cashBalance} from '../../base44/shared/statement.js'
 import '@/components/common/AssetDesk.css'
 
 async function getQuote({type,key,symbol}){
@@ -112,7 +112,7 @@ function Detail({asset}){
   const price=quote?.price
   const value=position.total!=null&&price?position.total*price:null
   const items=rows?history(rows,symbol):null
-  const fmt=n=>exact&&Number.isFinite(n)?String(n):walletUnits(n,symbol)
+  const fmt=n=>exact&&!cashBalance(symbol)&&Number.isFinite(n)?String(n):walletUnits(n,symbol)
   const marketUrl=stock?'/USStocks?symbol='+encodeURIComponent(symbol):type==='reward'?'/Wallet':'/Trading'
   const title=fund?.name||name||quote?.name||user?.stock_watchlist?.find(s=>s.symbol===symbol)?.name
   return <div className="asset-desk min-h-screen"><div className="mx-auto max-w-6xl">
@@ -134,7 +134,7 @@ function Detail({asset}){
       <div className="ad-info">
         <section className="ad-box">
           <div className="flex items-center justify-between gap-2"><h2>我的持仓</h2>
-          <button className="text-teal-800 text-xs" aria-pressed={exact} onClick={()=>setExact(!exact)}>{exact?'标准显示':'查看精确数量'}</button></div>
+          {!cashBalance(symbol)&&<button className="text-teal-800 text-xs" aria-pressed={exact} onClick={()=>setExact(!exact)}>{exact?'标准显示':'查看精确数量'}</button>}</div>
           <div className="ad-stats">
             {[[stock?'总股数':'总数量',fmt(position.total)],['估值 · USD',value==null?'—':value>0&&value<.01?'<0.01':value.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})],['可用',exact?fmt(position.free):availableQuantity(position.free,symbol,walletUnits)],['挂单冻结',fmt(position.frozen)],['抵押 / 质押',fmt(position.locked)]].map(([k,v])=><div key={k}><p>{k}</p><b>{v}</b></div>)}
           </div>

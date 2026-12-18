@@ -1,6 +1,6 @@
 import {Link} from 'react-router-dom'
 import {assetUrl} from '@/lib/assetDesk'
-import { availableQuantity,walletUnits,cashText } from '../../../base44/shared/statement.js';
+import { availableQuantity,walletUnits,cashText,cashBalance } from '../../../base44/shared/statement.js';
 import React, { useState, useMemo } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -330,7 +330,7 @@ export default function BalanceCards({ user, isLoading, prices, priceChanges, cr
                       <div className="space-y-2">
                         <div>
                           <p className="text-2xl font-bold text-slate-900">
-                            <span title={String(asset.total)} >{walletUnits(asset.total,asset.symbol)}</span>
+                            <span title={cashBalance(asset.symbol)?undefined:String(asset.total)} >{walletUnits(asset.total,asset.symbol)}</span>
                           </p>
                           {asset.isStock && [asset.avail,asset.locked].some(n=>!Number.isInteger(n)) &&
                             <p className="text-xs text-amber-800">含历史零股 · 查看明细 ↗</p>}
@@ -343,14 +343,14 @@ export default function BalanceCards({ user, isLoading, prices, priceChanges, cr
                           <div className="flex items-center justify-between">
                             <span className="text-slate-500">可用：</span>
                             <span className="font-medium text-green-600">
-                              <span title={String(asset.avail)} >{availableQuantity(asset.avail,asset.symbol,walletUnits)}</span>
+                              <span title={cashBalance(asset.symbol)?undefined:String(asset.avail)} >{availableQuantity(asset.avail,asset.symbol,walletUnits)}</span>
                             </span>
                           </div>
                           {asset.locked > 0 && (
                             <div className="flex items-center justify-between">
                               <span className="flex items-center gap-1 text-slate-500"><Lock className="w-3 h-3" />已锁定：</span>
                               <span className="font-medium text-yellow-800">
-                                <span title={String(asset.locked)} >{walletUnits(asset.locked,asset.symbol)}</span>
+                                <span title={cashBalance(asset.symbol)?undefined:String(asset.locked)} >{walletUnits(asset.locked,asset.symbol)}</span>
                               </span>
                             </div>
                           )}

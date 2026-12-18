@@ -133,7 +133,7 @@ export default async function(req) {
     if (numAmount > currentBalance) {
       return Response.json({
         success: false,
-        error: `Insufficient ${fromAsset} balance. Available: ${currentBalance.toFixed(6)}, Requested: ${numAmount}`
+        error: `可用 ${fromAsset} 余额不足，未提交兑换。`
       }, { status: 400 });
     }
 

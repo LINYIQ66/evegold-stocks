@@ -1,3 +1,4 @@
+import {cashText,currencyNote} from '../../../base44/shared/statement.js'
 import React from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -23,7 +24,7 @@ export default function InterestHistory({ transactions, isLoading }) {
   const summaryCards = [
     {
       label: "累计利息",
-      value: `$${totalInterest.toFixed(4)}`,
+      value: `$${cashText(totalInterest)}`,
       icon: TrendingUp,
       color: "from-amber-500 to-orange-500",
       bg: "bg-amber-50",
@@ -31,7 +32,7 @@ export default function InterestHistory({ transactions, isLoading }) {
     },
     ...Object.entries(byAsset).map(([asset, amount]) => ({
       label: `${asset} 利息`,
-      value: `$${amount.toFixed(4)}`,
+      value: `$${cashText(amount)}`,
       icon: Coins,
       color: "from-blue-500 to-indigo-500",
       bg: "bg-blue-50",
@@ -133,7 +134,7 @@ export default function InterestHistory({ transactions, isLoading }) {
                       {(tx.asset || "USD").toUpperCase()} 每日利息
                     </h4>
                     {tx.description && (
-                      <p className="text-xs text-slate-500 truncate">{tx.description}</p>
+                      <p className="text-xs text-slate-500 truncate">{currencyNote(tx.description)}</p>
                     )}
                     <p className="text-xs text-slate-400 mt-0.5">
                       {format(new Date(tx.created_date), "yyyy-MM-dd HH:mm")}
@@ -142,7 +143,7 @@ export default function InterestHistory({ transactions, isLoading }) {
 
                   <div className="text-right flex-shrink-0">
                     <p className="font-semibold text-amber-600">
-                      +${tx.amount_usd?.toFixed(4)}
+                      +${cashText(tx.amount_usd)}
                     </p>
                     <Badge className="text-xs bg-green-100 text-green-800 mt-1">
                       已发放

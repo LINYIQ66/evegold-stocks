@@ -1,3 +1,4 @@
+import {cashText} from '../../../../base44/shared/statement.js'
 import React from 'react';
 import AveListingAction from '@/components/wallet/ave/AveListingAction';
 
@@ -8,7 +9,7 @@ const usd = v => {
   if (v >= 1e3) return `$${(v / 1e3).toFixed(1)}K`;
   return `$${v.toFixed(2)}`;
 };
-const price = v => !v ? '—' : v >= 1 ? `$${v.toFixed(4)}` : `$${v.toPrecision(4)}`;
+const price = v => !v ? '—' : '$'+cashText(v)
 
 export default function AveTokenTable({ tokens, listingStatus, requesting, onRequest }) {
   return (
