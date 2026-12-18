@@ -1,4 +1,4 @@
-import { wholeShareBuy } from '../../shared/stockOrder.js'
+import { wholeShareBuy, budgetBuy } from '../../shared/stockOrder.js'
 import { postWallet } from '../../shared/posting.js'
 // executeLimitOrders - Checks pending limit orders and executes them if market price conditions are met
 // BUY limit: executes when market price <= limit price
@@ -151,11 +151,15 @@ export default async function(req) {
         : bidPrice >= limitPrice;  // Sell: fill price (bid) >= limit — receives no less than limit
 
       if (!shouldExecute) continue;
-      // Orders created before quantityMode used the entire cash budget.
+      // Older cash mandates remain capped. Return any unspent funds on fill.
+      if (side === 'sell' && (!Number.isSafeInteger(shares) || shares < 1)) continue;
       const { quantityMode = 'amount' } = orderInfo;
       if (!['amount','shares'].includes(quantityMode)) continue;
       const fixed = quantityMode === 'shares';
-      const fill = fixed ? wholeShareBuy(shares, askPrice) : null;
+      const fill = side === 'buy'
+        ? (fixed ? wholeShareBuy(shares, askPrice) : budgetBuy(tx.amount_usd, askPrice))
+        : null;
+      if (side === 'buy' && !fill) continue;
       if (fixed && (side !== 'buy' || !fill || fill.amount > tx.amount_usd ||
           wholeShareBuy(shares, limitPrice)?.amount !== tx.amount_usd)) {
         errors.push({ id: tx.id, reason: 'Invalid share reservation' });
@@ -193,9 +197,9 @@ export default async function(req) {
         posting=await postWallet(base44.asServiceRole.entities,userRecord,{wallet_balances:newBalances},'fill:'+tx.id)
       };
       if (side === "buy") {
-        const spent = fill?.amount ?? tx.amount_usd;
-        const fee = fill?.fee ?? spent * FEE_RATE;
-        const sharesReceived = fill?.net ?? (spent * (1 - FEE_RATE)) / askPrice;
+        const spent = fill.amount;
+        const fee = fill.fee;
+        const sharesReceived = fill.net;
         const released = Number((tx.amount_usd - spent).toFixed(10));
         const eveReward = fee * 100;
 
@@ -219,7 +223,7 @@ export default async function(req) {
             ...orderInfo,
             executedAt: new Date().toISOString(),
             executedPrice: askPrice,
-            sharesReceived, released, reserved:tx.amount_usd,
+            shares:sharesReceived, sharesReceived, released, reserved:tx.amount_usd,
           }),
         });
 

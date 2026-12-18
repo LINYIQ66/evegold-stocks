@@ -34,7 +34,7 @@ test('all handlers parse and check identity',()=>{
   }
 })
 const compile=async name=>{
-  const code=transformSync(source('functions/'+name+'/entry.ts').replace('../../shared/posting.js',new URL('../base44/shared/posting.js',import.meta.url).href).replace(/^import .*@base44.*$/m,'const createClientFromRequest = req => req.sdk'),{loader:'ts',format:'esm'}).code
+  const code=transformSync(source('functions/'+name+'/entry.ts').replace('../../shared/statement.js',new URL('../base44/shared/statement.js',import.meta.url).href).replace('../../shared/posting.js',new URL('../base44/shared/posting.js',import.meta.url).href).replace(/^import .*@base44.*$/m,'const createClientFromRequest = req => req.sdk'),{loader:'ts',format:'esm'}).code
   return (await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'))).default
 }
 const wallet=await compile('walletOperation')

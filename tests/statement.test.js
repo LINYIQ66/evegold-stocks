@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { activity, availableQuantity, csvCell, period, positions, quantity, summarize } from '../base44/shared/statement.js'
+import { activity, walletUnits, availableQuantity, csvCell, period, positions, quantity, summarize } from '../base44/shared/statement.js'
 
 test('display precision never changes holdings or hides dust',()=>{
   assert.equal(quantity(2.98,'AAPL'),'2⁺')
@@ -86,4 +86,11 @@ test('available fiat and USDT show only spendable cents, other assets retain the
     assert.equal(availableQuantity(null,symbol),'—')
   }
   assert.equal(availableQuantity(1.23456,'crypto_btc'),'1.2346')
+})
+
+test('wallet separates whole shares from existing fractional entitlements',()=>{
+  assert.equal(walletUnits(.9999,'MRNA'),'0')
+  assert.equal(walletUnits(16.62,'SPCX'),'16')
+  assert.equal(walletUnits(10,'MRNA'),'10')
+  assert.equal(walletUnits(1.2345,'crypto_btc'),'1.2345')
 })

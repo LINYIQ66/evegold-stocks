@@ -40,6 +40,7 @@ export function amountDue(loan, now = Date.now()) {
 export function balances(account, loan, amount, repay, price) {
   const key = keyFor(loan.group, loan.symbol)
   const units = loan.units
+  if (!repay && loan.group === 'stock' && !Number.isSafeInteger(units)) throw Error('股票仅支持整股抵押')
   if (!(Number.isFinite(units) && units > 0 && Number(units.toFixed(8)) === units &&
     Number.isFinite(amount) && amount > 0 && Number(amount.toFixed(2)) === amount)) throw Error('金额或精度无效')
   const wallet = {...account.wallet_balances}

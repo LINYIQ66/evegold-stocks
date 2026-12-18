@@ -1,3 +1,4 @@
+import {budgetBuy} from '../../../base44/shared/stockOrder.js'
 import { walletOperation } from '@/lib/walletOperation';
 import React, { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -134,13 +135,16 @@ export default function USStockPendingOrders({ transactions = [], onRefresh, liv
                   // Use per-symbol price from allPrices, fall back to livePrice only if same symbol
                   const orderMarketPrice = allPrices[displaySymbol]?.price || null;
 
+                  const legacySell = !isBuy && !Number.isSafeInteger(shares);
                   const fixed = isBuy && meta.quantityMode === "shares";
                   let estimatedNote = null;
-                  if (fixed) {
+                  if (legacySell) {
+                    estimatedNote = '旧零股卖单已暂停，请撤单后按整股重新下单。';
+                  } else if (fixed) {
                     estimatedNote = '固定买入 ' + shares + ' 股 · 如需改价，请撤单重挂';
-                  } else if (orderMarketPrice && side === "buy") {
-                    const sharesAtLimit = (order.amount_usd * (1 - FEE_RATE)) / displayPrice;
-                    estimatedNote = `≈ ${sharesAtLimit.toFixed(6)} ${displaySymbol} at fill`;
+                  } else if (isBuy) {
+                    const fill=budgetBuy(order.amount_usd,displayPrice);
+                    estimatedNote = fill?'按限价可买 '+fill.net+' 股，低价成交按预算买入整股。':'按限价不足一股，等待价格降低或撤单。';
                   } else if (orderMarketPrice && side === "sell" && shares) {
                     const net = shares * displayPrice * (1 - FEE_RATE);
                     estimatedNote = `≈ $${net.toFixed(2)} USDT at fill`;
@@ -190,7 +194,7 @@ export default function USStockPendingOrders({ transactions = [], onRefresh, liv
                                 <span>
                                   {isBuy
                                     ? <><strong className="text-slate-600">${fixed ? order.amount_usd : order.amount_usd?.toFixed(2)}</strong> {currency || "USDT"} 已冻结</>
-                                    : <><strong className="text-slate-600">{parseFloat(shares || 0).toFixed(6)}</strong> {displaySymbol} 已冻结</>
+                                    : <><strong className="text-slate-600">{shares || 0}</strong> {displaySymbol} 已冻结</>
                                   }
                                 </span>
                                 <span className="text-slate-300">|</span>
@@ -212,7 +216,7 @@ export default function USStockPendingOrders({ transactions = [], onRefresh, liv
 
                           {!isEditing && (
                             <div className="flex gap-1.5 flex-shrink-0">
-                              {!fixed && <Button
+                              {!fixed && !legacySell && <Button
                                 variant="outline"
                                 size="sm"
                                 onClick={() => startEdit(order)}

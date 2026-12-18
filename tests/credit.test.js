@@ -139,3 +139,11 @@ test('loan request ids cannot be replayed on a refreshed account',async()=>{
   assert.equal((await f.run({...request,version:'v1x'})).success,false)
   assert.equal(f.rows.length,1)
 })
+
+test('new collateral is whole shares only while old fractional loans can still settle',()=>{
+  const old={...stock,units:.25}
+  assert.throws(()=>balances(account,old,10,false,100),/整股/)
+  const settled=balances(account,old,10,true,100)
+  assert.equal(settled.wallet_balances.aapl,3.25)
+  assert.equal(settled.locked_balances.aapl,.75)
+})

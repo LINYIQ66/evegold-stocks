@@ -13,3 +13,16 @@ export function wholeShareBuy(shares, price) {
   if (!Number.isFinite(amount) || amount > Number.MAX_SAFE_INTEGER || fee <= 0) return null
   return { amount, fee, net: shares }
 }
+
+// Select the greatest whole quantity whose actual fee-inclusive debit fits.
+// Compare against the same rounded cost as settlement at cent boundaries.
+export function budgetBuy(budget, price) {
+  if (!Number.isFinite(budget) || budget <= 0 || !Number.isFinite(price) || price <= 0) return null
+  let shares = Math.floor(budget / price * 0.999)
+  if (!Number.isSafeInteger(shares)) return null
+  const extra = wholeShareBuy(shares + 1, price)
+  if (extra && extra.amount <= budget) return extra
+  let fill = wholeShareBuy(shares, price)
+  if (fill && fill.amount > budget) fill = wholeShareBuy(shares - 1, price)
+  return fill && fill.amount <= budget ? fill : null
+}

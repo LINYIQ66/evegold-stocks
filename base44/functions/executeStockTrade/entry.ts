@@ -1,4 +1,4 @@
-import { wholeShareBuy } from '../../shared/stockOrder.js'
+import { wholeShareBuy, budgetBuy } from '../../shared/stockOrder.js'
 import { postWallet } from '../../shared/posting.js'
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.67';
 
@@ -83,6 +83,8 @@ Deno.serve(async (req) => {
     const body = await req.json();
     const { side, symbol, currency, orderType, spendAmount, shares, limitPrice, quantityMode = 'amount', maxSpend } = body;
     const fixed = quantityMode === 'shares';
+    if (side==='buy' && !fixed && shares!==undefined)
+      return Response.json({success:false,error:'交易页已更新，旧订单未提交。请刷新页面，重新核对整股数量。'},{status:400})
     // Never accept an amount-only fallback for an order with a share commitment.
     if (!['amount','shares'].includes(quantityMode) || (fixed
       ? side !== 'buy' || !Number.isSafeInteger(shares) || shares < 1 || spendAmount !== undefined ||
@@ -99,6 +101,9 @@ Deno.serve(async (req) => {
     if (!positive(side==='buy'&&!fixed?spendAmount:shares) || (orderType==='limit' && !positive(limitPrice))) {
       return Response.json({success:false,error:'Invalid order values'},{status:400})
     }
+    if (side === 'sell' && (!Number.isSafeInteger(shares) || shares < 1))
+      return Response.json({success:false,error:'美股仅支持整股卖出。'},{status:400})
+    const tooSmall = () => Response.json({success:false,error:'预算不足以买入一整股（含手续费），请重新核对。'},{status:400})
     // --- Input validation ---
     if (!side || !symbol || !currency || !orderType) {
       return Response.json({ success: false, error: 'Missing parameters' }, { status: 400 });
@@ -138,12 +143,10 @@ Deno.serve(async (req) => {
       }
 
       if (side === 'buy') {
-        const reservation = fixed ? wholeShareBuy(shares, numLimitPrice) : null;
-        if (fixed && (!reservation || reservation.amount !== maxSpend)) return overCap()
-        const spent = reservation?.amount ?? parseFloat(spendAmount);
-        if (!spent || spent <= 0) {
-          return Response.json({ success: false, error: 'Invalid spend amount' }, { status: 400 });
-        }
+        const reservation = fixed ? wholeShareBuy(shares, numLimitPrice) : budgetBuy(Number(spendAmount), numLimitPrice)
+        if (!reservation) return tooSmall()
+        if (fixed && reservation.amount !== maxSpend) return overCap()
+        const spent = reservation.amount
         // Server-side balance validation
         const newCurrBal = (currentBalances[currencyKey] || 0) - spent;
         if (newCurrBal < 0 || newCurrBal === currentBalances[currencyKey]) {
@@ -156,7 +159,7 @@ Deno.serve(async (req) => {
         const frozenKey = `frozen_${currencyKey}`;
         currentBalances[frozenKey] = (currentBalances[frozenKey] || 0) + spent;
 
-        const sharesVal = reservation?.net ?? spent*(1-FEE_RATE)/numLimitPrice;
+        const sharesVal = reservation.net;
 
         await commit()
 
@@ -172,7 +175,7 @@ Deno.serve(async (req) => {
           description: JSON.stringify({
             limitPrice: numLimitPrice,
             side,
-            quantityMode,
+            quantityMode: 'shares',
             shares: sharesVal,
             currency,
             symbol,
@@ -194,7 +197,7 @@ Deno.serve(async (req) => {
         }
         // Server-side balance validation
         const newShares = (currentBalances[stockKey] || 0) - sharesVal;
-        if (newShares < -1e-9) {
+        if (newShares < 0) {
           return Response.json({
             success: false,
             error: `Insufficient ${symbol} balance. Available: ${(currentBalances[stockKey] || 0).toFixed(6)}, Needed: ${sharesVal.toFixed(6)}`
@@ -242,12 +245,10 @@ Deno.serve(async (req) => {
 
     if (side === 'buy') {
       const askPrice = marketPrice * (1 + SPREAD);
-      const fill = fixed ? wholeShareBuy(shares, askPrice) : null;
-      if (fixed && (!fill || fill.amount > maxSpend)) return overCap()
-      const spent = fill?.amount ?? parseFloat(spendAmount);
-      if (!spent || spent <= 0) {
-        return Response.json({ success: false, error: 'Invalid spend amount' }, { status: 400 });
-      }
+      const fill = fixed ? wholeShareBuy(shares, askPrice) : budgetBuy(Number(spendAmount), askPrice)
+      if (!fill) return tooSmall()
+      if (fixed && fill.amount > maxSpend) return overCap()
+      const spent = fill.amount
       // Server-side balance validation
       const newCurrBal = (currentBalances[currencyKey] || 0) - spent;
       if (newCurrBal < 0 || newCurrBal === currentBalances[currencyKey]) {
@@ -257,8 +258,8 @@ Deno.serve(async (req) => {
         }, { status: 400 });
       }
 
-      const fee = fill?.fee ?? spent * FEE_RATE;
-      const sharesReceived = fill?.net ?? (spent - fee) / askPrice;
+      const fee = fill.fee;
+      const sharesReceived = fill.net;
 
       currentBalances[currencyKey] = newCurrBal;
       currentBalances[stockKey] = (currentBalances[stockKey] || 0) + sharesReceived;
@@ -298,7 +299,7 @@ Deno.serve(async (req) => {
       await posting.finish()
       return Response.json({
         success: true,
-        message: `Bought successfully! Received ${sharesReceived.toFixed(6)} ${symbol}`,
+        message: `Bought successfully! Received ${sharesReceived} ${symbol}`,
         sharesReceived, spent, fee,
         execPrice: askPrice,
         newBalances: currentBalances,

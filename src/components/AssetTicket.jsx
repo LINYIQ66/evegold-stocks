@@ -21,20 +21,24 @@ export default function AssetTicket({asset,user,rows,quote,reload,loading}){
   const sending=useRef(false)
   const buy=side==='buy'
   const source=buy?currency:symbol
-  const available=user&&rows?balance(user,source,rows).free:null
+  const stockSell=stock&&!buy
+  const wholeInput=stockSell||byShares
+  const budgetMode=stock&&buy&&!byShares
+  const rawAvailable=user&&rows?balance(user,source,rows).free:null
+  const available=stockSell&&rawAvailable!=null?Math.floor(rawAvailable):rawAvailable
   const entered=Number(text)
   const order=estimate({asset,side,currency,amount:entered,byShares,price:quote?.price,limit:mode==='limit'?Number(limit):null})
   const amount=order?.amount
   function fillPercent(percent){
     if(!available)return
     const part=percent===100?available:available*percent/100
-    input(cashBalance(source)?availableQuantity(part,source).replaceAll(',',''):String(part))
+    input(stockSell?String(Math.floor(part)):cashBalance(source)?availableQuantity(part,source).replaceAll(',',''):String(part))
   }
-  const invalidShares=byShares&&text&&(!/^\d+$/.test(text)||!Number.isSafeInteger(entered)||entered<1)
+  const invalidShares=wholeInput&&text&&(!/^\d+$/.test(text)||!Number.isSafeInteger(entered)||entered<1)
   const shareNote=mode==='limit'?'按限价冻结含手续费的金额。成交股数固定，差额自动解冻。':'成交股数固定。若含手续费的应付金额超过确认上限，将不成交，请重新核对。'
   const stale=()=>!quote?.time || Date.now()-quote.time>90000
   const reason=loading&&!user?'正在加载账户…':!user?.updated_date||available==null?'余额尚未核实，请刷新':user.account_status==='suspended'?'账户已暂停交易':
-    !quote?.price||stale()?'缺少有效报价，请刷新':quote.blocked?'该资产暂停交易':invalidShares?'请输入正整数股数':amount>available?'可用余额不足':amount>0&&available-amount===available?'金额低于余额可处理精度':text&&!order?'请检查数量和价格':''
+    !quote?.price||stale()?'缺少有效报价，请刷新':quote.blocked?'该资产暂停交易':invalidShares?'请输入正整数股数':(budgetMode?entered:amount)>available?'可用余额不足':budgetMode&&entered>0&&!order&&(mode!=='limit'||Number(limit)>0)?'预算不足以买入一整股（含手续费）':amount>0&&available-amount===available?'金额低于余额可处理精度':text&&!order?'请检查数量和价格':''
   const change=(set,value)=>{set(value);input('');setLimit('');setByShares(false)}
   function preview(){
     if(stale()){report({error:'报价已过期，请刷新再核对。'});return}
@@ -53,8 +57,7 @@ export default function AssetTicket({asset,user,rows,quote,reload,loading}){
       const {data}=stock ? await executeStockTrade({
         version:o.version,side:o.side,symbol,currency:o.currency,orderType:o.limit?'limit':'market',
         limitPrice:o.limit,
-        ...(o.byShares?{quantityMode:'shares',shares:o.net,maxSpend:o.amount}:
-          o.side==='buy'?{spendAmount:o.amount}:{shares:o.amount})
+        ...(o.side==='buy'?{quantityMode:'shares',shares:o.net,maxSpend:o.amount}:{shares:o.amount})
       }) : await executeSwap({version:o.version,fromAsset:o.from,toAsset:o.to,amount:o.amount})
       if(data?.success){
         const actual=stock?(o.side==='buy'?data.sharesReceived:data.netUsdt):data.netAmount
@@ -70,6 +73,7 @@ export default function AssetTicket({asset,user,rows,quote,reload,loading}){
   const summary=o=><dl className="ad-summary">
     <div><dt>{o.limit?'委托限价':'参考单价'}</dt><dd>{precise(o.rate)} {o.currency}</dd></div>
     <div><dt>{o.limit?'冻结（含手续费）':o.byShares?'最高支付（含手续费）':'支付'}</dt><dd>{precise(o.amount)} {display(o.from)}</dd></div>
+    {o.budget!=null&&<div><dt>未使用预算</dt><dd>{precise(Number((o.budget-o.amount).toFixed(10)))} {o.currency}</dd></div>}
     <div><dt>预计手续费 · {stock?'0.1':'0.5'}%</dt><dd>{precise(o.fee)} {display(o.feeAsset)}</dd></div>
     <div><dt>{o.byShares?'固定买入股数':'预计净到账'}</dt><dd>{precise(o.net)} {display(o.to)}</dd></div>
   </dl>
@@ -86,13 +90,15 @@ export default function AssetTicket({asset,user,rows,quote,reload,loading}){
       </label>
       {mode==='limit'&&<label className="block">每股限价 · {currency}<input type="number" min="0" step="any" inputMode="decimal" value={limit} onChange={e=>setLimit(e.target.value)}/></label>}
       {stock&&buy&&<div className="ad-options"><button aria-pressed={!byShares} onClick={()=>{setByShares(false);input('')}}>按金额</button><button aria-pressed={byShares} onClick={()=>{setByShares(true);input('')}}>按股数</button></div>}
-      <label className="block">{byShares?'买入股数 · '+symbol:<>{buy?'支付金额':'卖出数量'} · {display(source)}</>}
-        <input type="number" step={byShares?1:'any'} inputMode={byShares?'numeric':'decimal'} min={byShares?1:0} placeholder={byShares?'整股数量':'0.00'} value={text} onChange={e=>input(e.target.value)}/>
+      <label className="block">{byShares?'买入股数 · '+symbol:<>{budgetMode?'买入预算':buy?'支付金额':stockSell?'卖出股数':'卖出数量'} · {display(source)}</>}
+        <input type="number" step={wholeInput?1:'any'} inputMode={wholeInput?'numeric':'decimal'} min={wholeInput?1:0} placeholder={wholeInput?'整股数量':'0.00'} value={text} onChange={e=>input(e.target.value)}/>
       </label>
       <p className="text-xs break-all text-slate-600">可用 {availableQuantity(available,source,precise)} {display(source)}</p>
       {byShares?<p className="text-xs text-slate-600">{shareNote}</p>:<div className="ad-options">{[25,50,75,100].map(p=><button key={p} disabled={!available} onClick={()=>fillPercent(p)}>{p}%</button>)}</div>}
+      {budgetMode&&<p className="text-xs text-slate-600">仅买整股，未使用的预算留在钱包。{mode==='limit'?'低价成交自动解冻差额。':'超过确认金额时需重新核对。'}</p>}
+      {stockSell&&rawAvailable!==available&&<p className="text-xs text-slate-600">可卖数量仅含整股，历史零股仍计入估值。</p>}
       {order&&!invalidShares&&summary(order)}
-      <p className="text-xs leading-5 text-slate-500">{byShares?'买价含 0.3% 点差，手续费按实付金额的 0.1% 计算。':stock?'按金额买入可能产生零股。手续费 0.1%，买入从预算内扣除，卖出从成交额扣除。买价上浮、卖价下调各 0.3%。':'手续费 0.5%，从换入资产中扣除。'}{mode==='limit'?'限价单成交后才计费。':byShares?'':'提交时重新报价，实收可能变化。'}</p>
+      <p className="text-xs leading-5 text-slate-500">{stock&&buy?'买价含 0.3% 点差，手续费按实付金额的 0.1% 计算。':stock?'卖出仅限整股，成交额扣除 0.1% 手续费，卖价含 0.3% 点差。':'手续费 0.5%，从换入资产中扣除。'}{mode==='limit'?'限价单成交后才计费。':stock&&buy?'':'提交时重新报价，实收可能变化。'}</p>
       {reason&&<p className="text-amber-800" role="status">{reason}</p>}
       <button className="ad-submit" disabled={!!reason||!order||busy||loading} onClick={preview}>{busy?'提交中…':'核对'+(stock?'订单':'兑换')}</button>
     </fieldset>

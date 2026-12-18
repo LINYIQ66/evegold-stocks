@@ -1,4 +1,4 @@
-import {wholeShareBuy} from '../../base44/shared/stockOrder.js'
+import {wholeShareBuy,budgetBuy} from '../../base44/shared/stockOrder.js'
 import {activity,kind,code} from '../../base44/shared/statement.js'
 
 const names={
@@ -90,13 +90,14 @@ export function estimate({asset,side,currency,amount,price,limit,byShares=false}
   if(limit!=null && (!stock||!Number.isFinite(limit)||limit<=0))return null
   const rate=limit??(stock?price*(buy?1.003:0.997):price)
   const from=buy?currency:asset.symbol,to=buy?asset.symbol:currency
-  if(byShares){
-    const fill=stock&&buy&&wholeShareBuy(amount,rate)
-    return fill ? {...fill,byShares,from,to,rate,limit,side,currency,feeAsset:currency} : null
+  if(stock&&buy){
+    const fill=byShares?wholeShareBuy(amount,rate):budgetBuy(amount,rate)
+    return fill ? {...fill,byShares:true,budget:byShares?null:amount,from,to,rate,limit,side,currency,feeAsset:currency} : null
   }
+  if(byShares || (stock && !Number.isSafeInteger(amount)))return null
   const gross=buy?amount/rate:amount*rate
-  const fee=stock?(buy?amount:gross)*0.001:gross*0.005
-  const net=stock&&buy?(amount-fee)/rate:gross-fee
+  const fee=gross*(stock?0.001:0.005)
+  const net=gross-fee
   if(![gross,fee,net].every(v=>Number.isFinite(v)&&v>0))return null
   return {from,to,rate,amount,fee,feeAsset:stock?currency:to,net,limit,side,currency}
 }

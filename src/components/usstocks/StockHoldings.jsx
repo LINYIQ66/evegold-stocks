@@ -1,5 +1,5 @@
 import {activity} from '../../../base44/shared/statement.js'
-import { quantity } from '../../../base44/shared/statement.js';
+import { walletUnits } from '../../../base44/shared/statement.js';
 import React, { useState, useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -156,7 +156,7 @@ export default function StockHoldings({ user, prices, onSymbolClick, transaction
           </div>
         </div>
 
-        <p className="text-xs text-slate-500 mt-2">总数含冻结股，⁺ 表示另有零股。盈亏按可用成交记录估算，汇总仅含有成本和报价的持仓。</p>
+        <p className="text-xs text-slate-500 mt-2">总数含冻结股，历史零股计入估值，精确数量见资产详情。盈亏按可用成交记录估算，汇总仅含有成本和报价的持仓。</p>
         {view === "pnl" && totalCost > 0 && (
           <motion.div
             initial={{ opacity: 0, y: -6 }}
@@ -209,10 +209,10 @@ export default function StockHoldings({ user, prices, onSymbolClick, transaction
                 </div>
                 <p className="text-xs text-slate-500 truncate">{h.name}</p>
                 <div className="text-xs text-slate-600 mt-1">
-                  <span className="mr-2">可卖 {quantity(h.available,h.symbol)}</span><span>总计 <span title={String(h.shares)}>{quantity(h.shares,h.symbol)}</span> 股</span>
-                  {h.lockedShares>0&&<span className="text-xs text-amber-800 ml-1">{quantity(h.lockedShares,h.symbol)} 锁定</span>}
+                  <span className="mr-2">可卖 {walletUnits(h.available,h.symbol)}</span><span>总计 <span title={String(h.shares)}>{walletUnits(h.shares,h.symbol)}</span>{!Number.isInteger(h.shares)&&<small>（另有历史零股）</small>} 股</span>
+                  {h.lockedShares>0&&<span className="text-xs text-amber-800 ml-1">{walletUnits(h.lockedShares,h.symbol)} 锁定</span>}
                   {h.frozenShares > 0 && (
-                    <span className="text-yellow-600 ml-1">({quantity(h.frozenShares,h.symbol)} 冻结)</span>
+                    <span className="text-yellow-600 ml-1">({walletUnits(h.frozenShares,h.symbol)} 冻结)</span>
                   )}
                 </div>
                 {h.marketValue !== null && (
@@ -253,10 +253,10 @@ export default function StockHoldings({ user, prices, onSymbolClick, transaction
                       <div className="text-slate-400 text-xs">{h.name}</div>
                     </td>
                     <td className="py-2.5 px-2 text-right text-slate-700 font-medium">
-                      <span title={String(h.shares)}>{quantity(h.shares,h.symbol)}</span>
-                      {h.lockedShares>0&&<span className="text-xs text-amber-800 ml-1">{quantity(h.lockedShares,h.symbol)} 锁定</span>}
+                      <span title={String(h.shares)}>{walletUnits(h.shares,h.symbol)}</span>{!Number.isInteger(h.shares)&&<small>（另有历史零股）</small>}
+                      {h.lockedShares>0&&<span className="text-xs text-amber-800 ml-1">{walletUnits(h.lockedShares,h.symbol)} 锁定</span>}
                   {h.frozenShares > 0 && (
-                        <div className="text-xs text-yellow-600 font-normal">{quantity(h.frozenShares,h.symbol)} 待成交</div>
+                        <div className="text-xs text-yellow-600 font-normal">{walletUnits(h.frozenShares,h.symbol)} 待成交</div>
                       )}
                     </td>
                     <td className="py-2.5 px-2 text-right text-slate-600">

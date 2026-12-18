@@ -98,7 +98,7 @@ export default function PendingOrdersList({ orders, isLoading, onRefresh }) {
                           <span>
                             {isBuy
                               ? `Frozen: $${meta.quantityMode==='shares' ? order.amount_usd : order.amount_usd.toFixed(2)} ${currency || "USDT"}`
-                              : `Frozen: ${shares?.toFixed(6) || "—"} ${symbol || order.from_asset}`}
+                              : `Frozen: ${shares || "—"} ${symbol || order.from_asset}`}
                           </span>
                           <span>·</span>
                           {isBuy && meta.quantityMode==='shares' && <span>固定买入 {shares} 股 · </span>}

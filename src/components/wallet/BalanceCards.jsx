@@ -1,6 +1,6 @@
 import {Link} from 'react-router-dom'
 import {assetUrl} from '@/lib/assetDesk'
-import { availableQuantity,quantity } from '../../../base44/shared/statement.js';
+import { availableQuantity,walletUnits } from '../../../base44/shared/statement.js';
 import React, { useState, useMemo } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -238,7 +238,7 @@ export default function BalanceCards({ user, isLoading, prices, priceChanges, cr
         </div>
       </div>
 
-      <p className="text-xs text-slate-500">股票按整股展示，⁺ 表示另有零股。小额持仓保留，估值按实际数量计算。</p>
+      <p className="text-xs text-slate-500">股票仅按整股交易。历史零股仍计入估值，可在详情中查看。</p>
       {/* EVE Token Card */}
       {(!heldOnly || eveBalance > 0) && (!search || "EVE".includes(search.toUpperCase()) || "EVE Reward Token".toLowerCase().includes(search.toLowerCase())) && (
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
@@ -330,8 +330,10 @@ export default function BalanceCards({ user, isLoading, prices, priceChanges, cr
                       <div className="space-y-2">
                         <div>
                           <p className="text-2xl font-bold text-slate-900">
-                            <span title={String(asset.total)} >{quantity(asset.total,asset.symbol)}</span>
+                            <span title={String(asset.total)} >{walletUnits(asset.total,asset.symbol)}</span>
                           </p>
+                          {asset.isStock && [asset.avail,asset.locked].some(n=>!Number.isInteger(n)) &&
+                            <p className="text-xs text-amber-800">含历史零股 · 查看明细 ↗</p>}
                           <p className="text-sm text-slate-500">
                                                        {!asset.price ? '报价暂不可用' : `总价值 ≈ $${asset.usdValue.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
                                                      </p>
@@ -341,14 +343,14 @@ export default function BalanceCards({ user, isLoading, prices, priceChanges, cr
                           <div className="flex items-center justify-between">
                             <span className="text-slate-500">可用：</span>
                             <span className="font-medium text-green-600">
-                              <span title={String(asset.avail)} >{availableQuantity(asset.avail,asset.symbol)}</span>
+                              <span title={String(asset.avail)} >{availableQuantity(asset.avail,asset.symbol,walletUnits)}</span>
                             </span>
                           </div>
                           {asset.locked > 0 && (
                             <div className="flex items-center justify-between">
                               <span className="flex items-center gap-1 text-slate-500"><Lock className="w-3 h-3" />已锁定：</span>
                               <span className="font-medium text-yellow-800">
-                                <span title={String(asset.locked)} >{quantity(asset.locked,asset.symbol)}</span>
+                                <span title={String(asset.locked)} >{walletUnits(asset.locked,asset.symbol)}</span>
                               </span>
                             </div>
                           )}

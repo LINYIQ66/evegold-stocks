@@ -1,5 +1,5 @@
-import {wholeShareBuy} from '../base44/shared/stockOrder.js'
-import {activity} from '../base44/shared/statement.js'
+import {wholeShareBuy,budgetBuy} from '../base44/shared/stockOrder.js'
+import {activity,kind} from '../base44/shared/statement.js'
 import {estimate,instrument,movement} from '../src/lib/assetDesk.js'
 import {transformSync} from 'esbuild'
 import test from 'node:test'
@@ -25,9 +25,9 @@ function fixture(name,initial={}) {
     filter:()=>[structuredClone(user)],update:(id,patch)=>{assert.equal(id,user.id);user={...user,...patch,updated_date:'v'+(++revision)}}
   }}
   const load=(name)=>{
-    const c={Response,console,wholeShareBuy,secrets:{get:()=>'fixture'},postWallet,useAveBudget:()=>{},createClientFromRequest:()=>({auth:{me:()=>({...user,role:name==="executeLimitOrders"?"admin":"user"})},asServiceRole:{entities:db}}),
+    const c={Response,console,wholeShareBuy,budgetBuy,kind,secrets:{get:()=>'fixture'},postWallet,useAveBudget:()=>{},createClientFromRequest:()=>({auth:{me:()=>({...user,role:name==="executeLimitOrders"?"admin":"user"})},asServiceRole:{entities:db}}),
       Deno:{serve:fn=>{c.handler=fn},env:{get:()=>'fixture'}},
-      fetch:async url=>({ok:true,json:async()=>url.includes('metalprice')?{success:true,rates:{XAU:1/4000}}:url.includes('exchangerate')?
+      fetch:async url=>({ok:true,json:async()=>url.includes('alpaca')?{trades:{MRNA:{p:247.56},SPCX:{p:151.21}}}:url.includes('metalprice')?{success:true,rates:{XAU:1/4000}}:url.includes('exchangerate')?
         {result:'success',time_last_update_unix:Date.now()/1000,conversion_rates:{SGD:1.3}}:{data:{39471:{quote:{USD:{price:266.592385/1.003}}},39497:{quote:{USD:{price:54.15}}}}}})}
     const src=readFileSync(new URL('../base44/functions/'+name+'/entry.ts',import.meta.url),'utf8')
     vm.runInNewContext(transformSync(src.replace(/^import .*$/gm,'').replace('export default async function','handler=async function'),{loader:'ts'}).code,c)
@@ -39,15 +39,22 @@ function fixture(name,initial={}) {
 for (const side of ['buy','sell']) for (const orderType of ['market','limit']) for(const currency of ['USD','USDT']){
   test([side,orderType,currency,'CRWV'].join(' '),async()=>{
     const f=fixture('executeStockTrade')
-    const req={side,orderType,currency,symbol:'CRWV',spendAmount:currency==='USD'?4163.24:50,shares:1,limitPrice:52}
+    const req={side,orderType,currency,symbol:'CRWV',spendAmount:currency==='USD'?4163.24:90,shares:side==='buy'?undefined:1,limitPrice:52}
     assert.equal((await f.run(req)).success,true)
     assert.equal((await f.run(req)).success,false)
     assert.equal(f.db.Transaction.rows.filter(r=>r.transaction_type==='swap').length,1)
     assert.equal(f.db.WalletPosting.rows[0].state,'posted')
     const b=f.balances()
-    if(side==='buy')assert.equal(b[currency.toLowerCase()],(currency==='USD'?5550.98:100)-req.spendAmount)
-    else assert.equal(b.crwv,2)
-    if(orderType==='market'&&side==='buy')assert.ok(Math.abs(b.crwv-3-req.spendAmount*.999/(54.15*1.003))<1e-9)
+    if(side==='buy'){
+      const tx=f.db.Transaction.rows[0]
+      const rate=orderType==='limit'?52:54.15*1.003
+      const n=Math.floor(req.spendAmount*.999/rate)
+      assert.equal(tx.amount_usd,wholeShareBuy(n,rate).amount)
+      assert.ok(tx.amount_usd<req.spendAmount)
+      assert.equal(b[currency.toLowerCase()],(currency==='USD'?5550.98:100)-tx.amount_usd)
+      if(orderType==='market')assert.equal(b.crwv,3+n)
+      else assert.equal(JSON.parse(tx.description).shares,n)
+    } else assert.equal(b.crwv,2)
   })
 }
 for (const [fromAsset,toAsset] of [['USD','GOLD'],['GOLD','USD'],['SGD','USD'],['USD','SGD'],['USDT','USD']]){
@@ -134,14 +141,47 @@ test('below-market share limit stays pending, cannot silently reprice, cancel re
   assert.equal(f.balances().amzn,undefined)
 })
 
-test('legacy limit buy without a mode continues to spend the original amount',async()=>{
-  const f=fixture('executeStockTrade')
-  assert.equal((await f.run({currency:'USD',side:'buy',symbol:'AMZN',orderType:'limit',limitPrice:300,spendAmount:3000})).success,true)
-  const row=f.db.Transaction.rows[0]
-  const meta=JSON.parse(row.description)
-  delete meta.quantityMode
-  row.description=JSON.stringify(meta)
+test('legacy budget limit buys whole units within the frozen budget and returns the remainder',async()=>{
+  const f=fixture('executeStockTrade',{frozen_usd:3000})
+  const row=f.db.Transaction.create({transaction_type:'swap',status:'pending',user_email:'test@example.test',amount_usd:3000,
+    description:JSON.stringify({currency:'USD',side:'buy',symbol:'AMZN',limitPrice:300,shares:9.99})})
   assert.equal((await f.run({},'executeLimitOrders')).executed,1)
-  assert.equal(row.amount_usd,3000)
-  assert.ok(Math.abs(f.balances().amzn-3000*.999/266.592385)<1e-10)
+  assert.equal(row.amount_usd,wholeShareBuy(11,266.592385).amount)
+  assert.equal(f.balances().amzn,11)
+  assert.equal(f.balances().frozen_usd,0)
+  assert.ok(Math.abs(f.balances().usd+row.amount_usd-8550.98)<1e-9)
+})
+for(const currency of ['USD','USDT']) for(const orderType of ['market','limit']){
+  for(const [symbol,price,byShares,amount,expected] of [['MRNA',247.56,true,10,10],['SPCX',151.21,false,2523.22,16]]){
+    test([symbol,currency,orderType,'whole units through booking'].join(' '),async()=>{
+      const key=currency.toLowerCase()
+      const f=fixture('executeStockTrade',{[key]:10000})
+      const limit=orderType==='limit'?price*1.003:null
+      const o=estimate({asset:instrument(symbol),price,limit,byShares,amount,currency,side:'buy'})
+      assert.equal(o.net,expected)
+      if(!byShares)assert.equal(o.amount,2429.0471271271)
+      const res=await f.run({symbol,currency,side:'buy',orderType,limitPrice:limit,quantityMode:'shares',shares:o.net,maxSpend:o.amount})
+      assert.equal(res.success,true)
+      if(limit)assert.equal((await f.run({},'executeLimitOrders')).executed,1)
+      assert.equal(f.balances()[symbol.toLowerCase()],expected)
+      assert.equal(f.balances()[key],10000-o.amount)
+      assert.deepEqual(movement(activity(f.db.Transaction.rows[0])),[o.amount,expected])
+    })
+  }
+}
+test('old target estimate cannot fall through to a 9 share fill, small budgets and fractional sells do not post',async()=>{
+  const f=fixture('executeStockTrade',{mrna:12})
+  for(const orderType of ['market','limit']){
+    for(const params of [{side:'buy',spendAmount:2485.51,shares:9.9999906968},{side:'buy',spendAmount:1},{side:'sell',shares:1.1}]){
+      const result=await f.run({symbol:'MRNA',currency:'USD',orderType,limitPrice:248.30268,...params})
+      assert.equal(result.success,false)
+    }
+  }
+  assert.equal(f.db.Transaction.rows.length,0)
+  assert.equal(f.db.WalletPosting.rows.length,0)
+})
+test('whole-share budget boundary uses actual fee-inclusive charge',()=>{
+  assert.equal(budgetBuy(2485.51,248.30268).net,9)
+  assert.equal(budgetBuy(wholeShareBuy(10,248.30268).amount,248.30268).net,10)
+  assert.equal(budgetBuy(123,248.30268),null)
 })

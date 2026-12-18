@@ -17,6 +17,10 @@ export function quantity(n,key) {
   if(n && Number(text.replaceAll(',',''))===0) return (n<0?'−':'')+'<'+(10**-digits).toFixed(digits)
   return text + (type==='stock' && rounded!==n?'⁺':'')
 }
+export function walletUnits(n,key) {
+  if(!Number.isFinite(n)) return '—'
+  return kind(key)==='stock' ? Math.trunc(n).toLocaleString('en-US') : quantity(n,key)
+}
 // Available cash must never suggest more spendable cents than the wallet holds.
 const spendable = new Intl.NumberFormat('en-US',{
   minimumFractionDigits:2,maximumFractionDigits:2,roundingMode:'trunc'

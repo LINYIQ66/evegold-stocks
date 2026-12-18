@@ -13,7 +13,11 @@ export default function CreditDesk({group,user,prices,rows,ready,busy,onSubmit})
   const [qty,setQty]=useState('')
   const [cash,setCash]=useState('')
   const [review,setReview]=useState(null)
-  const free=s => user?.wallet_balances?.[keyFor(group,s)] || 0
+  const stock=group==='stock'
+  const free=s => {
+    const n=user?.wallet_balances?.[keyFor(group,s)] || 0
+    return stock?Math.floor(n):n
+  }
   const symbols=[...assets[group]].sort((a,b)=>Number(free(b)>0)-Number(free(a)>0))
   const symbol=choice || symbols[0]
   const price=quote({group,symbol},prices)
@@ -23,6 +27,7 @@ export default function CreditDesk({group,user,prices,rows,ready,busy,onSubmit})
   const max=Math.min(AUTO_CAP,ceiling(units,price))
   const ratio=value>0 ? principal/value*100 : 0
   const reason=user?.account_status==='suspended' || (user && user.kyc_status!=='approved') ? '借入前请先完成账户认证' : rows.some(r=>r.status!=='active') ? '有借据待核账，暂停重复办理，请联系客服' : !ready ? '账户或借据尚未加载，暂不可办理' : !price ? '暂无可用报价，请刷新' :
+    stock&&(!Number.isSafeInteger(units)||units<1)?'股票抵押数量必须是正整数':
     !(units>0 && Number.isFinite(units) && units===Number(units.toFixed(8))) ? '请输入抵押数量，最多 8 位小数' :
     units>free(symbol) ? '可用持仓不足' : !(principal>0 && principal===Number(principal.toFixed(2))) ? '请输入借款金额，最多两位小数' :
     principal>AUTO_CAP ? '单笔自动审批上限为 500,000' : principal>max ? '借款超过抵押市值的 70%' : ''
@@ -33,7 +38,7 @@ export default function CreditDesk({group,user,prices,rows,ready,busy,onSubmit})
     onSubmit(review)
   }
   return <div className="space-y-4">
-    <p className="text-sm text-slate-600">最高抵押率 70% · 单笔 ≤ 500,000 USD 或 USDT，审核通过后自动到账 · 仅限已认证账户。整股显示带 ⁺ 表示含零股，提交前请核对实际抵押数量。</p>
+    <p className="text-sm text-slate-600">最高抵押率 70% · 单笔 ≤ 500,000 USD 或 USDT，审核通过后自动到账 · 仅限已认证账户。{stock?'仅可抵押整股，历史零股不计入可借额度。':''}</p>
     <section className="grid gap-4 lg:grid-cols-[1.15fr_1fr]">
       <div className="rounded-2xl bg-white border p-5 space-y-4 text-sm">
         <h2 className="text-lg font-semibold">{group==='crypto'?'加密货币':'代币化美股'}抵押</h2>
@@ -46,10 +51,10 @@ export default function CreditDesk({group,user,prices,rows,ready,busy,onSubmit})
           <span>单价 {usd(price)}</span><span>全部可借 {price ? usd(Math.min(AUTO_CAP,ceiling(free(symbol),price))) : '—'}</span>
         </div>
         <label className="block">抵押数量 · {symbol}
-          <input type="number" inputMode="decimal" min="0" step="any" placeholder="0.00" className={field} value={qty} onChange={e=>setQty(e.target.value)}/>
+          <input type="number" inputMode={stock?'numeric':'decimal'} min={stock?1:0} step={stock?1:'any'} placeholder={stock?'整股数量':'0.00'} className={field} value={qty} onChange={e=>setQty(e.target.value)}/>
         </label>
         <div className="grid grid-cols-4 gap-2">
-          {[25,50,75,100].map(p=><button key={p} className="bg-slate-100 py-2 rounded-lg hover:bg-teal-100" disabled={!free(symbol)} onClick={()=>setQty(String(Math.floor(free(symbol)*p*1e6)/1e8))}>{p}%</button>)}
+          {[25,50,75,100].map(p=><button key={p} className="bg-slate-100 py-2 rounded-lg hover:bg-teal-100" disabled={!free(symbol)} onClick={()=>setQty(String(stock?Math.floor(free(symbol)*p/100):Math.floor(free(symbol)*p*1e6)/1e8))}>{p}%</button>)}
         </div>
         <label className="block">到账币种
           <select className={field} value={currency} onChange={e=>setCurrency(e.target.value)}><option>USD</option><option>USDT</option></select>

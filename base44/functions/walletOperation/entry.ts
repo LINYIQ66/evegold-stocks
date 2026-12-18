@@ -1,3 +1,4 @@
+import { kind } from '../../shared/statement.js'
 import { postWallet } from '../../shared/posting.js'
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.67'
 
@@ -103,6 +104,7 @@ export default async function(req) {
       const key=String(body.asset).toLowerCase()
       const credit=action==='credit'
       check(/^(crypto_)?[a-z0-9]{1,15}$/.test(key) && positive(body.amount))
+      check(kind(key)!=='stock' || Number.isSafeInteger(body.amount),'股票仅允许整股调整')
       check(['wallet','locked'].includes(body.balanceType))
       change(body.balanceType==='wallet'?wallet:locked,key,credit?body.amount:-body.amount)
       started=true
@@ -142,6 +144,7 @@ export default async function(req) {
       check(['USD','USDT'].includes(currency) && !(typeof symbol !== 'string' || !/^[A-Z][A-Z0-9.-]{0,14}$/.test(symbol) || ["USD","USDT","EVE","EUR","GBP","AUD","NZD","CAD","SGD","HKD","JPY","THB","AED","CNH","CNY","TWD","INR","MYR","VND","IDR","LAK","CHF","GOLD","SILVER","PLATINUM","PALLADIUM","XAU","XAG","SKHYV"].includes(symbol)))
       check(['buy','sell'].includes(meta.side) && positive(meta.limitPrice))
       if (action==='edit') {
+        if (meta.side==='sell' && !Number.isSafeInteger(meta.shares)) return reject('旧零股挂单请先撤单。')
         if (meta.quantityMode==='shares') return reject('整股限价单改价请先撤单，再重新挂单。')
         check(positive(body.price))
         await claim(db.Transaction,row,{exchange_rate:body.price,description:JSON.stringify({...meta,limitPrice:body.price,modifiedAt:new Date().toISOString()})})

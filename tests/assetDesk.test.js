@@ -16,10 +16,12 @@ test('available inventory excludes funds reserved or locked, without duplicating
   assert.equal(balance(user,'CRWV',[tx(12)]).free,null)
 })
 const base={asset:instrument('CRWV'),side:'buy',price:54.15,currency:'USD',amount:4163.24}
-test('stock quote debits exactly the approved budget including the fee',()=>{
+test('stock estimate fits whole shares including the fee within the budget',()=>{
   const b=estimate(base)
-  assert.ok(Math.abs(b.fee-4.16324)<1e-10)
-  assert.ok(Math.abs(b.net*b.rate+b.fee-base.amount)<1e-9)
+  assert.equal(b.net,76)
+  assert.ok(b.amount<base.amount)
+  assert.ok(Math.abs(b.fee-b.amount*.001)<1e-10)
+  assert.ok(Math.abs(b.net*b.rate+b.fee-b.amount)<1e-9)
   const s=estimate({...base,currency:'USDT',side:'sell',amount:5})
   assert.equal(s.to,'USDT')
   assert.equal(s.rate,base.price*.997)
