@@ -1,0 +1,130 @@
+{
+  "name": "RwaIssuance",
+  "type": "object",
+  "properties": {
+    "user_email": {
+      "type": "string",
+      "description": "Email of the user who issued the RWA token."
+    },
+    "project_name": {
+      "type": "string"
+    },
+    "token_name": {
+      "type": "string"
+    },
+    "symbol": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "asset_type": {
+      "type": "string",
+      "enum": [
+        "gold_precious_metals",
+        "commodities",
+        "real_estate",
+        "funds_treasuries",
+        "custom"
+      ]
+    },
+    "underlying_asset": {
+      "type": "string"
+    },
+    "total_supply": {
+      "type": "string"
+    },
+    "decimals": {
+      "type": "number"
+    },
+    "recipient_address": {
+      "type": "string"
+    },
+    "owner_address": {
+      "type": "string"
+    },
+    "contract_address": {
+      "type": "string"
+    },
+    "tx_hash": {
+      "type": "string"
+    },
+    "network": {
+      "type": "string",
+      "enum": [
+        "sepolia"
+      ],
+      "default": "sepolia"
+    },
+    "chain_id": {
+      "type": "number"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "submitted",
+        "minted",
+        "failed"
+      ],
+      "enumColors": [
+        "yellow",
+        "blue",
+        "green",
+        "red"
+      ],
+      "default": "pending"
+    },
+    "explorer_tx_url": {
+      "type": "string"
+    },
+    "explorer_address_url": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "user_email",
+    "project_name",
+    "symbol",
+    "asset_type",
+    "network",
+    "status"
+  ],
+  "rls": {
+    "create": {
+      "$and": [
+        {
+          "data.user_email": "{{user.email}}"
+        },
+        {
+          "data.status": "minted"
+        },
+        {
+          "data.network": "sepolia"
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.user_email": "{{user.email}}"
+        }
+      ]
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

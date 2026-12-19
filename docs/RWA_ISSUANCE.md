@@ -1,0 +1,48 @@
+# Ethereum RWA issuance
+
+This feature lets a signed-in user issue an ERC-20 RWA token from the crypto section.
+
+## What the user does
+
+1. Open **RWA 发币** from the sidebar, Trading, or Wallet.
+2. Connect a browser wallet that injects `window.ethereum` (MetaMask is sufficient).
+3. Switch the wallet to **Sepolia**. The page requests this automatically.
+4. Enter project information: name, symbol, introduction, asset type, underlying asset details, mint amount, decimals, and recipient address.
+5. Click **部署合约并铸造**. The wallet signs a real contract-creation transaction. The constructor writes the project metadata and mints the initial supply.
+6. After the receipt is confirmed, the app stores the project, contract address, transaction hash, network, and status. The result includes Sepolia Etherscan links.
+
+Supported asset types:
+
+- Gold and precious metals
+- Other commodities
+- Real estate
+- Funds and treasuries
+- Custom projects
+
+KYC is not required for this feature.
+
+## Networks
+
+- Default and supported issuance network: **Sepolia** (`chainId` 11155111).
+- Ethereum mainnet is not enabled.
+- No mainnet private key is stored in this repository.
+- The app does not hold a deployer key. If no server signer is configured, the connected wallet signs deployment and mint.
+
+## What must be available
+
+- A browser wallet with `window.ethereum`
+- Sepolia ETH for gas
+- Base44 `RwaIssuance` entity synced from `base44/entities/RwaIssuance.jsonc`
+- Base44 function `recordRwaIssuance` for server-side receipt checks
+
+If the Base44 function is not published yet, the page still requires a real wallet receipt. It will not invent a transaction hash.
+
+## Local verification
+
+```bash
+npm install
+npm run compile:rwa
+npm test
+```
+
+`tests/rwaIssuance.test.js` compiles the contract and deploys plus mints on a local Ganache chain.

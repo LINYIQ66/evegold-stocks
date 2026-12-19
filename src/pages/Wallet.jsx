@@ -303,6 +303,14 @@ export default function Wallet() {
             </Tabs>
           </motion.div>
 
+          <div className="mt-8 rounded-xl border bg-white/80 p-5 shadow-lg flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div>
+              <h2 className="font-semibold text-slate-900">以太坊 RWA 发币</h2>
+              <p className="text-sm text-slate-600 mt-1">在加密货币区定义项目合约，并由已连接钱包在 Sepolia 完成真实铸造。</p>
+            </div>
+            <Link to="/RwaIssuance" className="inline-flex items-center justify-center rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800">打开发币页</Link>
+          </div>
+
           <AveTokenExplorer />
         </div>
       </div>

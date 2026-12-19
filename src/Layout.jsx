@@ -19,7 +19,8 @@ import {
   ChevronDown,
   BarChart2,
   Code2,
-  Building2
+  Building2,
+  Coins
 } from "lucide-react";
 import {
   Sidebar,
@@ -174,6 +175,7 @@ const AppLayout = ({ children, page }) => {
     { title: t('sidebar.home'), url: createPageUrl("Home"), icon: Home, page: 'Home' },
     { title: t('sidebar.wallet'), url: createPageUrl("Wallet"), icon: Wallet, page: 'Wallet' },
     { title: t('sidebar.trading'), url: createPageUrl("Trading"), icon: ArrowLeftRight, page: 'Trading' },
+    { title: t('sidebar.rwa_issuance'), url: createPageUrl("RwaIssuance"), icon: Coins, page: 'RwaIssuance' },
     { title: t('sidebar.physical'), url: createPageUrl("Physical"), icon: Package, page: 'Physical' },
     { title: t('sidebar.loan'), url: createPageUrl("Lending"), icon: Banknote, page: 'Lending' },
     { title: t('sidebar.us_stocks'), url: createPageUrl("USStocks"), icon: BarChart2, page: 'USStocks' },

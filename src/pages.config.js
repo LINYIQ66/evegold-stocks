@@ -60,6 +60,7 @@ import Guide from './pages/Guide';
 import DailyStatement from './pages/DailyStatement';
 import USStocks from './pages/USStocks';
 import ApiDocs from './pages/ApiDocs';
+import RwaIssuance from './pages/RwaIssuance';
 import __Layout from './Layout.jsx';
 
 
@@ -77,6 +78,7 @@ export const PAGES = {
     "DailyStatement": DailyStatement,
     "USStocks": USStocks,
     "ApiDocs": ApiDocs,
+    "RwaIssuance": RwaIssuance,
 }
 
 export const pagesConfig = {

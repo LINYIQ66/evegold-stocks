@@ -1,11 +1,11 @@
-import {useNavigate} from 'react-router-dom'
+import {useNavigate, Link} from 'react-router-dom'
 import {assetUrl} from '@/lib/assetDesk'
 import AssetArt from '@/components/common/AssetArt';
 import React, { useState, useEffect } from "react";
 import { User } from "@/entities/all";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Zap } from "lucide-react";
+import { Zap, Coins } from "lucide-react";
 import { motion } from "framer-motion";
 import { getMetalPrices } from "@/functions/getMetalPrices";
 import { getCryptoPrices } from "@/functions/getCryptoPrices";
@@ -167,6 +167,16 @@ export default function Trading() {
         </div>
 
         <CryptoMarket coins={cryptoCoins} loading={cryptoLoading} onSelect={handleSymbolClick} />
+
+        <Card className="mb-8 bg-white border-0 shadow-lg">
+          <CardContent className="p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2"><Coins className="w-5 h-5" />以太坊 RWA 发币</h2>
+              <p className="text-sm text-slate-600 mt-1">填写项目介绍后，用自己的钱包在 Sepolia 部署 ERC-20 合约并铸造。支持贵金属、大宗商品、房地产、基金国债和自定义项目。当前不要求 KYC。</p>
+            </div>
+            <Link to="/RwaIssuance" className="inline-flex items-center justify-center rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800">进入发币</Link>
+          </CardContent>
+        </Card>
 
         {/* Swap Interface and Trading Tips */}
         <div className="grid lg:grid-cols-3 gap-8 mb-8">

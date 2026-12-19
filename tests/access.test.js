@@ -5,7 +5,7 @@ import { transformSync } from 'esbuild'
 const source=p=>readFileSync(new URL('../base44/'+p,import.meta.url),'utf8')
 const schema=n=>JSON.parse(source('entities/'+n+'.jsonc'))
 test('sensitive entities have explicit CRUD access policies',()=>{
-  for(const name of ['Loan','Stake','Transaction','PhysicalRedemption','AuditLog','FundRequest','SupportTicket','Company','SecuredLoan','WalletPosting']){
+  for(const name of ['Loan','Stake','Transaction','PhysicalRedemption','AuditLog','FundRequest','SupportTicket','Company','SecuredLoan','WalletPosting','RwaIssuance']){
     const {rls}=schema(name)
     if(name==='AuditLog'){
       assert.equal(rls.update,false)
