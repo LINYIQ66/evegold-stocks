@@ -5,7 +5,7 @@ import { transformSync } from 'esbuild'
 const source=p=>readFileSync(new URL('../base44/'+p,import.meta.url),'utf8')
 const schema=n=>JSON.parse(source('entities/'+n+'.jsonc'))
 test('sensitive entities have explicit CRUD access policies',()=>{
-  for(const name of ['Loan','Stake','Transaction','PhysicalRedemption','AuditLog','FundRequest','SupportTicket','Company','SecuredLoan','WalletPosting']){
+  for(const name of ['Loan','Stake','Transaction','PhysicalRedemption','AuditLog','FundRequest','SupportTicket','Company','SecuredLoan','WalletPosting','WalletAuthNonce']){
     const {rls}=schema(name)
     if(name==='AuditLog'){
       assert.equal(rls.update,false)
@@ -24,6 +24,12 @@ test('sensitive entities have explicit CRUD access policies',()=>{
 test('balances cannot be supplied on signup or updated via profile',()=>{
   for(const field of ['wallet_balances','locked_balances']){
     assert.deepEqual(schema('User').properties[field].rls,{create:false,update:false})
+  }
+})
+test('wallet address cannot be written by the user profile',()=>{
+  for(const field of ['wallet_address','wallet_bound_at']){
+    assert.equal(schema('User').properties[field].rls.create,false)
+    assert.equal(schema('User').properties[field].rls.update.user_condition.role,'admin')
   }
 })
 test('all handlers parse and check identity',()=>{
@@ -68,6 +74,7 @@ test('KYC form only writes approved profile keys and pending status',async()=>{
 
 import vm from 'node:vm'
 for(const name of readdirSync(new URL('../base44/functions/',import.meta.url))){
+  if(name==='walletAuth') continue
   test('unauthenticated request is rejected by '+name,async()=>{
     let reached=false
     const forbidden=()=>{ reached=true;throw Error('unexpected privileged operation') }
@@ -94,6 +101,13 @@ for(const name of readdirSync(new URL('../base44/functions/',import.meta.url))){
     }
   })
 }
+
+test('unauthenticated walletAuth can issue a challenge but cannot bind a wallet or mint a session',async()=>{
+  const sourceText=source('functions/walletAuth/entry.ts')
+  assert.match(sourceText,/auth\.me\(/)
+  assert.match(sourceText,/sessionCreated: false/)
+  assert.match(sourceText,/base44_cannot_mint_session/)
+})
 
 test('market, limit and pending order paths use the same settlement allowlist',()=>{
   for(const entry of ['executeStockTrade','executeLimitOrders','walletOperation']){

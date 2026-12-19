@@ -575,6 +575,31 @@
         "create": false,
         "update": false
       }
+    },
+    "wallet_address": {
+      "type": "string",
+      "description": "Ethereum address bound after a verified Sign-In with Ethereum signature. Users cannot set this field directly.",
+      "rls": {
+        "create": false,
+        "update": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      }
+    },
+    "wallet_bound_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the wallet address was last bound after signature verification.",
+      "rls": {
+        "create": false,
+        "update": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      }
     }
   },
   "required": [

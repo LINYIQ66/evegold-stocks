@@ -28,6 +28,10 @@ VITE_BASE44_APP_BASE_URL=https://my-to-do-list-81bfaad7.base44.app
 
 Run the app: `npm run dev`
 
+**Web3 wallet login**
+
+The guest sign-in screen keeps the existing Base44 login and adds MetaMask / `window.ethereum` Sign-In with Ethereum. The server issues a single-use nonce, verifies `personal_sign`, and binds the recovered address to the current Base44 user. A connected address alone is not treated as login. Base44 cannot mint an app session from a wallet signature, so wallet verification without an existing platform session does not open wallet, trading, or account pages. Publish the `WalletAuthNonce` entity, `walletAuth` function, and User `wallet_address` fields before using this in production.
+
 **Publish your changes**
 
 Open [Base44.com](http://Base44.com) and click on Publish.

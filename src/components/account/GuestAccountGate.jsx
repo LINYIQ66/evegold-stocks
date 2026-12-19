@@ -3,6 +3,7 @@ import { ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { GoldOrbit } from '@/components/common/AssetArt';
 import LegalDraftLinks from '@/components/legal/LegalDraftLinks';
+import WalletLoginPanel from '@/components/account/WalletLoginPanel';
 
 const LOGO = 'https://qtrypzzcjebvfcihiynt.supabase.co/storage/v1/object/public/base44-prod/public/a0d6759fb_Screenshot2025-08-23105026.png';
 
@@ -13,6 +14,7 @@ export default function GuestAccountGate({ onLogin }) {
       <GoldOrbit/>
       <h1 className="text-2xl font-semibold">欢迎回来</h1>
       <Button type="button" onClick={onLogin} className="mt-6 h-12 w-full rounded-xl text-base font-bold">登录或注册 <ArrowRight aria-hidden="true" /></Button>
+      <WalletLoginPanel onExistingLogin={onLogin} />
       <LegalDraftLinks/>
     </section>
   </main>
