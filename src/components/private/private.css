@@ -153,3 +153,7 @@
  .pm .pm-upload{font-size:12px}
 }
 @media(prefers-reduced-motion:reduce){.pm *{animation:none!important;transition:none!important}}
+.pm .pm-tabs{flex-wrap:wrap;justify-content:flex-start;gap:0 4px}
+.pm details.pm-note{display:block}
+.pm details.pm-note summary svg{display:inline}
+@media(max-width:660px){.pm .pm-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}.pm .pm-tabs button{padding:8px 3px;white-space:normal;background:#ffffffa3;min-height:38px;border-radius:9px}.pm .pm-tabs button[aria-current]{background:#d4f5ea}.pm .pm-tabs button[aria-current]:after{display:none}.pm .pm-tabs button:nth-last-child(1):nth-child(5){grid-column:span 2}}

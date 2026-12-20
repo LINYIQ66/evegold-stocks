@@ -4,7 +4,7 @@ import { Back, Skyline, usePM } from './PrivateMarkets'
 import { samples, advance, transact, ticket, emptyBook, ledgerCsv } from './market'
 
 function disclaimer(t){
-  return <p className="pm-note"><Info size={15}/>{t('虚构示例 · 仅供模拟，不接受真实订单。刷新后清空模拟记录。','Fictional examples only. No live orders. Simulation clears on refresh.')}</p>
+  return <details className="pm-note"><summary><Info size={15}/> {t('演练规则','Simulation rules')}</summary>{t('示例不产生真实订单，刷新即重置。','Examples only. No real orders. Refresh resets the session.')}</details>
 }
 function useLabels(){
   const {t}=usePM()
@@ -53,6 +53,7 @@ function Instrument({b}){
       </section>
       <section className="pm-panel">
         <div className="pm-line"><h2>{t('模拟委托','Practice ticket')}</h2><small>Q{book.period} · {t('持有','Units')} {held}</small></div>
+        <small>{t('不扣款 · 刷新重置','No charge · Resets on refresh')}</small>
         {closed?<p>{t('此阶段已结束，可在我的债券重置演练。','Closed. Reset in Portfolio.')}</p>:<>
           {!primary&&<div className="pm-options">{['buy','sell'].map(s=><button key={s} aria-pressed={side===s} onClick={()=>{setSide(s);setDone('')}}>{labels[s]} · {((s==='buy'?b.ask:b.bid)/100).toFixed(2)}</button>)}</div>}
           <label>{t('份数 · 整数','Whole units')}<input inputMode="numeric" type="number" min={primary?b.min:1} step="1" value={qty} onChange={e=>{setQty(e.target.value);setDone('')}}/></label>
@@ -100,13 +101,12 @@ export default function Exchange(){
   const [sort,setSort]=useState('default')
   const bond=samples.find(b=>b.id===detail)
   if(bond)return <Instrument b={bond}/>
-  if(tab==='portfolio')return <>{disclaimer(t)}<Portfolio/></>
+  if(tab==='portfolio')return <Portfolio/>
   const results=samples.filter(b=>(sector==='all'||sector===b.sector)&&(!currency||currency===b.currency)&&
     [b.cn,b.en,b.region,b.id,b.currency].join(' ').toLowerCase().includes(query.toLowerCase().trim()))
   if(sort==='rate')results.sort((a,b)=>b.bps-a.bps)
   if(sort==='term')results.sort((a,b)=>a.months-b.months)
   return <>
-    {disclaimer(t)}
     <div className="pm-filter">
       <label className="pm-search"><Search size={16}/><input type="search" placeholder={t('名称、地区或代码','Name, region, code')} aria-label={t('查找项目','Search')} value={query} onChange={e=>setQuery(e.target.value)}/></label>
       <select aria-label={t('币种','Currency')} value={currency} onChange={e=>setCurrency(e.target.value)}><option value="">{t('币种','FX')}</option>{samples.map(b=><option key={b.id}>{b.currency}</option>)}</select>

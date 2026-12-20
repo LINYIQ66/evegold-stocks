@@ -1,3 +1,4 @@
+import {validDesign,cashPlan,cycles,profileFor} from './projectTerms.js'
 // All monetary inputs use major currency units. Indicative scenarios never grant credit.
 export const currencies = ['SGD','USD','HKD','EUR','GBP','JPY','AUD','CAD','AED','MYR','CNH','CHF','INR','IDR','THB','NZD']
 export const sectors=['company','property']
@@ -6,7 +7,7 @@ export const stages=['draft','submitted','review','changes','diligence','ready',
 export const canApply=role=>['admin','user','customer_admin','dealer'].includes(role)
 export const editable=s=>['draft','changes'].includes(s)
 export const reviewMoves={submitted:['review','changes'],review:['diligence','changes','declined'],diligence:['ready','changes','declined']}
-export const textLimits={company:120,registration:60,project:110,purpose:1200,repayment:900,contact:100,location:150,assumptions:500}
+export const textLimits={company:120,registration:60,project:110,purpose:1200,repayment:900,contact:100,location:150,assumptions:500,headline:72,teaser:300}
 export const amounts=['amount','income','cash','debt','factor','months','revenue']
 const round=n=>Math.round(n*100)/100
 export function sanitize(raw) {
@@ -27,6 +28,12 @@ export function sanitize(raw) {
   }
   if(data.sector==='property'){data.cash='';data.revenue=''}
   else data.location=''
+  if(raw.design!=null){
+    if(!validDesign(raw.design,data.sector)||!cycles.includes(raw.cycle)||!['equal','bullet'].includes(raw.amort))throw Error('invalid')
+    const rate=raw.rate??''
+    if(rate!==''&&(!['number','string'].includes(typeof rate)||!/^\d{1,3}(\.\d{1,2})?$/.test(String(rate))||+rate>100))throw Error('invalid')
+    Object.assign(data,{design:raw.design,rate:rate===''?'':Number(rate),cycle:raw.cycle,amort:raw.amort})
+  }
   return data
 }
 
@@ -43,6 +50,8 @@ export function missingFields(data){
     if(!(Number(data.revenue)>0))bad.push('revenue')
   }
   if(data.factor>100 || data.factor<0.1)bad.push('factor')
+  if(data.design&&!cashPlan(data))bad.push('rate')
+  if((data.headline||data.teaser)&&!profileFor(data))bad.push('teaser')
   return [...new Set(bad)]
 }
 

@@ -1,15 +1,16 @@
+import { profileFor, galleryStates } from '../../shared/projectTerms.js'
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.67'
 import { sanitize, missingFields, estimateProject, analysisMetrics, canMove, canApply, editable, categories, stages } from '../../shared/privateMarkets.js'
 import { withVerificationGuard } from '../../shared/verificationGuard.js'
 
 const ok=data=>Response.json({success:true,...data},{headers:{'Cache-Control':'no-store'}})
 const fail=(error,status=400)=>Response.json({success:false,error},{status})
-const summary=['id','stage','revision','title','region','sector','currency','amount','updated_date']
+const summary=['id','stage','revision','title','region','sector','currency','amount','updated_date','visibility']
 const project=(row,admin)=>{
   const selected=Object.fromEntries(summary.map(k=>[k,row[k]]))
-  return {...selected,payload:row.payload,valuation:row.valuation,analysis:row.analysis,
+  return {...selected,payload:row.payload,release:row.profile?.title?{headline:row.profile.title,teaser:row.profile.description}:null,valuation:row.valuation,analysis:row.analysis,
     attachments:Object.keys(row.attachments||{}).filter(k=>categories.includes(k)),
-    events:(row.events||[]).map(({at,stage,note,actor,snapshot})=>({at,stage,note,...(admin?{actor,snapshot}:{})})),
+    events:(row.events||[]).map(({at,stage,note,actor,snapshot,visibility})=>({at,stage,note,visibility,...(admin?{actor,snapshot}:{})})),
     ...(admin?{contact:row.contact}:{})}
 }
 const validId=v=>typeof v==='string'&&/^[a-zA-Z0-9_-]{6,90}$/.test(v)
@@ -45,6 +46,12 @@ export default async function(req){
     const db=client.asServiceRole.entities
     const table=db.FinanceApplication
     const owner={owner_id:me.id}
+    if(action==='gallery'){
+      const offset=body.offset??0
+      if(!Number.isInteger(offset)||offset<0||offset>10000)return fail('invalid')
+      const rows=await table.filter({stage:'ready',visibility:'visible'},'-updated_date',13,offset,['id','profile'])
+      return ok({rows:rows.slice(0,12).flatMap(({id,profile:p})=>p?[{id,title:p.title,description:p.description,design:p.design,sector:p.sector,region:p.region}]:[]),more:rows.length>12})
+    }
     if(action==='list'){
       const {scope,stage,offset=0}=body
       if(scope==='review'&&!admin)return fail('role',403)
@@ -52,6 +59,11 @@ export default async function(req){
       if(stage&&(!stages.includes(stage)||scope==='review'&&stage==='draft'))return fail('invalid')
       const query=scope==='mine'?{...owner}:{stage:{$in:stages.slice(1)}}
       if(stage)query.stage=stage
+      if(body.visibility){
+        if(!galleryStates.includes(body.visibility))return fail('invalid')
+        query.visibility=body.visibility
+        query.stage='ready'
+      }
       const rows=await table.filter(query,'-updated_date',16,offset,summary)
       return ok({rows:rows.slice(0,15).map(r=>Object.fromEntries(summary.map(k=>[k,r[k]]))),more:rows.length>15})
     }
@@ -96,6 +108,32 @@ export default async function(req){
       return ok({row:{...project(fresh,!own),own,canFinalize:canMove(fresh,me,'ready')}})
     }
     const event=(stage,note,snapshot={})=>[...(row.events||[]),{stage,at:new Date().toISOString(),actor:me.id,note,snapshot}]
+    if(action==='profile'){
+      const state=row.visibility||'private', to=body.visibility
+      const adminAction=admin&&!own
+      if(row.stage!=='ready'||!galleryStates.includes(to)||(to==='requested'&&row.events?.length>=96))return fail('transition',403)
+      const request=own&&to==='requested'&&['private','paused'].includes(state)
+      const publish=adminAction&&to==='visible'&&state==='requested'
+      const pause=(own||adminAction)&&to==='paused'&&['visible','requested'].includes(state)
+      if(!request&&!publish&&!pause)return fail('transition',403)
+      const note=typeof body.note==='string'?body.note.trim():''
+      if((adminAction&&note.length<4)||note.length>600)return fail('note')
+      if(!pause&&body.consent!==true)return fail('consent')
+      const source={...row.payload}
+      if(request&&body.release!=null){
+        if(typeof body.release.headline!=='string'||typeof body.release.teaser!=='string')return fail('invalid')
+        source.headline=body.release.headline
+        source.teaser=body.release.teaser
+      }else if(row.profile?.title){
+        source.headline=row.profile.title
+        source.teaser=row.profile.description
+      }
+      const profile=profileFor(source)
+      if(!pause&&!profile)return fail('incomplete')
+      const logged=[...(row.events||[]),{stage:'ready',at:new Date().toISOString(),actor:me.id,note,visibility:to,
+        snapshot:{profile,from:state,to,revision:row.revision,consent:pause?'withdraw':'profile-v1'}}]
+      return await commit({visibility:to,profile:profile||{},events:logged})
+    }
     if(action==='move'){
       if(!canMove(row,me,body.stage))return fail('transition',403)
       const note=typeof body.note==='string'?body.note.trim():''

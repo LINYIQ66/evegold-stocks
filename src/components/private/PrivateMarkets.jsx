@@ -52,29 +52,31 @@ export default function PrivateMarkets(){
   const {language}=useLanguage()
   const [params,setParams]=useSearchParams()
   const [book,setBook]=useState(emptyBook)
+  const guard=React.useRef(null)
   const reduced=useReducedMotion()
   const zh=language==='zh', t=(cn,en)=>zh?cn:en
   const admin=user?.role==='admin', apply=canApply(user?.role)
   const tabs=[['market',t('新发行','Issues'),Globe2],['secondary',t('二级市场','Resale'),Layers],['portfolio',t('我的债券','Portfolio'),Landmark],
-    ...(apply?[['apply',t('企业融资','Apply'),Building2]]:[]),...(admin?[['review',t('项目审核','Review'),FileCheck2]]:[])]
+    ...(apply?[['apply',t('企业发布台','Studio'),Building2],['gallery',t('项目展厅','Gallery'),Globe2]]:[]),...(admin?[['review',t('管理后台','Admin'),FileCheck2]]:[])]
   const tab=tabs.some(([key])=>key===params.get('tab'))?params.get('tab'):'market'
   const amount=(value,currency='SGD')=>Number.isFinite(value)?new Intl.NumberFormat(zh?'zh-CN':'en-US',{style:'currency',currency,currencyDisplay:'code',maximumFractionDigits:2,minimumFractionDigits:0}).format(value):'—'
   const go=(next,extra={})=>{
+    if(guard.current&&!guard.current())return
     setParams({tab:next,...extra})
     window.scrollTo(0,0)
     document.querySelector('.eve-page')?.scrollTo(0,0)
   }
-  const finance=['apply','review'].includes(tab)
+  const finance=['apply','review','gallery'].includes(tab)
   const detail=params.get('id')
-  return <Context.Provider value={{t,zh,user,admin,amount,tab,go,detail,book,setBook}}>
+  return <Context.Provider value={{t,zh,user,admin,amount,tab,go,guard,detail,book,setBook}}>
     <div className="pm min-h-screen"><div className="pm-inner">
-      <div className="pm-top"><span><Globe2 size={16}/> EVE　/　PRIVATE MARKETS</span><span className="pm-dot">{finance?t('申请管理','Applications'):t('演练环境','Simulation')}</span></div>
+      <div className="pm-top"><span><Globe2 size={16}/> EVE　/　PRIVATE MARKETS</span><span className="pm-dot">{tab==='gallery'?t('项目简介','Profiles'):finance?t('申请管理','Applications'):t('演练环境','Simulation')}</span></div>
       {!detail&&tab==='market'&&<header className="pm-hero">
         <Skyline/>
         <div><span className="pm-kicker">EVE　 /　 GLOBAL CREDIT</span>
         <h1>{t('私人资本市场','Private markets')}</h1>
-        <p>{t('探索企业与房地产融资，演练从认购到还本的全过程。','Explore private credit from issuance to repayment.')}</p>
-        {apply&&<button className="pm-cta" onClick={()=>go('apply',{id:'new'})}>{t('申请融资','Raise capital')} <ArrowUpRight size={17}/></button>}</div>
+        <p>{t('企业融资与房地产项目，查看条款和现金流。','Explore business and property projects and review their cash flows.')}</p>
+        {apply&&<button className="pm-cta" onClick={()=>go('apply')}>{t('企业发布台','Issuer studio')} <ArrowUpRight size={17}/></button>}</div>
       </header>}
       <nav className="pm-tabs" aria-label={t('私人市场','Private markets')}>
         {tabs.map(([key,title,Icon])=><button key={key} aria-current={tab===key?'page':undefined} onClick={()=>go(key)}><Icon size={17}/>{title}</button>)}

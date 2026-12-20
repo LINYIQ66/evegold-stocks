@@ -122,3 +122,55 @@ test('property documents, correction cycle, private access and independent signo
  assert.equal((await act(alice,'get')).row.events[0].actor,undefined)
  assert.equal((await act(admin,'get')).row.events[0].snapshot.payload.project,property.project)
 })
+
+import {cashPlan,profileFor} from '../base44/shared/projectTerms.js'
+const issuer={...corporate,design:'equipment',amount:1000000,months:12,cycle:'3',amort:'bullet',rate:'6.00',
+  headline:'Production expansion',teaser:'Installing a new production line in Singapore.'}
+test('proposed terms, final stub, penny conservation and zero rate',()=>{
+  const plan=cashPlan(sanitize(issuer))
+  assert.equal(plan.total,106000000)
+  assert.deepEqual(plan.rows.map(r=>r.interest),[1500000,1500000,1500000,1500000])
+  assert.equal(cashPlan({...issuer,months:13}).rows.at(-1).interest,500000)
+  for(const cycle of ['1','3','6','12'])for(const rate of [0,6.25,100]){
+    const example=cashPlan({...issuer,rate,cycle,amount:101.23,months:29,amort:'equal'})
+    assert.equal(example.rows.at(-1).balance,0)
+    assert.equal(example.rows.reduce((a,r)=>a+r.due,0),example.total)
+    assert.equal(example.total-example.interest,10123)
+  }
+  for(const rate of [1.001,-1,'1e2',101])assert.throws(()=>sanitize({...issuer,rate}))
+  assert.ok(missingFields(sanitize({...issuer,rate:''})).includes('rate'))
+  assert.throws(()=>sanitize({...issuer,design:'office'}))
+  assert.equal(profileFor({...issuer,teaser:'offer 9% contact me now'}),null)
+})
+test('publication is separate, opt-in, moderated, revocable and excludes confidential terms',async()=>{
+  const {rows,call,create}=fixture()
+  const {row}=await create(alice,issuer)
+  const outsider={...alice,id:'member_2'}
+  const change=(u,visibility,over={})=>call(u,{id:row.id,action:'profile',visibility,revision:rows[0].revision,consent:true,note:'approved profile',...over})
+  const gallery=()=>call(outsider,{action:'gallery'})
+  assert.equal((await change(alice,'requested')).status,403)
+  assert.equal((await call(null,{action:'gallery'})).status,401)
+  rows[0].stage='ready'
+  assert.equal((await change(admin,'visible')).status,403)
+  assert.equal((await change(alice,'requested',{consent:false})).error,'consent')
+  assert.equal((await change(alice,'requested')).row.visibility,'requested')
+  assert.equal((await change(alice,'visible')).status,403)
+  assert.equal((await change(admin,'visible',{revision:1})).status,409)
+  assert.equal((await change(admin,'visible',{note:''})).error,'note')
+  assert.deepEqual((await gallery()).rows,[])
+  assert.equal((await change(admin,'visible')).row.visibility,'visible')
+  assert.deepEqual((await gallery()).rows,[{id:row.id,...profileFor(issuer)}])
+  assert.equal((await call(outsider,{id:row.id,action:'get'})).status,404)
+  assert.equal((await change(outsider,'paused')).status,404)
+  assert.equal((await change(alice,'paused')).row.visibility,'paused')
+  assert.deepEqual((await gallery()).rows,[])
+  assert.equal((await change(admin,'visible')).status,403)
+  const release={headline:'Updated overview',teaser:'Second phase of the project in Singapore.',rate:88}
+  await change(alice,'requested',{release})
+  assert.deepEqual((await gallery()).rows,[])
+  await change(admin,'visible',{release:{headline:'Tampered'}})
+  assert.deepEqual((await gallery()).rows,[{id:row.id,...profileFor({...issuer,...release})}])
+  assert.equal(rows[0].payload.rate,6)
+  assert.equal((await change(admin,'paused')).row.visibility,'paused')
+  assert.deepEqual((await gallery()).rows,[])
+})

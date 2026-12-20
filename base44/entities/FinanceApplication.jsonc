@@ -55,6 +55,12 @@
     },
     "upload_count": {
       "type": "integer"
+    },
+    "visibility": {
+      "type": "string"
+    },
+    "profile": {
+      "type": "object"
     }
   },
   "required": [
