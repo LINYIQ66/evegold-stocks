@@ -1,7 +1,15 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { activity, currencyNote, walletUnits, availableQuantity, csvCell, period, positions, quantity, summarize } from '../base44/shared/statement.js'
+import { transactionAmount, activity, currencyNote, walletUnits, availableQuantity, csvCell, period, positions, quantity, summarize } from '../base44/shared/statement.js'
+
+test('funding displays native SGD instead of mislabelling the reporting column as USD',()=>{
+  const tx={transaction_type:'deposit',asset:'SGD',native_amount:50000,amount_usd:37500}
+  assert.equal(transactionAmount(tx),'50,000.00 SGD')
+  assert.equal(transactionAmount({...tx,native_amount:undefined}),'— SGD')
+  assert.equal(transactionAmount({...tx,transaction_type:'withdrawal'}),'50,000.00 SGD')
+  assert.equal(transactionAmount({transaction_type:'swap',amount_usd:15}),'15.00 USD')
+})
 
 test('display precision never changes holdings or hides dust',()=>{
   assert.equal(quantity(2.98,'AAPL'),'2⁺')

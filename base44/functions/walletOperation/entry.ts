@@ -7,7 +7,7 @@ const metals = ['gold','silver','platinum','palladium']
 const currencies = ['usd','usdt','sgd','eur','gbp','aud','nzd','cad','aed','jpy','hkd','twd','cnh']
 const positive = n => Number.isFinite(n) && n > 0
 const ok = () => Response.json({success:true})
-const reject = error => Response.json({success:false,error})
+const reject = error => Response.json({success:false,error,review:false})
 function check(value, message='无效的请求或资产数量') {
   if (!value) throw new Error(message)
 }
@@ -15,6 +15,8 @@ function check(value, message='无效的请求或资产数量') {
 // No caller-supplied balance maps, owner IDs, APRs, product prices or settlement statuses.
 export default async function(req) {
   let started = false
+  let funding = false
+  let reference = ''
   try {
     const client = createClientFromRequest(req)
     const actor = await client.auth.me()
@@ -42,8 +44,11 @@ export default async function(req) {
     }
     let email = actor.email
     const adjustment=action==='credit'||action==='debit'
+    funding = adjustment || action === 'review'
     if(adjustment){
-      check(actor.role==='admin' && typeof id==='string')
+      check(actor.role==='admin' && typeof id==='string' && !!id)
+      check(typeof body.requestId==='string' && /^[0-9a-f-]{36}$/i.test(body.requestId))
+      reference='adj:'+body.requestId
       const subject=await db.User.get(id)
       check(subject?.email)
       email=subject.email
@@ -51,12 +56,20 @@ export default async function(req) {
     let request
     if (action === 'review') {
       check(actor.role === 'admin' && typeof id === 'string','仅管理员可审核')
+      reference=id
       request = await db.FundRequest.get(id)
       check(request?.status === 'pending' && ['approved','rejected'].includes(body.status))
       check(request.created_by === request.user_email && request.user_email,'申请人与账户不一致')
       email = request.user_email
     }
-    const [account] = await db.User.filter({email})
+    const matches = await db.User.filter({email})
+    const [account] = matches
+    if (funding) {
+      check(matches.length===1 && account?.id && account?.email===email)
+      if (adjustment && (account.id!==id || !body.version || account.updated_date!==body.version)) {
+        return reject('账户资料已变化，请刷新管理页核对余额和流水。')
+      }
+    }
     check(account?.updated_date && account.email === email,'请刷新账户')
     if (action === 'delivery') {
       check(typeof id==='string' && id.length > 0 && typeof body.version==='string' && !!body.version)
@@ -97,40 +110,82 @@ export default async function(req) {
       check(data?.success && !data.fallback && data.metalSource==='spot','报价不可用')
       return data.prices
     }
-    if(adjustment){
-      const key=String(body.asset).toLowerCase()
-      const credit=action==='credit'
-      check(/^(crypto_)?[a-z0-9]{1,15}$/.test(key) && positive(body.amount))
-      check(kind(key)!=='stock' || Number.isSafeInteger(body.amount),'股票仅允许整股调整')
-      check(['wallet','locked'].includes(body.balanceType))
-      change(body.balanceType==='wallet'?wallet:locked,key,credit?body.amount:-body.amount)
+    if (funding) {
+      const key=String(adjustment?body.asset:request.asset).toLowerCase()
+      const amount=adjustment?body.amount:request.amount
+      const credit=adjustment?action==='credit':request.request_type==='deposit'
+      const approved=adjustment || body.status==='approved'
+      const balanceType=adjustment?body.balanceType:'wallet'
+      const field=balanceType==='wallet'?'wallet_balances':'locked_balances'
+      const balances=balanceType==='wallet'?wallet:locked
+      const before=balances[key]??0
+      const type=credit?'deposit':'withdrawal'
+      const symbol=key.toUpperCase()
+      const operation='fund:'+reference
+      let usd=amount
+      let rate
+      if (approved) {
+        check(['wallet','locked'].includes(balanceType))
+        check(/^(crypto_)?[a-z0-9]{1,15}$/.test(key) && positive(amount))
+        if(!adjustment){
+          check(['usd','usdt','sgd','cnh'].includes(key))
+          check(credit || request.request_type==='withdrawal')
+          check(key==='usdt' ? ['usdt_sol','usdt_trc20','usdt_erc20'].includes(request.method) : request.method==='bank_transfer')
+        }
+        if(kind(key)==='stock'&&!Number.isSafeInteger(amount))return reject('股票仅允许整股调整')
+        if(kind(key)==='cash' && (!Number.isSafeInteger(Math.round(amount*100)) || Math.round(amount*100)/100!==amount))return reject('法币金额最多两位小数。')
+        if(!credit && before<amount)return reject('所选余额不足，未扣款。')
+        const delta=credit?amount:-amount
+        change(balances,key,delta)
+        // Avoid binary cent drift without truncating pre-existing fractional wallet balances.
+        if(kind(key)==='cash' && Math.round(before*100)/100===before){
+          const cents=Math.round(before*100)+Math.round(delta*100)
+          check(Number.isSafeInteger(cents) && cents/100!==before)
+          balances[key]=cents/100
+        }
+        // Use the original currency for the balance. Only the reporting column is converted.
+        if(kind(key)==='cash' && key!=='usd'){
+          const {data}=await client.functions.invoke('getMetalPrices',{})
+          rate=data?.prices?.[key]
+          const age=Date.now()-Date.parse(data?.forexUpdatedAt)
+          if(!data?.success || data.fallback || !positive(rate) || !Number.isFinite(age) || age>4*86400000 || age< -300000){
+            return reject('无法取得有效记账汇率，本次未入账。')
+          }
+          usd=amount*rate
+          check(positive(usd))
+        }
+        const prior=await db.WalletPosting.filter({operation},'created_date',1)
+        if(prior.length)return Response.json({success:false,review:true,reference,error:'已有同编号操作，请查账，勿重复提交。'})
+      }
       started=true
-      await save()
-      await log(credit?'deposit':'withdrawal',key,body.amount,'Admin '+action+' '+body.balanceType,{asset:key.toUpperCase(),native_amount:body.amount})
-      await db.AuditLog.create({admin_email:actor.email,target_user_email:email,action:credit?'add_funds':'deduct_funds',
-        details:[body.amount,key,body.balanceType,String(body.notes||'').slice(0,500)].join(' ')})
-      return ok()
-    }
-    if (action === 'review') {
-      const asset = request.asset.toLowerCase()
-      const deposit = request.request_type === 'deposit'
-      const approved = body.status === 'approved'
-      if (approved) {
-        check(['usd','usdt','sgd','cnh'].includes(asset) && positive(request.amount))
-        check(deposit || request.request_type === 'withdrawal')
-        check(asset==='usdt' ? ['usdt_sol','usdt_trc20','usdt_erc20'].includes(request.method) : request.method==='bank_transfer')
-        change(wallet,asset,deposit?request.amount:-request.amount)
+      if(!adjustment)await claim(db.FundRequest,request,{status:'processing_review'})
+      let posting,tx
+      if(approved){
+        // Share the same reservation and balance readback as trading and lending.
+        posting=await postWallet(db,account,{[field]:balances},operation)
+        const description=adjustment?'Admin '+action+' '+balanceType:'Approved '+id
+        tx=await log(type,key,usd,description,{asset:symbol,native_amount:amount,reference_id:reference,
+          fee_usd:0,...(rate?{exchange_rate:rate}:{}),...(credit?{to_asset:symbol}:{})})
+        check(tx?.id)
+        const row=await db.Transaction.get(tx.id)
+        check(row?.status==='completed' && row.user_email===email && row.transaction_type===type &&
+          row.asset===symbol && row.native_amount===amount && row.reference_id===reference)
       }
-      await claim(db.FundRequest,request,{status:'processing_review'})
-      if (approved) {
-        await save()
-        await log(request.request_type,asset,request.amount,'Approved '+id,{native_amount:request.amount,reference_id:id,asset:asset.toUpperCase(),...(deposit?{to_asset:asset.toUpperCase()}:{})})
+      const auditAction=adjustment?(credit?'add_funds':'deduct_funds'):body.status+'_fund_request'
+      const details=adjustment?[amount,key,balanceType,reference,posting.id,before,'->',balances[key],String(body.notes||'').slice(0,500)].join(' '):id
+      const audit=await db.AuditLog.create({admin_email:actor.email,target_user_email:email,action:auditAction,details})
+      check(audit?.id)
+      const trace=await db.AuditLog.get(audit.id)
+      check(trace?.action===auditAction && trace.admin_email===actor.email && trace.target_user_email===email && trace.details===details)
+      if(!adjustment){
+        await db.FundRequest.update(id,{status:body.status,admin_notes:String(body.notes||'').slice(0,1500)})
+        check((await db.FundRequest.get(id))?.status===body.status)
       }
-      await db.FundRequest.update(id,{status:body.status,admin_notes:String(body.notes||'').slice(0,1500)})
-      await db.AuditLog.create({admin_email:actor.email,target_user_email:email,action:body.status+'_fund_request',details:id})
-      await client.integrations.Core.SendEmail({to:email,subject:'EVE FINANCE fund request',
+      if(posting)await posting.finish()
+      if(!adjustment)await client.integrations.Core.SendEmail({to:email,subject:'EVE FINANCE fund request',
         body:'Your fund request has been '+body.status+'.'}).catch(()=>console.warn('Notification failed'))
-      return ok()
+      return Response.json({success:true,reference,transactionId:tx?.id,asset:symbol,amount,balanceType,
+        ...(approved?{before,after:balances[key]}:{})})
     }
     if (action==='cancel' || action==='edit') {
       check(typeof id==='string')
@@ -238,6 +293,8 @@ export default async function(req) {
     return reject('不支持该操作')
   } catch(error) {
     console.error('walletOperation',error.message)
+    if(funding)return Response.json({success:false,review:started,reference,
+      error:started?'待核账，请勿重复操作。':'未提交，请核对权限、账户、币种和金额。'})
     return reject(started?'待核账，请勿重复操作，请联系客服':'操作未完成，请核对权限、余额及报价')
   }
 }

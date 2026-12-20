@@ -1,4 +1,4 @@
-import {currencyNote} from '../../../base44/shared/statement.js'
+import {currencyNote,transactionAmount} from '../../../base44/shared/statement.js'
 import React from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -65,7 +65,7 @@ export default function TransactionHistory({ transactions, isLoading }) {
         <div className="space-y-4">
           {isLoading ? (
             Array(5).fill(0).map((_, index) => (
-              <div key={index} className="flex items-center gap-4 p-4 border border-slate-200 rounded-xl">
+              <div key={index} className="flex flex-wrap items-center gap-2 p-3 border border-slate-200 rounded-xl">
                 <Skeleton className="w-10 h-10 rounded-full" />
                 <div className="flex-1 space-y-2">
                   <Skeleton className="h-4 w-32" />
@@ -94,16 +94,16 @@ export default function TransactionHistory({ transactions, isLoading }) {
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.3, delay: index * 0.05 }}
-                  className="flex items-center gap-4 p-4 border border-slate-200 rounded-xl hover:bg-slate-50 transition-colors duration-200"
+                  className="flex flex-wrap items-center gap-2 p-3 border border-slate-200 rounded-xl hover:bg-slate-50 transition-colors duration-200"
                 >
                   <div className={`w-10 h-10 rounded-full flex items-center justify-center ${iconColor}`}>
                     <Icon className="w-5 h-5" />
                   </div>
                   
-                  <div className="flex-1">
+                  <div className="min-w-0 flex-1">
                     <h4 className="font-semibold text-slate-900 capitalize">
                       {transaction.transaction_type.replace(/_/g, ' ')}
-                      {transaction.from_asset && transaction.to_asset && 
+                      {transaction.from_asset && transaction.to_asset && transaction.from_asset!==transaction.to_asset &&
                         ` ${transaction.from_asset.toUpperCase().replace(/^CRYPTO_/, '')} → ${transaction.to_asset.toUpperCase().replace(/^CRYPTO_/, '')}`
                       }
                       {!transaction.from_asset && !transaction.to_asset && transaction.asset &&
@@ -118,9 +118,9 @@ export default function TransactionHistory({ transactions, isLoading }) {
                     </p>
                   </div>
                   
-                  <div className="text-right">
+                  <div className="text-right ml-auto">
                     <p className="font-semibold text-slate-900">
-                      ${transaction.amount_usd?.toFixed(2)}
+                      {transactionAmount(transaction)}
                     </p>
                     <Badge className={`text-xs ${getStatusColor(transaction.status)}`}>
                       {transaction.status}

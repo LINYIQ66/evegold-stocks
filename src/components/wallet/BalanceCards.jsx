@@ -228,9 +228,12 @@ export default function BalanceCards({ user, isLoading, prices, priceChanges, cr
         {rows.map(a=><Link key={a.symbol} to={assetUrl(a.symbol)} className="eve-row">
           <AssetMark symbol={a.symbol}/>
           <div><b>{display(a.symbol)}</b><small>{a.price>0?'$'+cashText(a.price):'—'} {a.change!==0&&Number.isFinite(a.change)&&<em className={a.change>0?'text-emerald-700':'text-rose-600'}>{a.change>0?'+':''}{a.change.toFixed(2)}%</em>}</small></div>
-          <div><b>{a.price>0?'$'+cashText(a.usdValue):'—'}</b>
+          {kind(a.symbol)==='cash' ? <div>
+            <b>{walletUnits(a.total,a.symbol)} {display(a.symbol)}</b>
+            <small>{a.price>0?'≈ '+cashText(a.usdValue)+' USD':'—'}</small>
+          </div> : <div><b>{a.price>0?'$'+cashText(a.usdValue):'—'}</b>
             <small title={cashBalance(a.symbol)?undefined:String(a.total)}>{walletUnits(a.total,a.symbol)} {a.isStock?label('股','sh'):display(a.symbol)}</small>
-          </div>
+          </div>}
           <ChevronRight size={15}/>
           {a.locked>0 && <small className="eve-lock"><Lock size={12}/> {label('锁定','Locked')} {walletUnits(a.locked,a.symbol)} · {label('可用','Available')} {availableQuantity(a.avail,a.symbol,walletUnits)}</small>}
         </Link>)}

@@ -113,6 +113,12 @@ export function activity(tx) {
     amount:funding?native:amount,currency:funding?asset||'UNKNOWN':'USD',flags,
     reference:tx.reference_id||'',reported:amount,funding,swap}
 }
+// Legacy non-USD rows may carry a native amount in amount_usd; never label it USD.
+export function transactionAmount(tx){
+  if(!['deposit','withdrawal'].includes(tx.transaction_type))return cashText(tx.amount_usd)+' USD'
+  const row=activity(tx)
+  return quantity(row.amount,row.currency)+' '+row.currency
+}
 export function summarize(rows) {
   const funds=new Map()
   let buys=0,sells=0,fees=0,trades=0,exceptions=0,completed=0

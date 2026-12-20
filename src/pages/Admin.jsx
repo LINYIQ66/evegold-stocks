@@ -148,26 +148,19 @@ export default function Admin() {
     }
   };
   
-  const updateFundRequestStatus = async (requestId, status, notes = "") => {
+  const submitFunding = async (action,payload) => {
     try {
-        await walletOperation('review',{id:requestId,status,notes});
-        loadAdminData();
-        return { success: true };
+      const receipt = await walletOperation(action,payload)
+      void loadAdminData()
+      return receipt
     } catch (error) {
-        console.error("Error updating fund request:", error);
-        return { success: false, error: error.message };
+      const review=error.review!==false
+      return {success:false,review,error:review?'结果待核对，请查询余额和流水，勿重复提交。':error.message,
+        reference:error.reference || (payload.requestId?'adj:'+payload.requestId:payload.id)}
     }
-  };
-
-  const adjust = action => async (userId,asset,amount,notes,balanceType='wallet') => {
-    try {
-      await walletOperation(action,{id:userId,asset,amount,notes,balanceType});
-      await loadAdminData();
-      return {success:true};
-    } catch(error) {
-      return {success:false,error:error.message};
-    }
-  };
+  }
+  const updateFundRequestStatus = (id,status,notes='') => submitFunding('review',{id,status,notes})
+  const adjust = action => payload => submitFunding(action,payload)
   const addFundsToUser = adjust('credit');
   const deductFundsFromUser = adjust('debit');
 

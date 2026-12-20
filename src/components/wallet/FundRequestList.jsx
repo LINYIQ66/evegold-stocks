@@ -84,7 +84,7 @@ export default function FundRequestList({ requests, isLoading }) {
                 </div>
                 <div className="text-right">
                   <p className="font-semibold text-slate-900">
-                    ${request.amount.toFixed(2)}
+                    {request.amount.toFixed(2)} {request.asset}
                   </p>
                   <Badge className={`text-xs ${getStatusColor(request.status)}`}>
                     {request.status}

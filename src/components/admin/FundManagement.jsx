@@ -12,7 +12,7 @@ import { PlusCircle, MinusCircle, Search, DollarSign, Lock, Wallet } from "lucid
 export default function FundManagement({ users, onAddFunds, onDeductFunds, isLoading }) {
   const [selectedUser, setSelectedUser] = useState("");
   const [amount, setAmount] = useState("");
-  const [asset, setAsset] = useState("USD");
+  const [asset, setAsset] = useState("usd");
   const [balanceType, setBalanceType] = useState("wallet"); // "wallet" or "locked"
   const [notes, setNotes] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
@@ -49,42 +49,40 @@ export default function FundManagement({ users, onAddFunds, onDeductFunds, isLoa
     user.email?.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
-  // Auto-select if search matches exactly one user
-  React.useEffect(() => {
-    if (filteredUsers.length === 1 && searchTerm) {
-      setSelectedUser(filteredUsers[0].id);
+  const [result,setResult] = useState(null)
+  const busy = React.useRef(false)
+  const selectedUserData = filteredUsers.find(u=>u.id===selectedUser)
+  const blocked = isProcessing || result?.review
+  const ready = !blocked && !isLoading && !!selectedUserData?.updated_date && Number.isFinite(Number(amount)) && Number(amount)>0
+
+  const submit = async credit => {
+    if (!ready || busy.current) return
+    const target = balanceType==='wallet'?'可用余额':'锁定余额'
+    const summary = [selectedUserData.email,target,credit?'增加':'扣减',amount,asset.toUpperCase()].join(' · ')
+    if(!window.confirm('请核对账户、币种和金额。确认后将变更实际余额。\n'+summary))return
+    busy.current=true
+    setIsProcessing(true)
+    setResult(null)
+    const requestId=crypto.randomUUID()
+    try {
+      const post=credit?onAddFunds:onDeductFunds
+      const receipt=await post({id:selectedUser,version:selectedUserData.updated_date,asset,amount:Number(amount),notes,balanceType,requestId})
+      if(!receipt?.success){
+        setResult({...receipt,summary})
+        return
+      }
+      if(receipt.reference!=='adj:'+requestId || !receipt.transactionId || !Number.isFinite(receipt.after) ||
+          receipt.asset!==asset.toUpperCase() || receipt.amount!==Number(amount) || receipt.balanceType!==balanceType)throw Error('Incomplete receipt')
+      setResult({...receipt,summary})
+      setAmount('')
+      setNotes('')
+    } catch {
+      setResult({summary,reference:'adj:'+requestId,review:true,error:'结果待核对，请查询余额和流水，勿重复提交。'})
+    } finally {
+      busy.current=false
+      setIsProcessing(false)
     }
-  }, [filteredUsers, searchTerm]);
-
-  const handleAddFunds = async () => {
-    if (!selectedUser || !amount || parseFloat(amount) <= 0) return;
-    
-    setIsProcessing(true);
-    await onAddFunds(selectedUser, asset.toLowerCase(), parseFloat(amount), notes, balanceType);
-    resetForm();
-    setIsProcessing(false);
-  };
-
-  const handleDeductFunds = async () => {
-    if (!selectedUser || !amount || parseFloat(amount) <= 0) return;
-    
-    setIsProcessing(true);
-    await onDeductFunds(selectedUser, asset.toLowerCase(), parseFloat(amount), notes, balanceType);
-    resetForm();
-    setIsProcessing(false);
-  };
-
-  const resetForm = () => {
-    setSelectedUser("");
-    setAmount("");
-    setAsset("USD");
-    setBalanceType("wallet");
-    setNotes("");
-  };
-
-  const selectedUserData = users.find(u => u.id === selectedUser);
-
-
+  }
 
   return (
     <div className="grid lg:grid-cols-2 gap-8">
@@ -97,6 +95,15 @@ export default function FundManagement({ users, onAddFunds, onDeductFunds, isLoa
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-6">
+          {result && <div className={'rounded-xl p-3 text-sm break-words '+(result.success?'bg-green-50 text-green-900':'bg-amber-50 text-amber-950')}
+            role={result.success?'status':'alert'}>
+            <strong>{result.success?'已核实余额变动':result.error}</strong>
+            <p>{result.summary}</p>
+            {result.success && <p>余额 {quantity(result.before,result.asset)} → {quantity(result.after,result.asset)} {result.asset}</p>}
+            <p className="break-all">核对编号 {result.reference}</p>
+            {result.transactionId && <p className="break-all">流水 {result.transactionId}</p>}
+          </div>}
+          <fieldset disabled={blocked} className="space-y-4 min-w-0">
           <div>
             <Label>Search User</Label>
             <div className="relative">
@@ -104,7 +111,7 @@ export default function FundManagement({ users, onAddFunds, onDeductFunds, isLoa
               <Input
                 placeholder="Search by name or email..."
                 value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
+                onChange={(e) => {setSearchTerm(e.target.value);setSelectedUser("")}}
                 className="pl-9"
               />
             </div>
@@ -197,8 +204,8 @@ export default function FundManagement({ users, onAddFunds, onDeductFunds, isLoa
 
           <div className="flex gap-4">
             <Button
-              onClick={handleAddFunds}
-              disabled={!selectedUser || !amount || isProcessing}
+              onClick={()=>submit(true)}
+              disabled={!ready}
               className="flex-1 bg-green-600 hover:bg-green-700"
             >
               {isProcessing ? (
@@ -210,8 +217,8 @@ export default function FundManagement({ users, onAddFunds, onDeductFunds, isLoa
             </Button>
 
             <Button
-              onClick={handleDeductFunds}
-              disabled={!selectedUser || !amount || isProcessing}
+              onClick={()=>submit(false)}
+              disabled={!ready}
               variant="outline"
               className="flex-1 border-red-300 text-red-600 hover:bg-red-50"
             >
@@ -223,6 +230,7 @@ export default function FundManagement({ users, onAddFunds, onDeductFunds, isLoa
               Deduct Funds
             </Button>
           </div>
+          </fieldset>
         </CardContent>
       </Card>
 
@@ -294,9 +302,9 @@ export default function FundManagement({ users, onAddFunds, onDeductFunds, isLoa
                   <div className="text-sm text-blue-700">
                     Target: {balanceType === 'wallet' ? 'Available' : 'Locked'} {asset.toUpperCase()} Balance
                     <br />
-                    Current: {((balanceType === 'wallet' ? selectedUserData.wallet_balances : selectedUserData.locked_balances)?.[asset.toLowerCase()] || 0).toFixed(2)}
+                    Current: {quantity((balanceType==='wallet'?selectedUserData.wallet_balances:selectedUserData.locked_balances)?.[asset]??0,asset)}
                     <br />
-                    After adjustment: {(((balanceType === 'wallet' ? selectedUserData.wallet_balances : selectedUserData.locked_balances)?.[asset.toLowerCase()] || 0) + parseFloat(amount || 0)).toFixed(2)}
+                    Adjustment amount: {quantity(Number(amount),asset)} {asset.toUpperCase()}
                   </div>
                 </div>
               )}

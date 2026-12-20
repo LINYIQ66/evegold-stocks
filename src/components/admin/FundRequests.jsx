@@ -20,23 +20,31 @@ export default function FundRequests({ requests, onUpdateRequest, isLoading }) {
   const [statusFilter, setStatusFilter] = useState("pending");
   const [isSubmitting, setIsSubmitting] = useState(false); // BUG FIX 1: Add submitting state
 
+  const [result,setResult]=useState(null)
+  const busy=React.useRef(false)
   const handleReview = (request) => {
+    setResult(null);
     setSelectedRequest(request);
     setNotes(request.admin_notes || "");
     setIsModalOpen(true);
   };
 
   const handleSubmit = async (status) => {
+    if(busy.current || result?.review)return
+    busy.current=true
     setIsSubmitting(true); // BUG FIX 1: Set submitting true
     try {
-      await onUpdateRequest(selectedRequest.id, status, notes);
+      const receipt=await onUpdateRequest(selectedRequest.id, status, notes);
+      if(!receipt?.success){setResult(receipt);return}
+      setResult({...receipt,status});
       setIsModalOpen(false);
       setSelectedRequest(null);
       setNotes("");
     } catch (error) {
       console.error("Failed to update request:", error);
-      // Optionally show an error message to the user
+      setResult({review:true,error:'审核结果待核对，请勿重复提交。'})
     } finally {
+      busy.current=false
       setIsSubmitting(false); // BUG FIX 1: Set submitting false
     }
   };
@@ -60,6 +68,7 @@ export default function FundRequests({ requests, onUpdateRequest, isLoading }) {
       <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-lg">
         <CardHeader>
           <CardTitle>Fund Requests Management</CardTitle>
+          {result?.success && <p role="status">审核完成 · {result.status} · {result.amount} {result.asset} · {result.reference}</p>}
           <div className="flex flex-col md:flex-row gap-4 mt-4">
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
@@ -108,7 +117,7 @@ export default function FundRequests({ requests, onUpdateRequest, isLoading }) {
                     <TableCell className="font-medium">{request.user_email}</TableCell>
                     <TableCell className="capitalize">{request.request_type}</TableCell>
                     <TableCell>{request.asset}</TableCell>
-                    <TableCell>${request.amount.toFixed(2)}</TableCell>
+                    <TableCell>{request.amount.toFixed(2)} {request.asset}</TableCell>
                     <TableCell>{request.method}</TableCell>
                     <TableCell>{format(new Date(request.created_date), 'PPp')}</TableCell>
                     <TableCell>{getStatusBadge(request.status)}</TableCell>
@@ -124,7 +133,7 @@ export default function FundRequests({ requests, onUpdateRequest, isLoading }) {
       </Card>
       
       {selectedRequest && (
-        <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
+        <Dialog open={isModalOpen} onOpenChange={open=>{if(!busy.current)setIsModalOpen(open)}}>
           <DialogContent className="max-w-2xl">
             <DialogHeader>
               <DialogTitle>Review Fund Request</DialogTitle>
@@ -136,7 +145,7 @@ export default function FundRequests({ requests, onUpdateRequest, isLoading }) {
                 <div><p className="font-semibold">Type:</p><p className="capitalize">{selectedRequest.request_type}</p></div>
                 <div><p className="font-semibold">Status:</p>{getStatusBadge(selectedRequest.status)}</div>
                 <div><p className="font-semibold">Asset:</p><p>{selectedRequest.asset}</p></div>
-                <div><p className="font-semibold">Amount:</p><p>${selectedRequest.amount.toFixed(2)}</p></div>
+                <div><p className="font-semibold">Amount:</p><p>{selectedRequest.amount.toFixed(2)} {selectedRequest.asset}</p></div>
                 <div><p className="font-semibold">Method:</p><p>{selectedRequest.method}</p></div>
                 {selectedRequest.proof_of_payment_url && (
                     <div>
@@ -156,11 +165,12 @@ export default function FundRequests({ requests, onUpdateRequest, isLoading }) {
                   disabled={isSubmitting} // Disable textarea during submission
                 />
               </div>
+              {result?.error && <p role="alert" className="text-red-700">{result.error} · {selectedRequest.id}</p>}
               <div className="flex justify-end gap-4 pt-4">
-                <Button variant="outline" className="gap-2 text-red-600 border-red-600 hover:bg-red-50 hover:text-red-700" onClick={() => handleSubmit('rejected')} disabled={isSubmitting}>
+                <Button variant="outline" className="gap-2 text-red-600 border-red-600 hover:bg-red-50 hover:text-red-700" onClick={() => handleSubmit('rejected')} disabled={isSubmitting || result?.review}>
                   {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <XCircle className="w-4 h-4" />} Reject
                 </Button>
-                <Button className="gap-2 bg-green-600 hover:bg-green-700" onClick={() => handleSubmit('approved')} disabled={isSubmitting}>
+                <Button className="gap-2 bg-green-600 hover:bg-green-700" onClick={() => handleSubmit('approved')} disabled={isSubmitting || result?.review}>
                   {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle className="w-4 h-4" />} Approve
                 </Button>
               </div>

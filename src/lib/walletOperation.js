@@ -8,6 +8,11 @@ export async function walletOperation(action, payload) {
     if (status === 409) throw Error('认证资料正在更新，请稍后刷新核对。')
     throw Error('暂时无法确认保存结果，请刷新账户核对认证资料。')
   })
-  if (!data?.success) throw new Error(data?.error || '状态待核对，请勿重复操作')
+  if (!data?.success) {
+    const error = new Error(data?.error || '状态待核对，请勿重复操作')
+    error.review = data?.review !== false
+    error.reference = data?.reference
+    throw error
+  }
   return data
 }

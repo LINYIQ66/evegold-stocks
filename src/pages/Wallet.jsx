@@ -46,13 +46,38 @@ export default function Wallet() {
     loadWalletData();
     const onFocus=()=>{if(!document.hidden)void loadWalletData()}
     window.addEventListener('focus',onFocus)
-    return ()=>window.removeEventListener('focus',onFocus)
+    document.addEventListener('visibilitychange',onFocus)
+    return ()=>{
+      request.current++
+      window.removeEventListener('focus',onFocus)
+      document.removeEventListener('visibilitychange',onFocus)
+    }
   }, []);
 
   const request = React.useRef(0);
   const [error, setError] = useState(false);
   const [updated, setUpdated] = useState(null);
-  const loadWalletData = async () => {
+  // Recheck only the account version while the wallet stays open. Fetch the
+  // full statement and quotes only after a change or a missed refresh.
+  useEffect(()=>{
+    if(isLoading || !user)return
+    let cancelled=false, checking=false
+    const timer=window.setInterval(async()=>{
+      if(document.hidden || checking)return
+      checking=true
+      try{
+        const current=await User.me()
+        if(!cancelled && (error || current.id!==user.id || current.updated_date!==user.updated_date)){
+          void loadWalletData()
+        }
+      }catch{
+        if(!cancelled)setError(true)
+      }finally{checking=false}
+    },20000)
+    return ()=>{cancelled=true;window.clearInterval(timer)}
+  },[user,isLoading,error])
+
+  const loadWalletData = async (retry = true) => {
     const id = ++request.current;
     setIsLoading(true);
     setError(false);
@@ -99,7 +124,11 @@ export default function Wallet() {
       if (request.current !== id) return;
       const latest=await User.me()
       if(request.current!==id)return
-      if(latest.id!==userData.id||latest.updated_date!==userData.updated_date)throw Error('Account changed')
+      if(latest.id!==userData.id)throw Error('Account changed')
+      if(latest.updated_date!==userData.updated_date){
+        if(retry)return loadWalletData(false)
+        throw Error('Account changed')
+      }
       setDebts(liabilities)
       const metals = priceData?.data?.success && !priceData.data.fallback ? priceData.data : {};
       setPrices({ ...metals.prices, ...cryptoData?.data?.prices, usd:1,usdt:1 });

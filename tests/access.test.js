@@ -50,6 +50,109 @@ const compile=async name=>{
   return (await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'))).default
 }
 const wallet=await compile('walletOperation')
+function fundingFixture() {
+  const account={id:'user1',email:'deposit@example.test',updated_date:'v1',
+    wallet_balances:{sgd:25,usd:35},locked_balances:{sgd:10}}
+  const actor={email:'ops@example.test',role:'admin'}
+  const table=()=>{
+    const rows=[]
+    return {rows,create:async data=>{const row={...data,id:String(rows.length)};rows.push(row);return {...row}},
+      get:async id=>({...rows[id]}),update:async(id,data)=>Object.assign(rows[id],data),
+      filter:async q=>rows.filter(row=>Object.entries(q).every(([k,v])=>row[k]===v))}
+  }
+  let writes=0
+  const db={WalletPosting:table(),Transaction:table(),AuditLog:table(),FundRequest:table(),
+    User:{get:async()=>structuredClone(account),filter:async()=>[structuredClone(account)],
+      update:async(id,patch)=>{assert.equal(id,account.id);Object.assign(account,patch,{updated_date:'v'+(++writes+1)})}}}
+  const fx={success:true,forexUpdatedAt:new Date().toISOString(),prices:{sgd:0.75}}
+  const sdk={auth:{me:async()=>actor},asServiceRole:{entities:db},functions:{invoke:async()=>({data:fx})},
+    integrations:{Core:{SendEmail:async()=>{}}}}
+  const payload={action:'credit',id:account.id,version:'v1',requestId:'01234567-89ab-4123-8abc-000000000001',
+    asset:'SGD',amount:50000,balanceType:'wallet'}
+  const run=async patch=>(await wallet({sdk,json:async()=>({...payload,...patch})})).json()
+  return {account,actor,db,fx,run,writes:()=>writes}
+}
+test('SGD admin funding verifies the selected wallet and keeps USD value separate from native amount',async()=>{
+  const f=fundingFixture()
+  const r=await f.run()
+  assert.equal(r.success,true)
+  assert.deepEqual([r.before,r.after,r.amount,r.asset],[25,50025,50000,'SGD'])
+  assert.deepEqual(f.account.wallet_balances,{sgd:50025,usd:35})
+  assert.equal(f.account.locked_balances.sgd,10)
+  const [tx]=f.db.Transaction.rows
+  assert.deepEqual([tx.transaction_type,tx.to_asset,tx.native_amount,tx.amount_usd,tx.reference_id],['deposit','SGD',50000,37500,r.reference])
+  assert.equal(tx.user_email,f.account.email)
+  assert.ok(f.db.AuditLog.rows[0].details.includes(r.reference))
+  assert.equal(f.db.WalletPosting.rows[0].state,'posted')
+  assert.equal((await f.run()).success,false)
+  assert.equal((await f.run({version:'v2'})).success,false)
+  assert.equal(f.writes(),1)
+})
+test('admin funding blocks concurrent attempts and a competing wallet operation',async()=>{
+  const f=fundingFixture()
+  const receipts=await Promise.all([f.run(),f.run()])
+  assert.ok(receipts.filter(r=>r.success).length<=1)
+  assert.ok(f.writes()<=1)
+  const busy=fundingFixture()
+  await busy.db.WalletPosting.create({state:'pending',account:'user1',operation:'swap:open'})
+  assert.equal((await busy.run()).success,false)
+  assert.equal(busy.writes(),0)
+})
+test('uncertain balance or missing audit receipt never reports success and blocks replay',async()=>{
+  for(const step of ['save','transaction','audit']){
+    const f=fundingFixture()
+    if(step==='save')f.db.User.update=async()=>({})
+    if(step==='transaction')f.db.Transaction.get=async()=>null
+    if(step==='audit')f.db.AuditLog.get=async()=>null
+    const r=await f.run()
+    assert.equal(r.success,false)
+    assert.equal(r.review,true)
+    assert.equal(f.db.WalletPosting.rows[0].state,'pending')
+    assert.equal((await f.run({version:f.account.updated_date})).success,false)
+    assert.ok(f.writes()<=1)
+  }
+})
+test('missing privileges, invalid amount, stale version and unavailable FX cannot change SGD',async()=>{
+  for(const patch of [{amount:0},{amount:1.001},{action:'debit'},{id:'other'},{balanceType:'wrong'},{version:'old'},{requestId:''}]){
+    const f=fundingFixture()
+    assert.equal((await f.run(patch)).success,false)
+    assert.equal(f.writes(),0)
+  }
+  for(const failure of ['role','rate','stale']){
+    const f=fundingFixture()
+    if(failure==='role')f.actor.role='user'
+    if(failure==='rate')f.fx.fallback=true
+    if(failure==='stale')f.fx.forexUpdatedAt='2020-01-01'
+    assert.equal((await f.run()).success,false)
+    assert.equal(f.writes(),0)
+  }
+})
+test('locked adjustment and available debit operate on different maps',async()=>{
+  const f=fundingFixture()
+  assert.equal((await f.run({balanceType:'locked'})).success,true)
+  assert.equal(f.account.locked_balances.sgd,50010)
+  assert.equal(f.account.wallet_balances.sgd,25)
+  assert.equal((await f.run({action:'debit',amount:20,version:'v2',requestId:'01234567-89ab-4123-8abc-000000000002'})).success,true)
+  assert.equal(f.account.wallet_balances.sgd,5)
+})
+test('SGD fund request posts once with a linked receipt, rejection leaves wallet intact',async()=>{
+  for(const status of ['approved','rejected']){
+    const f=fundingFixture()
+    await f.db.FundRequest.create({user_email:f.account.email,created_by:f.account.email,request_type:'deposit',status:'pending',
+      asset:'SGD',method:'bank_transfer',amount:50000,updated_date:'r1'})
+    f.db.FundRequest.updateMany=async(q,data)=>{
+      const rows=await f.db.FundRequest.filter(q)
+      rows.forEach(row=>Object.assign(row,data.$set))
+      return {updated:rows.length}
+    }
+    const request={id:'0',action:'review',status,amount:999999}
+    assert.equal((await f.run(request)).success,true)
+    assert.equal((await f.run(request)).success,false)
+    assert.equal(f.account.wallet_balances.sgd,status==='approved'?50025:25)
+    assert.equal(f.db.FundRequest.rows[0].status,status)
+    assert.equal(f.db.Transaction.rows.length,status==='approved'?1:0)
+  }
+})
 function fixture(actor, metalSource='spot'){
   const records={wallet_balances:{gold:4,usd:150},locked_balances:{},updated_date:'one',id:'1',email:'a@example.test'}
   const updates=[]

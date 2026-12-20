@@ -1,4 +1,4 @@
-import {cashText,currencyNote} from '../../../base44/shared/statement.js'
+import {cashText,currencyNote,transactionAmount,activity,csvCell} from '../../../base44/shared/statement.js'
 import React, { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -45,6 +45,8 @@ export default function TransactionLogs({ transactions, isLoading }) {
                          transaction.user_email?.toLowerCase().includes(searchTerm.toLowerCase())) ||
                          transaction.from_asset?.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          transaction.to_asset?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                         transaction.reference_id?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                         transaction.id?.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          transaction.description?.toLowerCase().includes(searchTerm.toLowerCase());
     
     const matchesType = typeFilter === "all" || transaction.transaction_type === typeFilter;
@@ -94,18 +96,18 @@ export default function TransactionLogs({ transactions, isLoading }) {
 
   const exportTransactions = () => {
     const csvContent = [
-      ['Date', 'User', 'Type', 'From Asset', 'To Asset', 'Amount (USD)', 'Fee (USD)', 'EVE Rebate (EVE)', 'Status'].join(','),
+      ['Date', 'User', 'Type', 'From Asset', 'To Asset', 'Amount', 'Currency', 'Fee (USD)', 'EVE Rebate (EVE)', 'Status', 'Reference', 'Transaction ID'].join(','),
       ...filteredTransactions.map(t => [
         format(new Date(t.created_date), 'yyyy-MM-dd HH:mm:ss'),
         t.user_email || t.created_by || '',
         t.transaction_type,
         t.from_asset || '',
         t.to_asset || '',
-        t.amount_usd || 0,
+        activity(t).amount, activity(t).currency,
         t.fee_usd || 0,
         t.eve_amount || 0, // Add EVE Rebate to CSV
-        t.status
-      ].join(','))
+        t.status, t.reference_id, t.id
+      ].map(csvCell).join(','))
     ].join('\n');
 
     const blob = new Blob([csvContent], { type: 'text/csv' });
@@ -213,7 +215,7 @@ export default function TransactionLogs({ transactions, isLoading }) {
                 <TableHead>Type</TableHead> {/* Reordered for icon + type */}
                 <TableHead>User</TableHead>
                 <TableHead>Details</TableHead>
-                <TableHead>Amount (USD)</TableHead>
+                <TableHead>Amount / Currency</TableHead>
                 <TableHead>Fee (USD)</TableHead>
                 <TableHead>EVE Rebate (EVE)</TableHead>
                 <TableHead>Notes</TableHead>
@@ -244,17 +246,17 @@ export default function TransactionLogs({ transactions, isLoading }) {
                     </TableCell>
                     
                     <TableCell>
-                      {transaction.from_asset && transaction.to_asset ? (
+                      {transaction.from_asset && transaction.to_asset && transaction.from_asset!==transaction.to_asset ? (
                         <span className="text-sm">
                           {transaction.from_asset} → {transaction.to_asset}
                         </span>
                       ) : (
-                        <span className="text-slate-500 text-sm">-</span>
+                        <span className="text-slate-500 text-sm">{transaction.asset || transaction.from_asset || transaction.to_asset || "—"}</span>
                       )}
                     </TableCell>
                     
                     <TableCell className="font-semibold">
-                      ${transaction.amount_usd?.toFixed(2) || '0.00'}
+                      {transactionAmount(transaction)}
                     </TableCell>
                     
                     <TableCell className="text-red-600 font-medium">
@@ -266,7 +268,7 @@ export default function TransactionLogs({ transactions, isLoading }) {
                     </TableCell>
 
                     <TableCell className="text-slate-500 text-xs max-w-[180px] truncate" title={currencyNote(transaction.description) || ''}>
-                      {currencyNote(transaction.description) || '—'}
+                      {transaction.reference_id || currencyNote(transaction.description) || '—'}
                     </TableCell>
 
                     <TableCell>
