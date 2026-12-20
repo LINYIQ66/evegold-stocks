@@ -1,6 +1,7 @@
 import React, {useEffect,useRef,useState} from 'react'
 import {base44} from '@/api/base44Client'
-import {csvCell,daySG,availableQuantity,quantity,stamp,cashText as money,cashBalance} from '../../../base44/shared/statement.js'
+import { useLanguage } from "@/components/common/LanguageProvider";
+import {creditLabel,csvCell,daySG,availableQuantity,quantity,stamp,cashText as money,cashBalance} from '../../../base44/shared/statement.js'
 import {ArrowDownToLine,FileText,RefreshCw} from 'lucide-react'
 import '@/components/common/Desk.css'
 
@@ -38,12 +39,14 @@ function Grid({head,rows}){
 }
 
 function Details({report:r}){
+  const {copy}=useLanguage()
+  const business=x=>(!r.admin && creditLabel(x,copy)) || label(x.side)
   const [category,setCategory]=useState('全部')
   const [search,find]=useState('')
   const [status,select]=useState('')
   const [exact,toggle]=useState(false)
   const categories={'全部':()=>true,'资金':x=>x.funding,'买卖与兑换':x=>x.swap,'手续费':x=>x.fee>0,'借贷':x=>['loan','repayment','liquidation'].includes(x.side),'收益与质押':x=>['interest','staking','unstaking','staking_reward','eve_reward'].includes(x.side),'待核对':x=>x.flags.length>0}
-  const rows=r.rows.filter(x=>categories[category](x)&&(!status||x.status===status)&&[x.id,x.from,x.to,x.asset,label(x.side),x.reference].join(' ').toLowerCase().includes(search.trim().toLowerCase()))
+  const rows=r.rows.filter(x=>categories[category](x)&&(!status||x.status===status)&&[x.id,x.from,x.to,x.asset,label(x.side),business(x),x.reference].join(' ').toLowerCase().includes(search.trim().toLowerCase()))
   const exportRows=()=>{
     const fields=['posted','created','id','status','side','from','to','asset','units','source','target','price','amount','currency','reported','fee','reference','flags']
     const records=rows.map(x=>[r.ref,r.email,...fields.map(f=>Array.isArray(x[f])?x[f].join(' / '):x[f])])
@@ -75,7 +78,7 @@ function Details({report:r}){
       <input type="search" placeholder="代码、流水号或关联编号" aria-label="搜索流水" value={search} onChange={e=>find(e.target.value)} className={input+' flex-1'}/>
     </div>
     <Grid head={['入账时间 · 新加坡','业务','资产','成交数量','价格 / 汇率','记录金额','费用 USD','状态 / 核对','流水号 / 关联编号']} rows={rows.map(x=>[
-      stamp(x.posted),label(x.side),[x.from,x.to].filter(Boolean).join(' → ')||x.asset,
+      stamp(x.posted),business(x),x.funding?x.asset:[x.from,x.to].filter(Boolean).join(' → ')||x.asset,
       x.units!=null?units(x.units,x.asset):x.source!=null?units(x.source,x.from)+' → '+units(x.target,x.to):null,money(x.price),money(x.amount)+' '+x.currency,money(x.fee),
       <div key="status">{label(x.status)}<p className="text-amber-800 text-xs">{x.flags.join(' · ')}</p></div>,
       <div key="id" className="font-mono text-xs">{x.id}<p>{x.reference}</p></div>

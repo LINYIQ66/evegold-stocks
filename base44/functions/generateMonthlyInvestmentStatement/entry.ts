@@ -1,7 +1,7 @@
 import {outstanding} from '../../shared/credit.js'
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.67'
 import { jsPDF } from 'npm:jspdf@4.2.1'
-import { activity, cashBalance, cashText, daySG, period, positions, stamp, summarize } from '../../shared/statement.js'
+import { activity, creditLabel, cashBalance, cashText, daySG, period, positions, stamp, summarize } from '../../shared/statement.js'
 
 async function collect(entity,query,sort='created_date') {
   const rows=[]
@@ -45,7 +45,7 @@ function render(report) {
   if(!summary.funds.length)line('No classified movements.')
   line('02    ACTIVITY  /  timestamp, type, pair, quantity, rate, amount, fee USD, state, ID',true)
   for(const r of rows) {
-    line([stamp(r.posted),r.side,[r.from,r.to].filter(Boolean).join(' > ')||r.asset,units(r.units,r.asset),num(r.price),
+    line([stamp(r.posted),report.admin?r.side:creditLabel(r)||r.side,r.funding?r.asset:[r.from,r.to].filter(Boolean).join(' > ')||r.asset,units(r.units,r.asset),num(r.price),
       num(r.amount)+' '+r.currency,num(r.fee),r.status,r.id,r.flags.length?'REVIEW':''].join(' | '))
     if(r.reference||r.source!=null)line('    Ref '+r.reference+'   From '+units(r.source,r.from)+'   To '+units(r.target,r.to))
   }

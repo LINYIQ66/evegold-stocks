@@ -1,4 +1,6 @@
 
+import { useLanguage } from "@/components/common/LanguageProvider";
+import {creditLabel, transactionAmount} from '../../../base44/shared/statement.js'
 import React from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -17,6 +19,7 @@ import { format } from "date-fns";
 import { motion } from "framer-motion";
 
 export default function ActivityFeed({ transactions, isLoading }) {
+  const {copy} = useLanguage();
   const getTransactionIcon = (type) => {
     switch (type) {
       case 'swap': return ArrowLeftRight;
@@ -59,6 +62,8 @@ export default function ActivityFeed({ transactions, isLoading }) {
   };
 
   const getTransactionTitle = (tx) => {
+    const credit = creditLabel(tx, copy);
+    if (credit) return credit;
     const type = tx.transaction_type.replace(/_/g, ' ');
 
     if (tx.transaction_type === 'eve_reward') {
@@ -157,7 +162,7 @@ export default function ActivityFeed({ transactions, isLoading }) {
                         </p>
                     ) : (
                         <p className="font-semibold text-slate-900">
-                            ${transaction.amount_usd?.toFixed(2)}
+                            {transactionAmount(transaction)}
                         </p>
                     )}
                     <Badge className={`text-xs ${getStatusColor(transaction.status)}`}>

@@ -1,4 +1,5 @@
-import {currencyNote,transactionAmount} from '../../../base44/shared/statement.js'
+import { useLanguage } from "@/components/common/LanguageProvider";
+import {creditLabel,currencyNote,transactionAmount} from '../../../base44/shared/statement.js'
 import React from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -14,6 +15,7 @@ import { format } from "date-fns";
 import { motion } from "framer-motion";
 
 export default function TransactionHistory({ transactions, isLoading }) {
+  const {copy} = useLanguage();
   const getTransactionIcon = (type) => {
     switch (type) {
       case 'swap': return ArrowLeftRight;
@@ -85,6 +87,8 @@ export default function TransactionHistory({ transactions, isLoading }) {
             </div>
           ) : (
             transactions.map((transaction, index) => {
+              const credit = creditLabel(transaction, copy);
+              const note = credit ? transaction.id : currencyNote(transaction.description);
               const Icon = getTransactionIcon(transaction.transaction_type);
               const iconColor = getTransactionColor(transaction.transaction_type);
               
@@ -102,7 +106,7 @@ export default function TransactionHistory({ transactions, isLoading }) {
                   
                   <div className="min-w-0 flex-1">
                     <h4 className="font-semibold text-slate-900 capitalize">
-                      {transaction.transaction_type.replace(/_/g, ' ')}
+                      {credit || transaction.transaction_type.replace(/_/g, ' ')}
                       {transaction.from_asset && transaction.to_asset && transaction.from_asset!==transaction.to_asset &&
                         ` ${transaction.from_asset.toUpperCase().replace(/^CRYPTO_/, '')} → ${transaction.to_asset.toUpperCase().replace(/^CRYPTO_/, '')}`
                       }
@@ -110,8 +114,8 @@ export default function TransactionHistory({ transactions, isLoading }) {
                         ` (${transaction.asset.toUpperCase()})`
                       }
                     </h4>
-                    {transaction.description && (
-                      <p className="text-xs text-slate-400 truncate max-w-xs">{currencyNote(transaction.description)}</p>
+                    {note && (
+                      <p className="text-xs text-slate-500 break-all max-w-xs">{credit ? copy('流水号','Transaction ID','ID transaksi','Mã giao dịch','รหัสธุรกรรม')+' ' : ''}{note}</p>
                     )}
                     <p className="text-sm text-slate-600">
                       {format(new Date(transaction.created_date), 'MMM d, yyyy • h:mm a')}

@@ -1,5 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
 
+import { customerTransaction } from '../../shared/statement.js'
+
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
@@ -31,7 +33,7 @@ Deno.serve(async (req) => {
     const transactions = Array.from(txMap.values())
       .sort((a, b) => new Date(b.created_date) - new Date(a.created_date));
 
-    return Response.json({ transactions });
+    return Response.json({ transactions: transactions.map(customerTransaction) });
   } catch (error) {
     return Response.json({ error: 'Service unavailable. Please check status before retrying.' }, { status: 500 });
   }

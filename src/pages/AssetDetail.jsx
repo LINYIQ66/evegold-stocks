@@ -15,7 +15,8 @@ import USStockPendingOrders from '@/components/usstocks/USStockPendingOrders'
 import AssetArt from '@/components/common/AssetArt'
 import AssetTicket from '@/components/AssetTicket'
 import {instrument,display,tradeAmount,history,balance,movement} from '@/lib/assetDesk'
-import {walletUnits,stamp,availableQuantity,cashText,cashBalance} from '../../base44/shared/statement.js'
+import { useLanguage } from "@/components/common/LanguageProvider";
+import {creditLabel,walletUnits,stamp,availableQuantity,cashText,cashBalance} from '../../base44/shared/statement.js'
 import '@/components/common/AssetDesk.css'
 
 async function getQuote({type,key,symbol}){
@@ -43,6 +44,7 @@ async function getQuote({type,key,symbol}){
 const statuses={completed:'已成交',pending:'待处理',failed:'未成交',processing_review:'待核账'}
 const types={deposit:'入金',withdrawal:'出金',loan:'借款',repayment:'还款',eve_reward:'奖励',interest:'利息',staking:'质押',unstaking:'解押',staking_reward:'质押收益'}
 function Ledger({items}){
+  const {copy}=useLanguage()
   return <section className="ad-box">
     <div className="flex justify-between items-center mb-3"><h2>近期流水</h2><Link to="/DailyStatement" className="text-teal-800 inline-flex items-center">完整账单<ArrowUpRight size={16}/></Link></div>
     <p className="text-xs text-slate-500 mb-2">新加坡时间 · 最近记录中与该资产相关的 10 笔。费用已含在净额中。</p>
@@ -50,7 +52,7 @@ function Ledger({items}){
       const legs=movement(r)
       return <details key={r.id} className="py-3 border-t">
         <summary className="cursor-pointer">
-          <b>{r.swap?display(r.from)+' → '+display(r.to):types[r.side]||r.side}</b>
+          <b>{r.swap?display(r.from)+' → '+display(r.to):creditLabel(r,copy)||types[r.side]||r.side}</b>
           <span className="float-right text-xs text-slate-600">{!r.swap&&r.status==='completed'?'已入账':statuses[r.status]||r.status}</span>
           <span className="mt-1 block text-xs text-slate-500">{Number.isFinite(Date.parse(r.posted))?stamp(r.posted):'—'}</span>
           {legs&&<span className="block mt-1 break-words">−{tradeAmount(legs[0],r.from)} {display(r.from)}　<span className="text-teal-700">+{tradeAmount(legs[1],r.to)} {display(r.to)}</span></span>}

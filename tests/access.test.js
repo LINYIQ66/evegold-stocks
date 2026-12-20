@@ -1,4 +1,5 @@
 import test from 'node:test'
+import { customerTransaction } from '../base44/shared/statement.js'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import { transformSync } from 'esbuild'
@@ -277,10 +278,13 @@ test('wallet history reads all pages and excludes another owner even when create
       [{id:0,user_email:email},{id:502,user_email:'b@example.test',created_by:email},{id:503,created_by_id:'u'}]
   }}}}
   let handler
+  rows[1]={...rows[1],transaction_type:'deposit',description:'Admin credit wallet',created_by:'staff@example.test',reference_id:'adj:test'}
   const code=source('functions/getUserTransactions/entry.ts').replace(/^import .*$/gm,'')
-  vm.runInNewContext(code,{Deno:{serve:f=>{handler=f}},Response,createClientFromRequest:()=>sdk})
+  vm.runInNewContext(code,{customerTransaction,Deno:{serve:f=>{handler=f}},Response,createClientFromRequest:()=>sdk})
   const {transactions}=await (await handler({})).json()
   assert.equal(transactions.length,502)
+  assert.deepEqual(transactions.find(t=>t.id===1),{id:1,user_email:email,transaction_type:'deposit',reference_id:'adj:test',creditLocked:false})
+  assert.equal(rows[1].description,'Admin credit wallet')
   assert.equal(transactions.some(t=>t.id===502),false)
 })
 

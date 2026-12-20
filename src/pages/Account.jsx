@@ -1,6 +1,7 @@
 import { walletOperation } from '@/lib/walletOperation';
 import React, { useState, useEffect } from "react";
-import { FundRequest, SystemSetting, Transaction, PhysicalRedemption, SupportTicket, User } from "@/entities/all";
+import { getUserTransactions } from "@/functions/getUserTransactions";
+import { FundRequest, SystemSetting, PhysicalRedemption, SupportTicket, User } from "@/entities/all";
 import { base44 } from "@/api/base44Client";
 import { uploadDocument } from '@/lib/privateDocuments';
 import { Button } from "@/components/ui/button";
@@ -49,7 +50,7 @@ export default function Account() {
       setUser(userData);
       if (userData?.email) {
         const [userTransactions, userRedemptions, userTickets] = await Promise.all([
-          Transaction.filter({ user_email: userData.email }, "-created_date", 100),
+          getUserTransactions({}).then(result => result.data.transactions.slice(0, 100)),
           PhysicalRedemption.filter({ user_email: userData.email }, "-created_date"),
           SupportTicket.filter({ user_email: userData.email }, "-created_date") // Fetch tickets
         ]);

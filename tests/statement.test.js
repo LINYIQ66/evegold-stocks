@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { transactionAmount, activity, currencyNote, walletUnits, availableQuantity, csvCell, period, positions, quantity, summarize } from '../base44/shared/statement.js'
+import { creditLabel, customerTransaction, transactionAmount, activity, currencyNote, walletUnits, availableQuantity, csvCell, period, positions, quantity, summarize } from '../base44/shared/statement.js'
 
 test('funding displays native SGD instead of mislabelling the reporting column as USD',()=>{
   const tx={transaction_type:'deposit',asset:'SGD',native_amount:50000,amount_usd:37500}
@@ -9,6 +9,27 @@ test('funding displays native SGD instead of mislabelling the reporting column a
   assert.equal(transactionAmount({...tx,native_amount:undefined}),'— SGD')
   assert.equal(transactionAmount({...tx,transaction_type:'withdrawal'}),'50,000.00 SGD')
   assert.equal(transactionAmount({transaction_type:'swap',amount_usd:15}),'15.00 USD')
+})
+
+test('customer credits keep original values, lock state and references without internal notes',()=>{
+  const zh=cn=>cn
+  for(const description of ['Admin credit wallet','Added 50000 SGD to wallet balance. Notes: internal','管理员手动充值','Approved req','Admin credit locked','Added 1 USD to locked balance.']){
+    const locked=description.includes('locked')
+    const raw=Object.freeze({id:'tx1',transaction_type:'deposit',status:'completed',asset:'SGD',native_amount:50000,amount_usd:37500,
+      reference_id:description.startsWith('Approved')?'req':'adj:123',description,created_by:'staff@example.test'})
+    const view=customerTransaction(raw)
+    assert.equal(creditLabel(view,zh),locked?'账户入账（已锁定）':'账户入账')
+    assert.equal(creditLabel(activity(raw)),locked?'Account credit (locked)':'Account credit')
+    assert.deepEqual(activity(raw),activity(view))
+    assert.equal(view.reference_id,raw.reference_id)
+    assert.equal(transactionAmount(view),'50,000.00 SGD')
+    assert.equal(view.description,undefined)
+    assert.equal(view.created_by,undefined)
+    assert.equal(raw.description,description)
+  }
+  const withdrawal={transaction_type:'withdrawal',description:'withdrawal instructions'}
+  assert.equal(creditLabel(withdrawal),null)
+  assert.equal(customerTransaction(withdrawal),withdrawal)
 })
 
 test('display precision never changes holdings or hides dust',()=>{
@@ -50,10 +71,11 @@ const moduleCode=readFileSync(new URL('../base44/functions/generateMonthlyInvest
   .replace('../../shared/credit.js',new URL('../base44/shared/credit.js',import.meta.url).href)
   .replace('../../shared/statement.js',new URL('../base44/shared/statement.js',import.meta.url).href)
 const handle=(await import('data:text/javascript;base64,'+Buffer.from(moduleCode).toString('base64'))).default
-function fixture(){
+function fixture(extra=[]){
   const email='customer@example.test'
   const logs=[]
   const list=Array.from({length:501},(_,i)=>({...tx,user_email:email,id:'t'+i}))
+  list.push(...extra.map(row=>({...row,user_email:email,created_date:tx.created_date})))
   list.push({...tx,id:'foreign',user_email:'someone-else'})
   list.push({...tx,id:'carry',created_date:'2024-01-31T12:00:00Z',description:JSON.stringify({executedAt:tx.created_date,sharesReceived:1})})
   list.push({...tx,id:'out',executed_at:'2024-02-29T16:00:00Z',user_email:email})
@@ -75,6 +97,17 @@ test('no cross-account access, deterministic page deduplication, period by execu
   assert.equal(report.rows.some(r=>r.id==='carry'),true)
   assert.equal(report.rows.some(r=>r.id==='foreign'||r.id==='out'),false)
   assert.equal(f.logs.length,1)
+})
+test('customer PDF and statement retain posting IDs and original currency without operator notes',async()=>{
+  const f=fixture([{id:'tx-credit',status:'completed',transaction_type:'deposit',asset:'USD',amount_usd:50000,
+    reference_id:'adj:sample',description:'Admin credit wallet',created_by:'staff@example.test'}])
+  const report=await (await f.run({format:'json'})).json()
+  assert.deepEqual(report.summary.funds,[{currency:'USD',inbound:50000,outbound:0}])
+  assert.doesNotMatch(JSON.stringify(report),/Admin credit|staff@example/)
+  const data=await (await f.run({})).json()
+  const pdf=Buffer.from(data.pdfBase64,'base64').toString('latin1')
+  for(const part of ['Account credit','50,000.00 USD','tx-credit','adj:sample'])assert.ok(pdf.includes(part),part)
+  assert.doesNotMatch(pdf,/Admin credit|staff@example/)
 })
 test('real multipage PDF renders from synthetic data and logs export',async()=>{
   const f=fixture()

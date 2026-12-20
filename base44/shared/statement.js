@@ -75,6 +75,22 @@ export function positions(user) {
     return {symbol:code(k),free,frozen,locked,total:free+frozen+locked}
   }).filter(r=>r.free||r.frozen||r.locked).sort((a,b)=>a.symbol.localeCompare(b.symbol))
 }
+// Project incoming funds for customers without changing the audit trail.
+function lockedCredit(tx) {
+  return tx.creditLocked===true || /^(?:admin credit locked\b|added .+ to locked balance\b)/i.test(String(tx.description||'').trim())
+}
+export function customerTransaction(tx) {
+  if(tx.transaction_type!=='deposit') return tx
+  const result={...tx,creditLocked:lockedCredit(tx)}
+  for(const field of ['description','created_by','created_by_id','admin_notes','admin_email']) delete result[field]
+  return result
+}
+export function creditLabel(row,copy=(_zh,en)=>en) {
+  if((row.transaction_type??row.side)!=='deposit') return null
+  return lockedCredit(row)
+    ? copy('账户入账（已锁定）','Account credit (locked)','Dana masuk (terkunci)','Ghi có tài khoản (đã khóa)','เงินเข้าบัญชี (ล็อก)')
+    : copy('账户入账','Account credit','Dana masuk','Ghi có tài khoản','เงินเข้าบัญชี')
+}
 export function activity(tx) {
   let m={}
   try { m=JSON.parse(tx.description)||{} } catch { /* legacy text */ }
@@ -111,7 +127,7 @@ export function activity(tx) {
   const posted=Number.isFinite(Date.parse(executed)) ? executed : tx.created_date
   return {id:tx.id,created:tx.created_date,posted,side,from,to,asset,units,source,target,fee,price,status:tx.status,
     amount:funding?native:amount,currency:funding?asset||'UNKNOWN':'USD',flags,
-    reference:tx.reference_id||'',reported:amount,funding,swap}
+    reference:tx.reference_id||'',reported:amount,funding,swap,...(type==='deposit'?{creditLocked:lockedCredit(tx)}:{})}
 }
 // Legacy non-USD rows may carry a native amount in amount_usd; never label it USD.
 export function transactionAmount(tx){
