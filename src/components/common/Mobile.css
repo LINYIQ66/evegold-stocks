@@ -1,0 +1,151 @@
+/* EVE Finance | account and market surfaces */
+.eve-shell{--night:#102237;--pine:#00755d;--line:#e8edef;--muted:#627083}
+.eve-mark{display:inline-grid;place-items:center;width:36px;aspect-ratio:1;border-radius:50%;color:white;font:700 15px/1 system-ui;background-image:linear-gradient(145deg,#ffffff30,transparent 55%,#0001);box-shadow:inset 0 0 0 1px #00000008}
+.eve-equity{position:relative;isolation:isolate;overflow:hidden;border-radius:22px;background:linear-gradient(115deg,#101e33 10%,#0b303a 70%,#064841);color:#fff;padding:16px clamp(16px,3vw,36px) 0;box-shadow:0 8px 18px -12px #092c4090}
+.eve-equity:before{content:'';position:absolute;inset:0;z-index:-1;background:repeating-radial-gradient(ellipse 50% 110% at 100% 0,#84ffe314 0 1px,transparent 1.5px 11px);mask-image:linear-gradient(115deg,transparent 43%,#000)}
+.eve-eyebrow,.eve-tools,.eve-net,.eve-totals,.eve-equity summary,.eve-labels,.eve-eyebrow button{display:flex;align-items:center;gap:10px}
+.eve-eyebrow,.eve-net,.eve-labels{justify-content:space-between}
+.eve-eyebrow h1{font-size:14px;color:#e2ecf3;font-weight:500}
+.eve-eyebrow h1 span{font:bold 10px system-ui;color:#81efd1;background:#69ddc71a;border-radius:5px;padding:3px 5px;margin-left:3px;vertical-align:middle}
+.eve-eyebrow button{color:#b9cdd4;font-size:11px;min-height:38px;margin:-6px 0;gap:6px}
+.eve-net{padding:6px 0 14px}
+.eve-net strong{display:block;font:650 clamp(24px,7.7vw,42px)/1.3 system-ui;letter-spacing:-.045em;overflow-wrap:anywhere}
+.eve-net>div:first-child{min-width:0}
+.eve-totals{align-items:flex-start;font-size:12px;color:#bdd0dc;gap:clamp(14px,4vw,48px);margin-top:12px;overflow-wrap:anywhere}
+.eve-totals b{display:block;color:white;font:600 14px/1.55 system-ui}
+.eve-ring{width:clamp(70px,20vw,106px);flex:none;border-radius:50%;padding:7px;box-shadow:0 0 0 5px #ffffff08;margin-right:4px}
+.eve-ring>div{display:flex;align-items:center;justify-content:center;flex-direction:column;background:#103540;aspect-ratio:1;border-radius:50%;color:#c1dddc;font-size:10px}
+.eve-ring b{color:#fff;font:700 18px system-ui}
+.eve-equity>p{color:#ffdf9a;font-size:12px;padding-bottom:8px}
+.eve-equity summary{list-style:none;border-top:1px solid #ffffff24;cursor:pointer;min-height:44px;flex-wrap:wrap;gap:4px 13px;font-size:11px;color:#dfecef;padding:7px 0}
+.eve-equity summary::-webkit-details-marker{display:none}
+.eve-equity summary i{display:inline-block;height:7px;width:7px;border-radius:50%;margin-right:5px}
+.eve-equity summary svg{margin-left:auto}
+.eve-equity details[open] svg{transform:rotate(180deg)}
+.eve-breakdown{font-size:13px;line-height:1.8;color:#e0edef;padding-bottom:16px}
+.eve-breakdown a{color:#80f5d4}
+.eve-actions{display:grid;grid-template-columns:repeat(4,1fr);margin:12px auto 18px;gap:6px}
+.eve-actions>*{display:grid;place-items:center;gap:5px;font-size:13px;font-weight:600;padding:5px 0;border-radius:14px}
+.eve-actions span{display:grid;place-items:center;width:43px;aspect-ratio:1;border-radius:15px;background:#cef6e8;color:#006449}
+.eve-actions svg{width:21px}
+.eve-actions a:nth-child(2) span{color:#2856b3;background:#e3edff}
+.eve-actions a:nth-child(3) span{color:#905900;background:#fff0cc}
+.eve-actions a:nth-child(4) span{color:#5944b8;background:#ece7ff}
+.eve-actions button:disabled{opacity:.55}
+.eve-book{padding:16px 20px;background:white;border-radius:20px;color:var(--night);border:1px solid var(--line)}
+.eve-tools{gap:5px}
+.eve-tools h2{margin-right:auto;font-size:19px;font-weight:720}
+.eve-tools button,.eve-pills button{border-radius:10px;min-height:36px;min-width:36px;font-size:12px;font-weight:600;color:var(--muted);display:grid;place-items:center;padding:0 8px}
+.eve-tools button[aria-pressed=true]{color:#00694f;background:#e4faf1}
+.eve-pills{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding:10px 0;white-space:nowrap}
+.eve-pills button{flex:none;font-size:13px;padding:0 12px}
+.eve-pills button[aria-pressed=true]{background:var(--night);color:white}
+.eve-labels{font-size:12px;color:var(--muted);padding:4px 0 8px}
+.eve-row{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr) 15px;align-items:center;gap:5px 10px;border-top:1px solid var(--line);padding:12px 0;font-size:15px;overflow-wrap:anywhere;line-height:1.4}
+.eve-row>:nth-child(3){text-align:right}
+.eve-row>:nth-child(4){color:#81909c}
+.eve-row small{display:block;color:var(--muted);font-size:12px;margin-top:3px}
+.eve-row em{font-style:normal}
+.eve-row .eve-lock{display:flex;align-items:center;gap:4px;grid-column:2/-1;margin:0}
+.eve-row button{padding:10px;margin:-10px}
+@media(hover:hover){
+ .eve-row:hover,.eve-actions a:hover,.eve-actions button:enabled:hover,.eve-tools button:hover{background:#f3faf7}
+}
+@media(min-width:768px){
+ .eve-actions{background:white;padding:8px;border-radius:18px;border:1px solid var(--line)}
+ .eve-actions>*{display:flex;justify-content:center;gap:12px;font-size:15px}
+ .eve-equity summary{font-size:13px;gap:24px}
+ .eve-totals b{font-size:18px}
+}
+@media(max-width:767px){
+ .eve-shell .eve-page>.min-h-screen:not(.eve-login){background:#f4f7f8;padding:12px}
+ .eve-shell .eve-page:not(:has(.eve-login)){background:#f4f7f8;padding-bottom:calc(80px + env(safe-area-inset-bottom))}
+ .eve-head{display:flex;align-items:center;position:sticky;top:0;background:#fffffffa;z-index:30;padding:4px 6px;border-bottom:1px solid var(--line);color:var(--night)}
+ .eve-head button{display:grid;place-items:center;background:transparent;width:44px;height:44px;border-radius:50%}
+ .eve-head button svg{width:21px;height:21px}
+ .eve-head .eve-wordmark img{height:28px;object-fit:cover}
+ .eve-wordmark{display:flex;gap:7px;align-items:center;font:800 16px system-ui;letter-spacing:-.045em;margin-right:auto}
+ .eve-wordmark img{width:28px;border-radius:9px}
+ .eve-dock{position:fixed;bottom:0;left:0;right:0;display:flex;align-items:stretch;z-index:30;background:#fffe;backdrop-filter:blur(20px);padding:4px 4px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -6px 26px #0f223508;border-top:1px solid #e7ecee}
+ .eve-dock a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:550;line-height:1.35;color:var(--muted);text-align:center}
+ .eve-dock span{display:grid;place-items:center;width:46px;height:34px;border-radius:13px}
+ .eve-dock a[aria-current]{color:var(--pine);font-weight:750}
+ .eve-dock a[aria-current] span{background:#dcf9ee}
+ .eve-dock a[data-route=Trading] span{background:var(--night);color:#80fbd4}
+ .eve-dock a[data-route=Trading][aria-current] span{background:var(--pine);color:white}
+ .eve-shell:has(input:focus,textarea:focus,[contenteditable=true]:focus) .eve-dock{display:none}
+ .eve-page :is(input,textarea,select){scroll-margin-block:80px;font-size:16px}
+ .eve-page .eve-book{padding:12px 14px}
+ .eve-equity summary{gap:5px 9px}
+ .eve-row{gap:4px 8px}
+ .eve-page .eve-book .eve-pills{gap:0;justify-content:space-between}
+ .eve-book .eve-pills button{padding:0 10px}
+ .eve-shell .eve-page .shadow-lg,.eve-shell .eve-page .shadow-xl{box-shadow:0 2px 8px #132f4007}
+}
+@media(max-width:370px){
+ .eve-book .eve-pills button{padding:0 6px}
+ .eve-tools{gap:0}
+ .eve-row{font-size:14px;column-gap:6px}
+ .eve-tools h2{font-size:16px}
+ .eve-net .eve-ring{width:56px;padding:5px}
+ .eve-totals b{font-size:12px}
+ .eve-equity summary{font-size:10px}
+ .eve-wordmark{font-size:14px}
+}
+
+.eve-market-book{background:white;border:1px solid var(--line);border-radius:18px;padding:14px 18px;min-width:0}
+.eve-market-book h2{font-size:18px;font-weight:700;display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.eve-market-book small{display:block;font-size:12px;font-weight:450;color:var(--muted);text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+.eve-quote{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;text-align:left;gap:10px;width:100%;padding:14px 0;border-top:1px solid var(--line);color:var(--night);font-size:14px}
+.eve-quote:hover{background:#f8fbfb}
+.eve-quote em{background:#eff3f5;color:#475569;font:650 12px system-ui;padding:7px 4px;min-width:66px;border-radius:8px;text-align:center}
+.eve-quote em[data-sign="1"]{color:#007450;background:#dcf8ed}
+.eve-quote em[data-sign="-1"]{color:#bd2447;background:#fff0f1}
+@media(min-width:768px){
+ .eve-pills.eve-switch{display:none}
+}
+@media(max-width:767px){
+ .eve-shell .eve-trade-head{gap:6px;margin:2px 0 0}
+ .eve-trade-head>div:first-child p,.eve-stock-head>p:first-child,.eve-stock-head h1{display:none}
+ .eve-trade-head>div:last-child{gap:4px}
+ .eve-trade-head>div:last-child>div{font-size:11px;padding:4px 6px}
+ .eve-pills.eve-switch{gap:0;justify-content:space-between}
+ .eve-switch button{padding-inline:9px}
+ .eve-switch button[aria-pressed=true]{background:#00755d}
+ .eve-market-book{padding:14px}
+ .eve-quote{gap:7px}
+ .eve-quote .eve-mark{width:32px;font-size:14px}
+ .eve-quote strong{font-size:13px}
+ .eve-stock-head>div{margin-top:0;column-gap:10px}
+ .eve-page header.eve-stock-head{background:linear-gradient(110deg,#101e33,#0e4849);padding:12px 14px;margin-bottom:12px}
+ .eve-stock-head button[aria-expanded]:last-child{order:2}
+ .eve-stock-head>p:last-child{font-size:11px;margin-top:6px}
+ .eve-stock-head button.underline{order:1;font-size:17px;letter-spacing:-.02em;text-decoration:none}
+ .eve-page nav[aria-label="美股市场页面"]{gap:8px}
+ .eve-page nav[aria-label="美股市场页面"] a{flex:1;text-align:center;padding:10px 4px;font-weight:650;border-radius:12px}
+ .eve-page nav[aria-label="美股市场页面"] a[aria-current]{background:#102237}
+ .eve-profile{flex-wrap:wrap;gap:12px;padding:4px}
+ .eve-profile>div:first-child p{display:none}
+ .eve-profile>div:first-child h1{margin:0;font-size:21px}
+ .eve-profile>div:last-child{width:100%;margin:0;flex-direction:row;justify-content:space-between;align-items:center}
+ .eve-profile>div:last-child>div{text-align:left;min-width:0;overflow-wrap:anywhere}
+ .eve-profile button{flex:none;font-size:12px;padding:0 10px}
+ .eve-page .eve-sections[role=tablist]{overflow-x:auto;display:flex;flex-wrap:nowrap;justify-content:flex-start;gap:4px;padding:5px;height:auto;margin:0 0 16px;scrollbar-width:thin;scrollbar-color:#b9cdd4 transparent}
+ .eve-sections[role=tablist] button[role=tab]{flex:none;background:transparent;color:#596879;min-height:38px}
+ .eve-sections[role=tablist] button[data-state=active]{color:white;background:#102237}
+ .eve-shell .asset-desk .ad-grid{gap:10px;margin-top:10px}
+ .eve-shell .asset-desk .ad-banner{border-radius:16px}
+ .eve-shell .asset-desk .ad-stats{gap:6px}
+ .eve-shell .asset-desk .ad-ticket{border-color:#bfded8}
+ .eve-shell .asset-desk .ad-ticket input{min-height:44px}
+ .eve-page[data-page=Home] section.engraving{padding:0}
+ .eve-page[data-page=Home] .eve-market{padding:12px;border-color:#e2e9ed;border-radius:16px}
+ .eve-page[data-page=Lending] .engraving{background:linear-gradient(115deg,#101e33,#0b4541)}
+}
+@media(max-width:370px){
+ .eve-switch button{font-size:12px;padding-inline:6px}
+ .eve-quote{gap:5px}
+ .eve-quote .eve-mark{width:26px;font-size:12px}
+ .eve-quote em{min-width:55px;font-size:11px}
+ .eve-stock-head button.underline{font-size:14px}
+}

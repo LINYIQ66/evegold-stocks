@@ -228,7 +228,7 @@ export default function Account() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6 }}
-            className="flex justify-between items-center mb-8"
+            className="eve-profile flex justify-between items-center mb-8"
           >
             <div className="flex-1">
               <h1 className="text-3xl md:text-4xl font-bold bg-gradient-to-r from-slate-900 to-blue-900 bg-clip-text text-transparent mb-4">
@@ -261,7 +261,7 @@ export default function Account() {
           </motion.div>
           
           <Tabs defaultValue="kyc" className="space-y-0">
-            <TabsList className="inline-flex flex-wrap gap-2 bg-white w-full p-4 rounded-xl border border-slate-200 shadow-sm mb-12 md:mb-8">
+            <TabsList onFocus={e=>e.target.scrollIntoView({inline:"nearest",block:"nearest"})} className="eve-sections inline-flex flex-wrap gap-2 bg-white w-full p-4 rounded-xl border border-slate-200 shadow-sm mb-12 md:mb-8">
                 <TabsTrigger value="kyc" className="data-[state=active]:bg-blue-100 data-[state=active]:text-blue-700 data-[state=inactive]:bg-slate-100 data-[state=inactive]:text-slate-600 text-xs md:text-sm px-3 md:px-4 py-2 rounded-lg transition-all hover:bg-blue-50"><UserCheck className="w-3 h-3 md:w-4 md:h-4 mr-1" />KYC</TabsTrigger>
                 <TabsTrigger value="inventory" className="data-[state=active]:bg-green-100 data-[state=active]:text-green-700 data-[state=inactive]:bg-slate-100 data-[state=inactive]:text-slate-600 text-xs md:text-sm px-3 md:px-4 py-2 rounded-lg transition-all hover:bg-green-50"><Package className="w-3 h-3 md:w-4 md:h-4 mr-1" />实物库存</TabsTrigger>
                 <TabsTrigger value="funds" className="data-[state=active]:bg-purple-100 data-[state=active]:text-purple-700 data-[state=inactive]:bg-slate-100 data-[state=inactive]:text-slate-600 text-xs md:text-sm px-3 md:px-4 py-2 rounded-lg transition-all hover:bg-purple-50"><UserIcon className="w-3 h-3 md:w-4 md:h-4 mr-1" />资金</TabsTrigger>

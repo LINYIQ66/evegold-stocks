@@ -2,25 +2,23 @@ import {Link} from 'react-router-dom'
 import {assetUrl} from '@/lib/assetDesk'
 import { availableQuantity,walletUnits,cashText,cashBalance } from '../../../base44/shared/statement.js';
 import React, { useState, useMemo } from "react";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Skeleton } from "@/components/ui/skeleton";
+import {AssetMark} from '@/components/common/MobileNav'
+import {useLanguage} from '@/components/common/LanguageProvider'
+import {display} from '@/lib/assetDesk'
+import {kind} from '../../../base44/shared/statement.js'
 import {
   DollarSign,
   Coins,
-  TrendingUp,
-  TrendingDown,
+  ChevronRight,
   Lock,
   JapaneseYen,
-  Star,
+
   Info,
   Search,
   ArrowUpDown,
   BarChart2
 } from "lucide-react";
-import { motion } from "framer-motion";
+
 
 const FIAT_AND_METAL_ASSETS = [
   { symbol: "USD",      name: "US Dollar",          icon: DollarSign,  color: "from-green-500 to-emerald-600" },
@@ -206,176 +204,45 @@ export default function BalanceCards({ user, isLoading, prices, priceChanges, cr
     return list;
   }, [allAssets, search, sortByValue, heldOnly]);
 
-  const eveBalance = user?.wallet_balances?.eve || 0;
-
+  const {language} = useLanguage()
+  const label=(cn,en)=>language==='zh'?cn:en
+  const [group,setGroup]=useState('all')
+  const [finding,setFinding]=useState(false)
+  const rows=filteredAssets.filter(a=>group==='all'||kind(a.symbol)===group)
+  const eveBalance=user?.wallet_balances?.eve || 0
+  const showEve=group==='all' && (!heldOnly || eveBalance>0) && 'eve reward token'.includes(search.toLowerCase())
   return (
-    <div className="space-y-4">
-      {/* Header + controls */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <h2 className="text-xl font-semibold text-slate-900">资产余额</h2>
-          <button type="button" aria-pressed={heldOnly} onClick={() => setHeldOnly(!heldOnly)} className="rounded-lg border px-3 py-2 text-xs bg-white aria-pressed:bg-teal-900 aria-pressed:text-white">仅持仓</button>
-        </div>
-        <div className="flex items-center gap-2">
-          <div className="relative">
-            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-            <Input
-              placeholder="搜索资产…"
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-              className="pl-8 h-9 w-full max-w-48"
-            />
+    <section className="eve-book">
+      <div className="eve-tools">
+        <h2>{heldOnly?label('我的持仓','Holdings'):label('全部资产','All assets')}</h2>
+        <button aria-pressed={heldOnly} onClick={()=>setHeldOnly(!heldOnly)}>{label('仅持仓','Held only')}</button>
+        <button aria-pressed={sortByValue} aria-label={label('按价值排序','Sort by value')} onClick={()=>setSortByValue(!sortByValue)}><ArrowUpDown size={17}/></button>
+        <button aria-label={label('筛选资产','Find in assets')} aria-expanded={finding} onClick={()=>{setFinding(!finding);setSearch('')}}><Search size={18}/></button>
+      </div>
+      {finding&&<input autoFocus type="search" className="w-full mt-2 rounded-xl bg-slate-100 p-3 text-base" placeholder={label('搜索资产…','Find asset…')} value={search} onChange={e=>setSearch(e.target.value)}/>}
+      <div className="eve-pills">
+        {[['all','全部','All'],['stock','美股','Stocks'],['crypto','数字货币','Crypto'],['metal','金属','Metals'],['cash','法币','Cash']].map(([k,cn,en])=>
+          <button key={k} aria-pressed={group===k} onClick={()=>setGroup(k)}>{label(cn,en)}</button>)}
+      </div>
+      <div className="eve-labels"><span>{label('资产 / 单价','Asset / Price')}</span><span>{label('市值 (USD) / 数量','Value (USD) / Units')}</span></div>
+      {isLoading&&!user ? <div className="py-8 text-center" role="status">{label('正在加载持仓…','Loading holdings…')}</div> : <>
+        {rows.map(a=><Link key={a.symbol} to={assetUrl(a.symbol)} className="eve-row">
+          <AssetMark symbol={a.symbol}/>
+          <div><b>{display(a.symbol)}</b><small>{a.price>0?'$'+cashText(a.price):'—'} {a.change!==0&&Number.isFinite(a.change)&&<em className={a.change>0?'text-emerald-700':'text-rose-600'}>{a.change>0?'+':''}{a.change.toFixed(2)}%</em>}</small></div>
+          <div><b>{a.price>0?'$'+cashText(a.usdValue):'—'}</b>
+            <small title={cashBalance(a.symbol)?undefined:String(a.total)}>{walletUnits(a.total,a.symbol)} {a.isStock?label('股','sh'):display(a.symbol)}</small>
           </div>
-          <Button
-            variant={sortByValue ? "default" : "outline"}
-            size="sm"
-            onClick={() => setSortByValue(v => !v)}
-            className="gap-1.5 h-9"
-          >
-            <ArrowUpDown className="w-4 h-4" />
-            按价值排序
-          </Button>
-        </div>
-      </div>
-
-      <p className="text-xs text-slate-500">股票仅按整股交易。历史零股仍计入估值，可在详情中查看。</p>
-      {/* EVE Token Card */}
-      {(!heldOnly || eveBalance > 0) && (!search || "EVE".includes(search.toUpperCase()) || "EVE Reward Token".toLowerCase().includes(search.toLowerCase())) && (
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
-          <Card className="bg-gradient-to-r from-slate-900 to-teal-900 text-white border-0 shadow-sm transition-all duration-300">
-            <CardContent className="p-4">
-              {isLoading ? (
-                <div className="flex items-center justify-between">
-                  <div className="space-y-2">
-                    <Skeleton className="h-6 w-32 bg-white/20" />
-                    <Skeleton className="h-10 w-48 bg-white/20" />
-                  </div>
-                  <Skeleton className="h-10 w-32 bg-white/20" />
-                </div>
-              ) : (
-                <div className="flex items-center justify-between gap-4">
-                  <div className="flex-1">
-                    <div className="flex items-center gap-3 mb-3">
-                      <div className="w-10 h-10 bg-white/20 rounded-xl flex items-center justify-center">
-                        <Star className="w-6 h-6 text-yellow-300" />
-                      </div>
-                      <div>
-                        <Link to="/Asset/EVE" className="font-bold text-xl text-white">EVE ↗</Link>
-                        <p className="text-sm text-violet-200">EVE Reward Token</p>
-                      </div>
-                    </div>
-                    <p className="text-4xl font-bold">
-                      {eveBalance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                    </p>
-                    <p className="text-sm text-violet-200">持有代币总数</p>
-                    <p className="text-lg font-semibold text-yellow-300 mt-1">
-                      ≈ ${(eveBalance * 0.01).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                    </p>
-                  </div>
-                  <div className="flex flex-col items-center gap-3">
-                    <Badge className="bg-yellow-400 text-yellow-900 font-semibold px-3 py-1">REWARD</Badge>
-                    <Button variant="outline" size="sm" className="bg-white/10 border-white/20 hover:bg-white/20" onClick={onInfoClick}>
-                      <Info className="w-4 h-4 mr-2" />了解更多
-                    </Button>
-                  </div>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </motion.div>
-      )}
-
-      <hr className="border-slate-200" />
-
-      {/* Asset Grid */}
-      <div className="grid md:grid-cols-2 gap-3">
-        {isLoading ? (
-          Array(6).fill(0).map((_, i) => (
-            <Card key={i} className="bg-white/80 border-0 shadow-lg">
-              <CardContent className="p-4 space-y-3">
-                <Skeleton className="h-6 w-24" />
-                <Skeleton className="h-8 w-32" />
-                <Skeleton className="h-4 w-20" />
-              </CardContent>
-            </Card>
-          ))
-        ) : filteredAssets.length === 0 ? (
-          <div className="col-span-full text-center py-10 text-slate-400">未找到资产。</div>
-        ) : (
-          filteredAssets.map((asset, index) => (
-            <motion.div
-              key={(asset.isCrypto ? "crypto_" : "") + asset.symbol}
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.4, delay: Math.min(index, 6) * 0.03 }}
-            >
-              <Link to={assetUrl(asset.symbol)} className="block rounded-xl focus-visible:ring-2 focus-visible:ring-teal-700"><Card className="panel bg-white hover:border-teal-500">
-                <CardContent className="p-4">
-                  <div className="flex items-start justify-between">
-                    <div className="flex-1">
-                      <div className="flex items-center gap-3 mb-3">
-                        <div className={`w-10 h-10 bg-gradient-to-r ${asset.color} rounded-xl flex items-center justify-center`}>
-                          <asset.icon className="w-5 h-5 text-white" />
-                        </div>
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <h3 className="font-bold text-slate-900">{asset.isCrypto ? asset.symbol.slice(7) : asset.symbol} ↗</h3>
-                                                         {asset.isCrypto && <Badge className="bg-blue-100 text-blue-700 text-xs px-1.5 py-0">加密货币</Badge>}
-                                                         {asset.isStock && <Badge className="bg-blue-100 text-blue-700 text-xs px-1.5 py-0">股票</Badge>}
-                          </div>
-                          <p className="text-sm text-slate-500">{asset.name}</p>
-                        </div>
-                      </div>
-
-                      <div className="space-y-2">
-                        <div>
-                          <p className="text-2xl font-bold text-slate-900">
-                            <span title={cashBalance(asset.symbol)?undefined:String(asset.total)} >{walletUnits(asset.total,asset.symbol)}</span>
-                          </p>
-                          {asset.isStock && [asset.avail,asset.locked].some(n=>!Number.isInteger(n)) &&
-                            <p className="text-xs text-amber-800">含历史零股 · 查看明细 ↗</p>}
-                          <p className="text-sm text-slate-500">
-                                                       {!asset.price ? '报价暂不可用' : `总价值 ≈ $${asset.usdValue.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
-                                                     </p>
-                        </div>
-
-                        <div className="text-sm space-y-1 pt-2 border-t mt-2">
-                          <div className="flex items-center justify-between">
-                            <span className="text-slate-500">可用：</span>
-                            <span className="font-medium text-green-600">
-                              <span title={cashBalance(asset.symbol)?undefined:String(asset.avail)} >{availableQuantity(asset.avail,asset.symbol,walletUnits)}</span>
-                            </span>
-                          </div>
-                          {asset.locked > 0 && (
-                            <div className="flex items-center justify-between">
-                              <span className="flex items-center gap-1 text-slate-500"><Lock className="w-3 h-3" />已锁定：</span>
-                              <span className="font-medium text-yellow-800">
-                                <span title={cashBalance(asset.symbol)?undefined:String(asset.locked)} >{walletUnits(asset.locked,asset.symbol)}</span>
-                              </span>
-                            </div>
-                          )}
-                        </div>
-
-                        {asset.price > 0 && (
-                          <div className="flex items-center gap-2 pt-2 border-t mt-2">
-                            <span className="text-sm font-medium text-slate-600">
-                              ${cashText(asset.price)}
-                            </span>
-                            <div className={`flex items-center gap-1 ${asset.change >= 0 ? 'text-green-600' : 'text-red-600'}`}>
-                              {asset.change >= 0 ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
-                              <span className="text-xs font-medium">{asset.change >= 0 ? '+' : ''}{asset.change.toFixed(2)}%</span>
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card></Link>
-            </motion.div>
-          ))
-        )}
-      </div>
-    </div>
-  );
+          <ChevronRight size={15}/>
+          {a.locked>0 && <small className="eve-lock"><Lock size={12}/> {label('锁定','Locked')} {walletUnits(a.locked,a.symbol)} · {label('可用','Available')} {availableQuantity(a.avail,a.symbol,walletUnits)}</small>}
+        </Link>)}
+        {showEve&&<div className="eve-row">
+          <AssetMark symbol="EVE"/><Link to={assetUrl('EVE')}><b>EVE</b><small>{label('奖励代币','Rewards')}</small></Link>
+          <Link to={assetUrl('EVE')}><b>${cashText(eveBalance*0.01)}</b><small>{cashText(eveBalance)} EVE</small></Link>
+          <button aria-label="EVE" onClick={onInfoClick}><Info size={16}/></button>
+        </div>}
+        {!rows.length&&!showEve&&<div className="py-8 text-center text-sm text-slate-500">{label('没有符合条件的资产','No matching assets')}</div>}
+        {rows.some(a=>a.isStock) && <p className="pt-3 text-xs text-slate-500">{label('股票仅按整股交易。历史零股仍计入估值，可在详情中查看。','Whole-share trading. Existing fractions are included in valuations and shown in details.')}</p>}
+      </>}
+    </section>
+  )
 }

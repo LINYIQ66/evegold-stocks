@@ -1,6 +1,4 @@
-import {Link} from 'react-router-dom'
-import {assetUrl} from '@/lib/assetDesk'
-import AssetArt from '@/components/common/AssetArt';
+import EquityHeader from '@/components/wallet/EquityHeader'
 import React, { useState, useEffect } from "react";
 import { User, FundRequest, SystemSetting } from "@/entities/all";
 import { uploadDocument } from '@/lib/privateDocuments';
@@ -8,14 +6,7 @@ import {outstanding} from '../../base44/shared/credit.js'
 import {base44} from '@/api/base44Client'
 import { equity, portfolio } from "@/lib/portfolio";
 import "@/components/common/Desk.css";
-import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import {
-  RefreshCw,
-  PlusCircle,
-  AlertCircle
-} from "lucide-react";
 import { motion } from "framer-motion";
 import { getMetalPrices } from "@/functions/getMetalPrices";
 import { getCryptoPrices } from "@/functions/getCryptoPrices";
@@ -174,78 +165,8 @@ export default function Wallet() {
       />
       <div className="desk min-h-screen p-3 md:p-6">
         <div className="max-w-7xl mx-auto">
-          {/* Header */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
-            className="flex flex-col md:flex-row justify-between items-start md:items-center mb-4 gap-3"
-          >
-            <div>
-              <h1 className="eve-title text-2xl md:text-3xl font-bold bg-gradient-to-r from-slate-900 to-blue-900 bg-clip-text text-transparent"><AssetArt page="Wallet" size={52}/>
-                {t('wallet.title')}
-              </h1>
-              <p className="text-slate-600 mt-2">{t('wallet.subtitle')}</p>
-            </div>
-            <div className="flex flex-wrap items-center gap-3">
-               <TooltipProvider>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <div className="inline-block"> {/* Wrap button in a div for tooltip to work when button is disabled */}
-                      <Button
-                        onClick={() => setDepositModalOpen(true)}
-                        className="gap-2 bg-slate-900 hover:bg-teal-800"
-                        disabled={!isKYCApproved || isLoading}
-                      >
-                        <PlusCircle className="w-4 h-4" />
-                        {t('wallet.deposit')}
-                      </Button>
-                    </div>
-                  </TooltipTrigger>
-                  {!isKYCApproved && (
-                    <TooltipContent>
-                      <p className="flex items-center gap-2"><AlertCircle className="w-4 h-4" /> {t('wallet.kyc_required_tooltip')}</p>
-                    </TooltipContent>
-                  )}
-                </Tooltip>
-              </TooltipProvider>
-
-              <Button
-                variant="outline"
-                onClick={loadWalletData}
-                disabled={isLoading}
-                className="gap-2"
-              >
-                <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
-                {t('wallet.refresh')}
-              </Button>
-            </div>
-          </motion.div>
-
           {error && <p role="alert" className="mb-3 text-sm text-red-700">钱包刷新失败，{user ? '当前显示上次数据。' : '请重试。'}</p>}
-          <section className="engraving mb-5 rounded-2xl p-5 sm:p-7 shadow-sm" aria-busy={isLoading}>
-            <div className="text-xs tracking-widest text-amber-200">EVEGOLD　/　PORTFOLIO</div>
-            <h2 className="mt-4 text-sm text-slate-200">账户净资产 · USD</h2>
-            <p className="text-3xl sm:text-4xl font-semibold break-all my-1">
-              {money(value.net)}
-            </p>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 my-4 text-sm border-y border-white/15 py-3">
-              {[[missing.length?'已报价资产小计':'资产总额',total],['未还本金',value.principal],['应付利息',value.interest],['借贷负债合计',value.debt]].map(([label,n])=><div key={label} className="min-w-0"><p className="text-xs text-slate-300">{label}</p><b className="break-all">{money(n)}</b></div>)}
-            </div>
-            <div className="mb-3 text-xs text-slate-200 leading-5">净资产 = 资产总额 − 未还本金 − 应付利息。抵押物仍计入资产，USDT 按 1 USD 折算。<Link to="/Lending" className="text-amber-200 underline">查看借据</Link></div>
-            {user&&value.reason&&<p role="status" className="text-sm text-amber-200 mb-2">{value.reason}</p>}
-            <p className="text-xs text-slate-200">{t('wallet.active_assets')}　{user ? positions.length : '—'}　{updated && '·　' + updated}</p>
-            {!!allocation.length && <div className="max-w-md mt-5">
-              <p className="text-xs mb-1 text-slate-300">按已报价资产市值占比 · 前三项</p>
-              <div className="allocation flex rounded-full overflow-hidden bg-white/20 h-1.5">
-                {allocation.map((row,i) => <div key={row.key} style={{ width: row.value / total * 100 + '%', background: ['#ffd581','#67e8cf','#91baff'][i] }} />)}
-              </div>
-              <div className="flex flex-wrap mt-2 gap-x-4 gap-y-1 text-xs">
-                {allocation.map((row,i) => <Link to={assetUrl(row.key)} key={row.key} style={{color:['#ffd581','#67e8cf','#91baff'][i]}}>{row.symbol} {(row.value / total * 100).toFixed(1)}% ↗</Link>)}
-              </div>
-            </div>}
-            {!!missing.length && <p role="status" className="mt-3 text-sm text-amber-200">缺少报价，未计入估值及占比　{missing.map(row => row.symbol).join(' · ')}</p>}
-          </section>
+          <EquityHeader user={user} value={value} total={total} money={money} updated={updated} allocation={allocation} missing={missing} count={positions.length} loading={isLoading} refresh={loadWalletData} deposit={()=>setDepositModalOpen(true)} approved={isKYCApproved}/>
           <div className="grid lg:grid-cols-3 gap-5">
             {/* Balance Cards */}
             <div className="lg:col-span-2 min-w-0">
@@ -262,7 +183,7 @@ export default function Wallet() {
             </div>
 
             {/* Quick Actions */}
-            <div>
+            <div className="hidden lg:block">
               <QuickActions user={user} isLoading={isLoading} />
             </div>
           </div>

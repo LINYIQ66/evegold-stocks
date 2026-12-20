@@ -1,0 +1,71 @@
+import React, { useState } from 'react'
+import { Link, useLocation } from 'react-router-dom'
+import { ArrowUpRight, Search, Headphones, ChartNoAxesCombined, Wallet, ArrowLeftRight, Landmark, CircleUserRound, House } from 'lucide-react'
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog'
+import { SidebarTrigger } from '@/components/ui/sidebar'
+import { assetUrl, instrument, display, stockList } from '@/lib/assetDesk'
+import { useLanguage } from './LanguageProvider'
+import './Mobile.css'
+
+const icons = { Home: House, Wallet, Trading: ArrowLeftRight, USStocks: ChartNoAxesCombined, Lending: Landmark, Account: CircleUserRound }
+const assets = ['GOLD','CRYPTO_BTC','CRYPTO_ETH','USDT','SILVER','PLATINUM','PALLADIUM','USD','SGD','EUR','HKD','JPY','GBP','AUD','CAD','CNH','EVE']
+const equities = ['NVDA','AAPL','TSLA','MSFT','AMZN','META','GOOGL','PLTR','INTC','HOOD','CRWV','SPY','QQQ'].map(symbol=>({symbol}))
+const letters = { BTC:'₿', ETH:'♦', GOLD:'Au', SILVER:'Ag', PLATINUM:'Pt', PALLADIUM:'Pd', USD:'$', USDT:'₮', EUR:'€', GBP:'£', JPY:'¥' }
+const colors = { GOLD:'#b17910', BTC:'#ef8a0a', USD:'#008766', USDT:'#0b937e', ETH:'#525ddc', EVE:'#ad791a', SILVER:'#697993' }
+export function AssetMark({symbol}) {
+  const code = display(symbol)
+  const hue = Array.from(code).reduce((n,c)=>n*7+c.charCodeAt(0),0)%360
+  return <span className="eve-mark" aria-hidden="true" style={{backgroundColor:colors[code] || 'hsl('+hue+' 52% 36%)'}}>{letters[code] || code.slice(0,2)}</span>
+}
+
+export function MobileHeader({ user, onSupport }) {
+  const { language } = useLanguage()
+  const zh = language === 'zh'
+  const [open,setOpen] = useState(false)
+  const [term,setTerm] = useState('')
+  const query = term.trim().toUpperCase()
+  const stocks = open ? stockList(user,equities) : []
+  const results = open ? [...new Set([...assets,...stocks.map(item=>item.symbol),
+    ...Object.keys({...user?.wallet_balances,...user?.locked_balances}).map(k=>k.replace(/^frozen_/,'').toUpperCase()).filter(k=>instrument(k)?.type!=='stock')])]
+    .map(instrument).map(item=>item?.type==='stock'?{...item,name:stocks.find(s=>s.symbol===item.symbol)?.name || item.name}:item).filter(item=>item && [item.symbol,item.name,item.label].join(' ').toUpperCase().includes(query)) : []
+  const title = zh?'搜索资产':'Find assets'
+  return <header className="eve-head md:hidden">
+    <SidebarTrigger aria-label={zh?'全部菜单':'Menu'} />
+    <Link to="/Home" className="eve-wordmark">
+      <img alt="" src="https://qtrypzzcjebvfcihiynt.supabase.co/storage/v1/object/public/base44-prod/public/a0d6759fb_Screenshot2025-08-23105026.png"/>
+      EVE FINANCE
+    </Link>
+    <button aria-label={title} onClick={()=>{setTerm('');setOpen(true)}}><Search/></button>
+    <button aria-label={zh?'联系客服':'Support'} onClick={onSupport}><Headphones/></button>
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogContent className="w-[94vw] rounded-2xl p-5 gap-3">
+        <DialogTitle>{title}</DialogTitle>
+        <DialogDescription>{zh?'常用资产、持仓与自选美股':'Popular assets, holdings and watchlist'}</DialogDescription>
+        <input type="search" className="bg-slate-100 rounded-xl px-4 h-12 w-full text-base" aria-label={title} placeholder="BTC, AAPL, GOLD…" value={term} onChange={e=>setTerm(e.target.value)}/>
+        <div className="max-h-[45dvh] overflow-y-auto">
+          {results.map(({symbol,name})=><Link key={symbol} className="flex items-center gap-3 py-2 border-b" to={assetUrl(symbol)} onClick={()=>setOpen(false)}>
+            <AssetMark symbol={symbol}/><strong>{display(symbol)}</strong><span className="text-xs text-slate-500 truncate">{name}</span><ArrowUpRight size={16} className="ml-auto"/>
+          </Link>)}
+          {!results.length && <p className="py-4">{zh?'没有匹配的资产':'No matching assets'}</p>}
+          <Link to="/USStocks" onClick={()=>setOpen(false)} className="block py-4 font-semibold text-teal-800">{zh?'浏览更多美股':'Explore US stocks'} →</Link>
+        </div>
+      </DialogContent>
+    </Dialog>
+  </header>
+}
+
+export function MobileNav({items,page,user}) {
+  const {pathname} = useLocation()
+  const current = page==='AssetDetail' ? (instrument(pathname.split('/').pop())?.type==='stock'?'USStocks':'Trading') : page
+  const routes = [user?'Wallet':'Home','USStocks','Trading','Lending','Account']
+  return <nav aria-label="EVE Finance" className="eve-dock md:hidden">
+    {routes.map(route=>{
+      const item = items.find(i=>i.page===route)
+      const Icon = icons[route]
+      return item && <Link key={route} to={item.url} aria-current={current===route?'page':undefined} data-route={route}
+        onClick={()=>{window.scrollTo(0,0);document.querySelector(".eve-page")?.scrollTo(0,0)}}>
+        <span><Icon size={22} strokeWidth={current===route?2.45:1.85}/></span>{item.title}
+      </Link>
+    })}
+  </nav>
+}

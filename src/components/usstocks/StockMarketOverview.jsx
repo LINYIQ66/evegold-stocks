@@ -1,3 +1,4 @@
+import { AssetMark } from '@/components/common/MobileNav'
 import {kind} from '../../../base44/shared/statement.js'
 import React, { useState, useEffect, useRef } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -189,7 +190,8 @@ export default function StockMarketOverview({ onStockClick, selectedSymbol, onAl
                 "bg-white hover:bg-teal-50 border-b border-slate-100"}`
                 }>
                 
-                <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center justify-between gap-3">
+                  <AssetMark symbol={stock.symbol}/>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1">
                       <button type="button" aria-label={stock.symbol+" 资产详情"} className={`font-semibold text-sm leading-tight ${isSelected ? "text-white" : "text-slate-900"}`}>

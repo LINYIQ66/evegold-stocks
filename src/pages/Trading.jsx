@@ -34,6 +34,7 @@ export default function Trading() {
   });
   const navigate=useNavigate()
   const selectedSymbol='GOLD'
+  const [panel,setPanel]=useState('market')
 
   useEffect(() => {
     const sync=()=>{if(!document.hidden) void loadUserData()}
@@ -123,7 +124,7 @@ export default function Trading() {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6 }}
-          className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4"
+          className="eve-trade-head flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4"
         >
           <div>
             <h1 className="eve-title text-3xl md:text-4xl font-bold bg-gradient-to-r from-slate-900 to-blue-900 bg-clip-text text-transparent"><AssetArt page="Trading" size={52}/>
@@ -142,14 +143,18 @@ export default function Trading() {
           </div>
         </motion.div>
 
-        {/* Chart and Market Overview */}
-        <div className="grid lg:grid-cols-3 gap-8 mb-8">
+        <div className="eve-pills eve-switch md:hidden">
+          {[['market','贵金属'],['crypto','加密货币'],['fx','外汇'],['swap','兑换'],['chart','金价走势']].map(([key,title])=>
+            <button key={key} aria-pressed={panel===key} onClick={()=>setPanel(key)}>{title}</button>)}
+        </div>
+        {/* Keep the swap form mounted across switches so drafts and results persist. */}
+        <div className={["market","chart"].includes(panel)?"grid lg:grid-cols-3 gap-8 mb-4":"hidden md:grid lg:grid-cols-3 gap-8 mb-4"}>
           {/* Price Chart */}
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.1 }}
-            className="lg:col-span-2 h-[560px]"
+            className={panel==="chart"?"lg:col-span-2 h-[400px] md:h-[430px]":"hidden md:block lg:col-span-2 h-[430px]"}
           >
             <TradingViewChart symbol={selectedSymbol} />
           </motion.div>
@@ -159,7 +164,7 @@ export default function Trading() {
             initial={{ opacity: 0, x: 20 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.6, delay: 0.2 }}
-            className="h-[560px]"
+            className={panel==="market"?"min-w-0":"hidden md:block min-w-0"}
           >
             <MarketOverview 
               prices={prices} 
@@ -169,20 +174,12 @@ export default function Trading() {
           </motion.div>
         </div>
 
-        <CryptoMarket coins={cryptoCoins} loading={cryptoLoading} onSelect={handleSymbolClick} />
+        <div className={panel==="fx"?"mb-4 md:hidden":"hidden"}><MarketOverview fx prices={prices} priceChanges={priceChanges} onSymbolClick={handleSymbolClick}/></div>
+        <div className={panel==="crypto"?"":"hidden md:block"}><CryptoMarket coins={cryptoCoins} loading={cryptoLoading} onSelect={handleSymbolClick} /></div>
 
-        <Card className="mb-8 bg-white border-0 shadow-lg">
-          <CardContent className="p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div>
-              <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2"><Coins className="w-5 h-5" />以太坊 RWA 发币</h2>
-              <p className="text-sm text-slate-600 mt-1">填写项目介绍后，用自己的钱包在 Sepolia 部署 ERC-20 合约并铸造。支持贵金属、大宗商品、房地产、基金国债和自定义项目。当前不要求 KYC。</p>
-            </div>
-            <Link to="/RwaIssuance" className="inline-flex items-center justify-center rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800">进入发币</Link>
-          </CardContent>
-        </Card>
 
         {/* Swap Interface and Trading Tips */}
-        <div className="grid lg:grid-cols-3 gap-8 mb-8">
+        <div className={panel==="swap"?"grid lg:grid-cols-3 gap-8 mb-8":"hidden md:grid lg:grid-cols-3 gap-8 mb-8"}>
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
@@ -208,12 +205,12 @@ export default function Trading() {
             transition={{ duration: 0.6, delay: 0.4 }}
             className="flex"
           >
-            <Card className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white border-0 shadow-lg flex-1 flex flex-col">
+            <Card className="bg-gradient-to-r from-slate-900 to-teal-900 text-white border-0 shadow-lg flex-1 flex flex-col">
               <CardContent className="p-6 flex-1 flex flex-col">
                 <h3 className="text-lg font-bold mb-4">交易提示</h3>
                 <div className="space-y-3 text-blue-100 flex-1">
                   <div className="flex items-start gap-2">
-                    <div className="w-2 h-2 bg-blue-300 rounded-full mt-2 flex-shrink-0" />
+                    <div className="w-2 h-2 bg-teal-300 rounded-full mt-2 flex-shrink-0" />
                     <p className="text-sm">所有贵金属价格按金衡盎司（31.1克）计价</p>
                   </div>
                   <div className="flex items-start gap-2">
@@ -243,9 +240,18 @@ export default function Trading() {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, delay: 0.5 }}
-          className="mt-8"
+          className="mt-4"
         >
           <GoldBullionNews />
+          <Card className="mb-8 bg-white border-0 shadow-lg">
+          <CardContent className="p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2"><Coins className="w-5 h-5" />以太坊 RWA 发币</h2>
+              <p className="text-sm text-slate-600 mt-1">填写项目介绍后，用自己的钱包在 Sepolia 部署 ERC-20 合约并铸造。支持贵金属、大宗商品、房地产、基金国债和自定义项目。当前不要求 KYC。</p>
+            </div>
+            <Link to="/RwaIssuance" className="inline-flex items-center justify-center rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800">进入发币</Link>
+          </CardContent>
+        </Card>
         </motion.div>
       </div>
     </div>

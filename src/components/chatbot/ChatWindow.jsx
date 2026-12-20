@@ -45,7 +45,7 @@ export default function ChatWindow({ isOpen, onClose, conversation, onSendMessag
     if (!isOpen) return null;
 
     return (
-        <div className="fixed bottom-20 right-6 w-96 h-[600px] bg-white rounded-2xl shadow-2xl border border-slate-200 flex flex-col z-50">
+        <div className="fixed bottom-2 right-2 w-[calc(100vw-16px)] h-[calc(100dvh-16px)] md:bottom-20 md:right-6 md:w-96 md:h-[min(600px,85dvh)] bg-white rounded-2xl shadow-2xl border border-slate-200 flex flex-col z-50">
             {/* Header */}
             <div className="flex items-center justify-between p-4 border-b border-slate-200 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-t-2xl">
                 <div className="flex items-center gap-3">
@@ -64,7 +64,7 @@ export default function ChatWindow({ isOpen, onClose, conversation, onSendMessag
                 <Button
                     variant="ghost"
                     size="icon"
-                    onClick={onClose}
+                    aria-label="Close" onClick={onClose}
                     className="text-white hover:bg-white/20 h-8 w-8"
                 >
                     <X className="w-4 h-4" />

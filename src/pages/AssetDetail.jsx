@@ -1,3 +1,4 @@
+import {useIsMobile} from '@/hooks/use-mobile'
 import React,{useEffect,useState,useRef} from 'react'
 import {Link,useParams} from 'react-router-dom'
 import {ArrowLeft,RefreshCw,ArrowUpRight} from 'lucide-react'
@@ -109,6 +110,7 @@ function Detail({asset}){
     return ()=>{clearInterval(timer);window.removeEventListener('focus',refresh);quotes.current++;version.current++}
   },[symbol])
   const position=user&&rows?balance(user,symbol,rows):{}
+  const mobile=useIsMobile()
   const price=quote?.price
   const value=position.total!=null&&price?position.total*price:null
   const items=rows?history(rows,symbol):null
@@ -141,8 +143,8 @@ function Detail({asset}){
           {stock&&<p className="text-xs text-slate-500 mt-3">{[position.free,position.frozen,position.locked].some(n=>Number.isFinite(n)&&!Number.isInteger(n))?'含历史零股，已计入估值。点“查看精确数量”可核对。':''}买卖仅限整股。冻结与锁定部分不可卖出。</p>}
         </section>
         <section className="ad-box">
-          <h2>资产介绍</h2>
-          <p className="text-slate-600 leading-6 mt-2">{fund?[fund.exchange,fund.category,fund.sector,'基金价格会受持仓表现、跟踪误差和流动性影响。'].filter(Boolean).join(' · '):intro}</p>
+          <details open={!mobile} className="eve-asset-intro"><summary className="cursor-pointer font-bold text-base">资产介绍</summary>
+          <p className="text-slate-600 leading-6 mt-2">{fund?[fund.exchange,fund.category,fund.sector,'基金价格会受持仓表现、跟踪误差和流动性影响。'].filter(Boolean).join(' · '):intro}</p></details>
           {stock&&<div className="ad-quotes"><span>买入参考 <b>{price?cashText(price*1.003):'—'}</b></span><span>卖出参考 <b>{price?cashText(price*.997):'—'}</b></span></div>}
         </section>
       </div>

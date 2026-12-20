@@ -6,8 +6,7 @@ import { X } from "lucide-react";
 import ChatWindow from "./ChatWindow";
 import { useLanguage } from '@/components/common/LanguageProvider';
 
-export default function ChatbotWidget() {
-    const [isOpen, setIsOpen] = useState(false);
+export default function ChatbotWidget({isOpen, setIsOpen}) {
     const [conversation, setConversation] = useState(null);
     const [agentName, setAgentName] = useState('Assistant');
     const { t } = useLanguage();
@@ -84,7 +83,7 @@ export default function ChatbotWidget() {
             {!isOpen ? (
                 <Button
                     onClick={() => setIsOpen(true)}
-                    className="w-16 h-16 rounded-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 shadow-xl hover:shadow-2xl transition-all duration-300 transform hover:scale-110 p-2"
+                    className="hidden md:inline-flex w-16 h-16 rounded-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 shadow-xl hover:shadow-2xl transition-all duration-300 transform hover:scale-110 p-2"
                 >
                     <img 
                         src="https://qtrypzzcjebvfcihiynt.supabase.co/storage/v1/object/public/base44-prod/public/a0d6759fb_Screenshot2025-08-23105026.png" 
@@ -95,7 +94,7 @@ export default function ChatbotWidget() {
             ) : (
                 <Button
                     onClick={() => setIsOpen(false)}
-                    className="w-16 h-16 rounded-full bg-slate-600 hover:bg-slate-700 shadow-xl transition-all duration-300"
+                    className="hidden md:inline-flex w-16 h-16 rounded-full bg-slate-600 hover:bg-slate-700 shadow-xl transition-all duration-300"
                 >
                     <X className="w-8 h-8 text-white" />
                 </Button>

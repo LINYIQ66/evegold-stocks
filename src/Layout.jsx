@@ -1,3 +1,4 @@
+import {MobileNav,MobileHeader} from '@/components/common/MobileNav'
 import '@/components/common/Finance.css';
 import React, { useState, useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
@@ -34,7 +35,7 @@ import {
   SidebarHeader,
   SidebarFooter,
   SidebarProvider,
-  SidebarTrigger,
+
   useSidebar,
 } from "@/components/ui/sidebar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -156,6 +157,7 @@ const SidebarMenuContent = ({ visibleNavItems, location, isGuest }) => {
 
 const AppLayout = ({ children, page }) => {
   const location = useLocation();
+  const [chatOpen,setChatOpen] = useState(false);
   const [user, setUser] = useState(null);
   const { t, language } = useLanguage();
 
@@ -270,27 +272,14 @@ const AppLayout = ({ children, page }) => {
         </Sidebar>
 
         <main className="flex-1 min-w-0 flex flex-col">
-          <header className="bg-white/95 backdrop-blur-sm border-b border-slate-200/50 sticky top-0 z-30 px-4 py-2 md:hidden">
-            <div className="flex items-center gap-4">
-              <SidebarTrigger className="h-10 w-10 rounded-xl bg-slate-900 text-white hover:bg-teal-900 hover:text-white" />
-              <div className="flex items-center gap-2">
-                <img 
-                  src="https://qtrypzzcjebvfcihiynt.supabase.co/storage/v1/object/public/base44-prod/public/a0d6759fb_Screenshot2025-08-23105026.png" 
-                  alt="EVE FINANCE Logo" 
-                  className="w-8 h-8 rounded-lg object-cover"
-                />
-                <h1 className="text-xl font-bold bg-gradient-to-r from-slate-900 to-blue-900 bg-clip-text text-transparent">
-                  EVE FINANCE
-                </h1>
-              </div>
-            </div>
-          </header>
+          <MobileHeader user={user} onSupport={()=>setChatOpen(true)}/>
 
           <div className="eve-page flex-1 overflow-auto" data-page={page}>
             <MotionConfig reducedMotion="user">{children}</MotionConfig>
           </div>
         </main>
-        <ChatbotWidget />
+        <MobileNav items={visibleNavItems} user={user} page={page}/>
+        <ChatbotWidget isOpen={chatOpen} setIsOpen={setChatOpen}/>
       </div>
     </SidebarProvider>
   );
