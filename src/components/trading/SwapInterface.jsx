@@ -1,3 +1,4 @@
+import { useUi } from '@/components/common/LanguageProvider';
 import {tradeAmount} from '@/lib/assetDesk'
 import {Link} from 'react-router-dom'
 import {assetUrl} from '@/lib/assetDesk'
@@ -15,6 +16,7 @@ import SwapQuoteDetails from "@/components/trading/SwapQuoteDetails";
 const METALS = new Set(["GOLD", "SILVER", "PLATINUM", "PALLADIUM"]);
 
 export default function SwapInterface({ user, prices, quote, quoteLoading, quoteUnavailable, onSwap, isLoading, cryptoCoins = [], selectedCrypto }) {
+  const ui = useUi();
   const [fromAsset, setFromAsset] = useState("USD");
   const [toAsset, setToAsset] = useState("GOLD");
   const [amount, setAmount] = useState("");
@@ -128,16 +130,16 @@ export default function SwapInterface({ user, prices, quote, quoteLoading, quote
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-slate-900">
           <ArrowLeftRight className="w-6 h-6 text-blue-600" />
-          资产兑换
+          {ui("资产兑换")}
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-6">
         {/* From Asset */}
         <div className="space-y-3">
           <div className="flex items-center justify-between">
-            <Link to={assetUrl(fromAsset)} className="text-sm font-semibold text-teal-800">从 {displayAsset(fromAsset)} ↗</Link>
+            <Link to={assetUrl(fromAsset)} className="text-sm font-semibold text-teal-800">{ui("从")} {displayAsset(fromAsset)} ↗</Link>
             <span className="text-sm text-slate-500">
-              余额：{availableQuantity(fromBalance,fromAsset)} {displayAsset(fromAsset)}
+              {ui("余额：")}{availableQuantity(fromBalance,fromAsset)} {displayAsset(fromAsset)}
             </span>
           </div>
           
@@ -193,9 +195,9 @@ export default function SwapInterface({ user, prices, quote, quoteLoading, quote
         {/* To Asset */}
         <div className="space-y-3">
           <div className="flex items-center justify-between">
-            <Link to={assetUrl(toAsset)} className="text-sm font-semibold text-teal-800">至 {displayAsset(toAsset)} ↗</Link>
+            <Link to={assetUrl(toAsset)} className="text-sm font-semibold text-teal-800">{ui("至")} {displayAsset(toAsset)} ↗</Link>
             <span className="text-sm text-slate-500">
-              余额：{availableQuantity(getBalance(toAsset),toAsset)} {displayAsset(toAsset)}
+              {ui("余额：")}{availableQuantity(getBalance(toAsset),toAsset)} {displayAsset(toAsset)}
             </span>
           </div>
           
@@ -225,7 +227,7 @@ export default function SwapInterface({ user, prices, quote, quoteLoading, quote
         </div>
 
         {quoteLoading
-          ? <div role="status" aria-label="加载兑换汇率" className="h-40 rounded-lg bg-slate-100 motion-safe:animate-pulse" />
+          ? <div role="status" aria-label={ui("加载兑换汇率")} className="h-40 rounded-lg bg-slate-100 motion-safe:animate-pulse" />
           : <SwapQuoteDetails calculation={quoteUnavailable ? null : calculation} fromAsset={fromAsset} toAsset={toAsset} quote={quote} quoteUnavailable={quoteUnavailable} />}
 
         {/* Error Messages */}
@@ -238,7 +240,7 @@ export default function SwapInterface({ user, prices, quote, quoteLoading, quote
               className="flex items-center gap-2 text-red-600 text-sm bg-red-50 p-3 rounded-lg"
             >
               <AlertCircle className="w-4 h-4" />
-              {displayAsset(fromAsset)} 余额不足
+              {displayAsset(fromAsset)} {ui("余额不足")}
             </motion.div>
           )}
           {fromAsset === toAsset && (
@@ -249,7 +251,7 @@ export default function SwapInterface({ user, prices, quote, quoteLoading, quote
               className="flex items-center gap-2 text-red-600 text-sm bg-red-50 p-3 rounded-lg"
             >
               <AlertCircle className="w-4 h-4" />
-              不能在相同资产之间兑换。
+              {ui("不能在相同资产之间兑换。")}
             </motion.div>
           )}
           {parseFloat(amount) <= 0 && amount !== "" && (
@@ -260,7 +262,7 @@ export default function SwapInterface({ user, prices, quote, quoteLoading, quote
               className="flex items-center gap-2 text-red-600 text-sm bg-red-50 p-3 rounded-lg"
             >
               <AlertCircle className="w-4 h-4" />
-              请输入正数金额进行兑换。
+              {ui("请输入正数金额进行兑换。")}
             </motion.div>
           )}
           {!calculation && amount !== "" && parseFloat(amount) > 0 && (prices[fromAsset.toLowerCase()] === undefined || prices[toAsset.toLowerCase()] === undefined) && (
@@ -271,7 +273,7 @@ export default function SwapInterface({ user, prices, quote, quoteLoading, quote
               className="flex items-center gap-2 text-red-600 text-sm bg-red-50 p-3 rounded-lg"
             >
               <AlertCircle className="w-4 h-4" />
-              无法获取所选资产的实时价格。
+              {ui("无法获取所选资产的实时价格。")}
             </motion.div>
           )}
         </AnimatePresence>
@@ -292,12 +294,12 @@ export default function SwapInterface({ user, prices, quote, quoteLoading, quote
               {swapResult.success ? (
                 <>
                   <CheckCircle className="w-4 h-4" />
-                  兑换成功！收到 {tradeAmount(swapResult.netAmount,swapResult.toAsset || toAsset)} {displayAsset(swapResult.toAsset || toAsset)}
+                  {ui("兑换成功！收到")} {tradeAmount(swapResult.netAmount,swapResult.toAsset || toAsset)} {displayAsset(swapResult.toAsset || toAsset)}
                 </>
               ) : (
                 <>
                   <AlertCircle className="w-4 h-4" />
-                  兑换失败：{swapResult.error || "未知错误。"}
+                  {ui("兑换失败：")}{swapResult.error || ui("未知错误。")}
                 </>
               )}
             </motion.div>
@@ -313,12 +315,12 @@ export default function SwapInterface({ user, prices, quote, quoteLoading, quote
           {isSwapping || isLoading ? (
             <div className="flex items-center gap-2">
               <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white" />
-              正在处理兑换...
+              {ui("正在处理兑换...")}
             </div>
           ) : (
             <>
               <ArrowLeftRight className="w-5 h-5 mr-2" />
-              执行兑换
+              {ui("执行兑换")}
             </>
           )}
         </Button>

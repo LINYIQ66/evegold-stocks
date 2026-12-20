@@ -1,3 +1,4 @@
+import { useUi } from '@/components/common/LanguageProvider';
 import {cashText} from '../../../../base44/shared/statement.js'
 import React from 'react';
 import AveListingAction from '@/components/wallet/ave/AveListingAction';
@@ -12,11 +13,12 @@ const usd = v => {
 const price = v => !v ? '—' : '$'+cashText(v)
 
 export default function AveTokenTable({ tokens, listingStatus, requesting, onRequest }) {
+  const ui = useUi();
   return (
     <div className="overflow-x-auto rounded-xl border border-border">
       <table className="w-full text-sm">
         <thead className="bg-secondary text-xs text-muted-foreground">
-          <tr><th className="px-3 py-2 text-left">代币</th><th className="px-3 py-2 text-left">链</th><th className="px-3 py-2 text-right">价格</th><th className="px-3 py-2 text-right">24h</th><th className="px-3 py-2 text-right">市值</th><th className="px-3 py-2 text-right">24h 成交额</th><th className="px-3 py-2 text-right">流动性</th><th className="px-3 py-2 text-right">持币地址</th><th className="px-3 py-2 text-right">交易</th></tr>
+          <tr><th className="px-3 py-2 text-left">{ui("代币")}</th><th className="px-3 py-2 text-left">{ui("链")}</th><th className="px-3 py-2 text-right">{ui("价格")}</th><th className="px-3 py-2 text-right">24h</th><th className="px-3 py-2 text-right">{ui("市值")}</th><th className="px-3 py-2 text-right">24h 成交额</th><th className="px-3 py-2 text-right">{ui("流动性")}</th><th className="px-3 py-2 text-right">{ui("持币地址")}</th><th className="px-3 py-2 text-right">{ui("交易")}</th></tr>
         </thead>
         <tbody>
           {tokens.map(t => (

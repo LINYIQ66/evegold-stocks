@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useSyncExternalStore, useMemo } from 'react';
 
 import {createLanguageStore,languages} from '@/lib/languages'
+import {createUiText} from '@/lib/uiText'
 import {interfaceCopy} from './interfaceCopy'
 
 export const translations = {
@@ -953,12 +954,19 @@ export const LanguageProvider=({children})=>{
   const language=useSyncExternalStore(store.subscribe,store.get,store.get)
   const value=useMemo(()=>{
     const current=languages.find(item=>item.code===language)
+    const ui=createUiText(current)
     const lookup=(code,key)=>key.split('.').reduce((obj,k)=>Object.hasOwn(obj||{},k)?obj[k]:undefined,translations[code])
     const t=key=>lookup(language,key)??lookup('en',key)??key
-    const copy=(cn,en,id,vi,th)=>({zh:cn,en,id,vi,th})[language]??interfaceCopy[cn]?.[language]??en??cn
-    return {language,locale:current.locale,current,setLanguage:store.set,t,copy}
+    const copy=(cn,en,id,vi,th)=>{
+      const translated=({zh:cn,en,id,vi,th})[language]??interfaceCopy[cn]?.[language]
+      if(translated!=null)return translated
+      const message=ui(cn)
+      return message!==cn?message:en??cn
+    }
+    return {language,locale:current.locale,current,setLanguage:store.set,t,copy,ui}
   },[language])
   useEffect(()=>{document.documentElement.lang=value.locale},[value])
   return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>
 }
 export const useLanguage=()=>useContext(LanguageContext)
+export const useUi=()=>useLanguage().ui

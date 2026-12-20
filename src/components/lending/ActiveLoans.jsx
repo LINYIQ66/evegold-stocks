@@ -1,3 +1,4 @@
+import { useUi } from '@/components/common/LanguageProvider';
 import { availableQuantity } from '../../../base44/shared/statement.js'
 
 import React, { useState } from "react";
@@ -10,6 +11,7 @@ import { AlertTriangle, Banknote, Calculator, DollarSign } from "lucide-react";
 import { motion } from "framer-motion";
 
 export default function ActiveLoans({ loans, prices, onRepayLoan, isLoading, user }) {
+  const ui = useUi();
   const [selectedLoan, setSelectedLoan] = useState(null);
   const [repaymentType, setRepaymentType] = useState("full");
   const [paymentAsset, setPaymentAsset] = useState("USD");
@@ -57,7 +59,7 @@ export default function ActiveLoans({ loans, prices, onRepayLoan, isLoading, use
   };
 
   const handleRepaymentClick = (loan, type) => {
-    if (!loan.ledger_verified) { window.alert("历史借据待核对，请联系客服核实后再还款。"); return; }
+    if (!loan.ledger_verified) { window.alert(ui("历史借据待核对，请联系客服核实后再还款。")); return; }
     setSelectedLoan(loan);
     setRepaymentType(type);
     setIsConfirmModalOpen(true);
@@ -105,8 +107,8 @@ export default function ActiveLoans({ loans, prices, onRepayLoan, isLoading, use
       <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-lg">
         <CardContent className="p-12 text-center">
           <Banknote className="w-16 h-16 text-slate-400 mx-auto mb-4" />
-          <h3 className="text-xl font-semibold text-slate-900 mb-2">No Active Loans</h3>
-          <p className="text-slate-600">You don't have any active loans. Use the calculator to create your first loan.</p>
+          <h3 className="text-xl font-semibold text-slate-900 mb-2">{ui("No Active Loans")}</h3>
+          <p className="text-slate-600">{ui("You don't have any active loans. Use the calculator to create your first loan.")}</p>
         </CardContent>
       </Card>
     );
@@ -135,7 +137,7 @@ export default function ActiveLoans({ loans, prices, onRepayLoan, isLoading, use
                   <div className="flex items-center justify-between">
                     <CardTitle className="flex items-center gap-2">
                       <Banknote className="w-5 h-5 text-blue-600" />
-                      {loan.collateral_asset} Collateralized Loan
+                      {loan.collateral_asset} {ui("Collateralized Loan")}
                     </CardTitle>
                     <Badge className={`px-3 py-1 ${getLTVColor(currentLTV)} border`}>
                       {currentLTV.toFixed(1)}% LTV
@@ -146,26 +148,26 @@ export default function ActiveLoans({ loans, prices, onRepayLoan, isLoading, use
                   {/* Loan Overview */}
                   <div className="grid md:grid-cols-5 gap-4">
                     <div className="p-4 bg-slate-50 rounded-lg">
-                      <p className="text-sm text-slate-600 mb-1">Principal</p>
+                      <p className="text-sm text-slate-600 mb-1">{ui("Principal")}</p>
                       <p className="text-xl font-bold text-slate-900">
                         {loan.loan_amount.toFixed(2)} {loan.loan_asset}
                       </p>
                     </div>
                     <div className="p-4 bg-yellow-50 rounded-lg">
-                      <p className="text-sm text-slate-600 mb-1">Accrued Interest</p>
+                      <p className="text-sm text-slate-600 mb-1">{ui("Accrued Interest")}</p>
                       <p className="text-xl font-bold text-yellow-700">
                         {accruedInterest.toFixed(2)} {loan.loan_asset}
                       </p>
-                      <p className="text-xs text-slate-500">{daysSinceLoan} days</p>
+                      <p className="text-xs text-slate-500">{daysSinceLoan} {ui("days")}</p>
                     </div>
                     <div className="p-4 bg-red-50 rounded-lg">
-                      <p className="text-sm text-slate-600 mb-1">Total Owed</p>
+                      <p className="text-sm text-slate-600 mb-1">{ui("Total Owed")}</p>
                       <p className="text-xl font-bold text-red-700">
                         {totalOwed.toFixed(2)} {loan.loan_asset}
                       </p>
                     </div>
                     <div className="p-4 bg-slate-50 rounded-lg">
-                      <p className="text-sm text-slate-600 mb-1">Collateral</p>
+                      <p className="text-sm text-slate-600 mb-1">{ui("Collateral")}</p>
                       <p className="text-xl font-bold text-slate-900">
                         {loan.collateral_amount.toFixed(2)} {loan.collateral_asset}
                       </p>
@@ -174,7 +176,7 @@ export default function ActiveLoans({ loans, prices, onRepayLoan, isLoading, use
                       </p>
                     </div>
                     <div className="p-4 bg-slate-50 rounded-lg">
-                      <p className="text-sm text-slate-600 mb-1">Interest Rate</p>
+                      <p className="text-sm text-slate-600 mb-1">{ui("Interest Rate")}</p>
                       <p className="text-xl font-bold text-slate-900">
                         {loan.interest_rate}% APR
                       </p>
@@ -191,7 +193,7 @@ export default function ActiveLoans({ loans, prices, onRepayLoan, isLoading, use
                       variant="outline"
                       className="flex-1"
                     >
-                      Pay Interest
+                      {ui("Pay Interest")}
                       <span className="text-xs ml-1">({(accruedInterest).toFixed(2)} {loan.loan_asset})</span>
                     </Button>
                     <Button
@@ -214,7 +216,7 @@ export default function ActiveLoans({ loans, prices, onRepayLoan, isLoading, use
                       onClick={() => handleRepaymentClick(loan, "full")}
                       className="flex-1 bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700"
                     >
-                      Full Repayment
+                      {ui("Full Repayment")}
                       <span className="text-xs ml-1">({totalOwed.toFixed(2)} {loan.loan_asset})</span>
                     </Button>
                   </div>
@@ -231,31 +233,31 @@ export default function ActiveLoans({ loans, prices, onRepayLoan, isLoading, use
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Calculator className="w-5 h-5 text-blue-600" />
-              Confirm Repayment
+              {ui("Confirm Repayment")}
             </DialogTitle>
           </DialogHeader>
           {selectedLoan && (
             <div className="space-y-6">
               <div className="p-4 bg-slate-50 rounded-lg">
-                <h4 className="font-semibold text-slate-900 mb-2">Repayment Details</h4>
+                <h4 className="font-semibold text-slate-900 mb-2">{ui("Repayment Details")}</h4>
                 <div className="space-y-2 text-sm">
                   <div className="flex justify-between">
-                    <span>Principal:</span>
+                    <span>{ui("Principal:")}</span>
                     <span>{selectedLoan.loan_amount.toFixed(2)} {selectedLoan.loan_asset}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span>Accrued Interest:</span>
+                    <span>{ui("Accrued Interest:")}</span>
                     <span>{calculateInterest(selectedLoan).toFixed(2)} {selectedLoan.loan_asset}</span>
                   </div>
                   <div className="flex justify-between font-semibold border-t pt-2">
-                    <span>Total Amount:</span>
+                    <span>{ui("Total Amount:")}</span>
                     <span>{calculateRepaymentAmount(selectedLoan, repaymentType).toFixed(2)} {selectedLoan.loan_asset}</span>
                   </div>
                 </div>
               </div>
 
               <div className="space-y-3">
-                <label className="text-sm font-medium text-slate-700">Payment Asset</label>
+                <label className="text-sm font-medium text-slate-700">{ui("Payment Asset")}</label>
                 <Select value={paymentAsset} onValueChange={setPaymentAsset}>
                   <SelectTrigger>
                     <SelectValue />
@@ -270,14 +272,14 @@ export default function ActiveLoans({ loans, prices, onRepayLoan, isLoading, use
                   <div className="flex items-center gap-2 text-sm text-blue-700">
                     <DollarSign className="w-4 h-4" />
                     <span>
-                      Amount to deduct: {getRepaymentAmountInAsset(
+                      {ui("Amount to deduct:")} {getRepaymentAmountInAsset(
                         calculateRepaymentAmount(selectedLoan, repaymentType),
                         paymentAsset
                       ).toFixed(2)} {paymentAsset}
                     </span>
                   </div>
                   <div className="text-sm text-blue-600 mt-1">
-                    Available balance: {availableQuantity(getPaymentAssetBalance(paymentAsset),paymentAsset)} {paymentAsset}
+                    {ui("Available balance:")} {availableQuantity(getPaymentAssetBalance(paymentAsset),paymentAsset)} {paymentAsset}
                   </div>
                 </div>
 
@@ -288,7 +290,7 @@ export default function ActiveLoans({ loans, prices, onRepayLoan, isLoading, use
                   <div className="p-3 bg-red-50 rounded-lg">
                     <div className="flex items-center gap-2 text-sm text-red-700">
                       <AlertTriangle className="w-4 h-4" />
-                      <span>Insufficient {paymentAsset} balance</span>
+                      <span>{ui("Insufficient")} {paymentAsset} {ui("balance")}</span>
                     </div>
                   </div>
                 )}
@@ -300,7 +302,7 @@ export default function ActiveLoans({ loans, prices, onRepayLoan, isLoading, use
                   onClick={() => setIsConfirmModalOpen(false)}
                   className="flex-1"
                 >
-                  Cancel
+                  {ui("Cancel")}
                 </Button>
                 <Button
                   onClick={handleConfirmRepayment}
@@ -310,7 +312,7 @@ export default function ActiveLoans({ loans, prices, onRepayLoan, isLoading, use
                   )}
                   className="flex-1 bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700"
                 >
-                  Confirm Repayment
+                  {ui("Confirm Repayment")}
                 </Button>
               </div>
             </div>

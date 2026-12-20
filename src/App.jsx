@@ -1,3 +1,4 @@
+import { useUi } from '@/components/common/LanguageProvider';
 import { LanguageProvider } from '@/components/common/LanguageProvider'
 import {lazy,Suspense} from 'react'
 import AssetDetail from '@/pages/AssetDetail';
@@ -26,6 +27,7 @@ const LayoutWrapper = ({ children, currentPageName }) => Layout ?
   : <>{children}</>;
 
 const AuthenticatedApp = () => {
+  const ui = useUi();
   const { isAuthenticated, isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
   const { pathname } = useLocation();
 
@@ -67,7 +69,7 @@ const AuthenticatedApp = () => {
   // Render the main app
   return (
     <Routes>
-      <Route path="/PrivateMarkets" element={<LayoutWrapper currentPageName="PrivateMarkets"><Suspense fallback={<div className="p-6" role="status">EVE · Private Markets …</div>}><PrivateMarkets /></Suspense></LayoutWrapper>} />
+      <Route path="/PrivateMarkets" element={<LayoutWrapper currentPageName="PrivateMarkets"><Suspense fallback={<div className="p-6" role="status">{ui("EVE · Private Markets …")}</div>}><PrivateMarkets /></Suspense></LayoutWrapper>} />
       <Route path="/Asset/:symbol" element={<LayoutWrapper currentPageName="AssetDetail"><AssetDetail /></LayoutWrapper>} />
       <Route path="/" element={
         <LayoutWrapper currentPageName={mainPageKey}>

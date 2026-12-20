@@ -1,9 +1,11 @@
+import { useUi } from '@/components/common/LanguageProvider';
 import React, { useState, useRef, useEffect } from "react";
 import { Search, Plus, Check, X } from "lucide-react";
 import { searchStocks } from "@/functions/searchStocks";
 import { motion, AnimatePresence } from "framer-motion";
 
 export default function StockSearch({ onAdd, addedSymbols = [] }) {
+  const ui = useUi();
   const [query, setQuery] = useState("");
   const [results, setResults] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -55,11 +57,11 @@ export default function StockSearch({ onAdd, addedSymbols = [] }) {
       <div className="relative">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
         <input
-          type="search" aria-label="搜索美股" onKeyDown={e => { if (e.key === "Escape") handleClear(); }}
+          type="search" aria-label={ui("搜索美股")} onKeyDown={e => { if (e.key === "Escape") handleClear(); }}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onFocus={() => results.length > 0 && setShowResults(true)}
-          placeholder="搜索美股 (如 AAPL, Apple)..."
+          placeholder={ui("搜索美股 (如 AAPL, Apple)...")}
           className="w-full pl-9 pr-8 py-2 text-sm rounded-lg border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
         />
         {query && (
@@ -113,11 +115,11 @@ export default function StockSearch({ onAdd, addedSymbols = [] }) {
                   >
                     {isAdded ? (
                       <>
-                        <Check className="w-3 h-3" /> 已添加
+                        <Check className="w-3 h-3" /> {ui("已添加")}
                       </>
                     ) : (
                       <>
-                        <Plus className="w-3 h-3" /> 添加
+                        <Plus className="w-3 h-3" /> {ui("添加")}
                       </>
                     )}
                   </button>
@@ -130,7 +132,7 @@ export default function StockSearch({ onAdd, addedSymbols = [] }) {
 
       {showResults && !loading && query.length >= 1 && results.length === 0 && (
         <div className="absolute z-50 mt-1 w-full rounded-lg border border-slate-200 bg-white shadow-xl px-3 py-3 text-sm text-slate-500">
-          未找到匹配的美股
+          {ui("未找到匹配的美股")}
         </div>
       )}
     </div>

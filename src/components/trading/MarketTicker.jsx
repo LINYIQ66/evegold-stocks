@@ -1,9 +1,11 @@
+import { useUi } from '@/components/common/LanguageProvider';
 import React, { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { TrendingUp, TrendingDown } from "lucide-react";
 import { getMetalPrices } from "@/functions/getMetalPrices";
 
 export default function MarketTicker() {
+  const ui = useUi();
   const [prices, setPrices] = useState({
     gold: { price: 2024.50, change: 1.2 },
     silver: { price: 24.85, change: -0.8 },
@@ -105,7 +107,7 @@ export default function MarketTicker() {
               </span>
             </div>
             {isLoading && index === 0 && (
-              <span className="text-xs text-slate-400">(Loading live prices...)</span>
+              <span className="text-xs text-slate-400">{ui("(Loading live prices...)")}</span>
             )}
           </div>
         ))}

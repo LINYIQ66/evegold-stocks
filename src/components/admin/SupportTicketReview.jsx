@@ -1,3 +1,4 @@
+import { useUi } from '@/components/common/LanguageProvider';
 import React, { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -6,10 +7,10 @@ import { Textarea } from '@/components/ui/textarea';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { format } from 'date-fns';
 import { Loader2 } from 'lucide-react';
 
 export default function SupportTicketReview({ tickets, onUpdate, isLoading }) {
+  const ui = useUi();
     const [selectedTicket, setSelectedTicket] = useState(null);
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [response, setResponse] = useState("");
@@ -43,39 +44,39 @@ export default function SupportTicketReview({ tickets, onUpdate, isLoading }) {
             "Resolved": "bg-green-100 text-green-800",
             "Closed": "bg-gray-100 text-gray-800",
         };
-        return <Badge className={styles[status]}>{status}</Badge>;
+        return <Badge className={styles[status]}>{ui.status(status)}</Badge>;
     };
 
     return (
         <>
             <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-lg">
                 <CardHeader>
-                    <CardTitle>Support Tickets ({tickets.filter(t => t.status === 'Open').length} Open)</CardTitle>
+                    <CardTitle>{ui("Support Tickets (")}{tickets.filter(t => t.status === 'Open').length} {ui("Open)")}</CardTitle>
                 </CardHeader>
                 <CardContent>
                     <Table>
                         <TableHeader>
                             <TableRow>
-                                <TableHead>User</TableHead>
-                                <TableHead>Subject</TableHead>
-                                <TableHead>Category</TableHead>
-                                <TableHead>Date</TableHead>
-                                <TableHead>Status</TableHead>
-                                <TableHead>Actions</TableHead>
+                                <TableHead>{ui("User")}</TableHead>
+                                <TableHead>{ui("Subject")}</TableHead>
+                                <TableHead>{ui("Category")}</TableHead>
+                                <TableHead>{ui("Date")}</TableHead>
+                                <TableHead>{ui("Status")}</TableHead>
+                                <TableHead>{ui("Actions")}</TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                            {isLoading ? <TableRow><TableCell colSpan={6}>Loading...</TableCell></TableRow> :
+                            {isLoading ? <TableRow><TableCell colSpan={6}>{ui("Loading...")}</TableCell></TableRow> :
                                 tickets.map(ticket => (
                                     <TableRow key={ticket.id}>
                                         <TableCell>{ticket.user_email}</TableCell>
                                         <TableCell>{ticket.subject}</TableCell>
                                         <TableCell>{ticket.category}</TableCell>
-                                        <TableCell>{format(new Date(ticket.created_date), 'PP')}</TableCell>
+                                        <TableCell>{ui.date(ticket.created_date,true)}</TableCell>
                                         <TableCell>{getStatusBadge(ticket.status)}</TableCell>
                                         <TableCell>
                                             <Button variant="outline" size="sm" onClick={() => handleOpenModal(ticket)}>
-                                                View & Respond
+                                                {ui("View & Respond")}
                                             </Button>
                                         </TableCell>
                                     </TableRow>
@@ -89,35 +90,35 @@ export default function SupportTicketReview({ tickets, onUpdate, isLoading }) {
             <Dialog open={isModalOpen} onOpenChange={handleCloseModal}>
                 <DialogContent className="sm:max-w-2xl">
                     <DialogHeader>
-                        <DialogTitle>Review Ticket: {selectedTicket?.subject}</DialogTitle>
+                        <DialogTitle>{ui("Review Ticket:")} {selectedTicket?.subject}</DialogTitle>
                     </DialogHeader>
                     <div className="py-4 space-y-4">
                         <div className="p-4 bg-slate-50 rounded-lg">
-                           <p className="font-semibold text-sm mb-1">User Message:</p>
+                           <p className="font-semibold text-sm mb-1">{ui("User Message:")}</p>
                            <p className="text-slate-700 whitespace-pre-wrap">{selectedTicket?.message}</p>
                         </div>
                         <div>
-                            <label className="font-medium">Admin Response</label>
+                            <label className="font-medium">{ui("Admin Response")}</label>
                             <Textarea value={response} onChange={e => setResponse(e.target.value)} rows={5} />
                         </div>
                         <div>
-                            <label className="font-medium">Status</label>
+                            <label className="font-medium">{ui("Status")}</label>
                             <Select value={status} onValueChange={setStatus}>
                                 <SelectTrigger><SelectValue/></SelectTrigger>
                                 <SelectContent>
-                                    <SelectItem value="Open">Open</SelectItem>
-                                    <SelectItem value="In Progress">In Progress</SelectItem>
-                                    <SelectItem value="Resolved">Resolved</SelectItem>
-                                    <SelectItem value="Closed">Closed</SelectItem>
+                                    <SelectItem value="Open">{ui("Open")}</SelectItem>
+                                    <SelectItem value="In Progress">{ui("In Progress")}</SelectItem>
+                                    <SelectItem value="Resolved">{ui("Resolved")}</SelectItem>
+                                    <SelectItem value="Closed">{ui("Closed")}</SelectItem>
                                 </SelectContent>
                             </Select>
                         </div>
                     </div>
                     <DialogFooter>
-                        <Button variant="outline" onClick={handleCloseModal}>Cancel</Button>
+                        <Button variant="outline" onClick={handleCloseModal}>{ui("Cancel")}</Button>
                         <Button onClick={handleSubmit} disabled={isProcessing}>
                             {isProcessing && <Loader2 className="w-4 h-4 mr-2 animate-spin"/>}
-                            Update Ticket
+                            {ui("Update Ticket")}
                         </Button>
                     </DialogFooter>
                 </DialogContent>

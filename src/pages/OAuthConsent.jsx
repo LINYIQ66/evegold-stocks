@@ -1,3 +1,4 @@
+import { useUi } from '@/components/common/LanguageProvider';
 import React, { useEffect, useState } from "react";
 import { appParams } from "@/lib/app-params";
 import { Button } from "@/components/ui/button";
@@ -12,6 +13,7 @@ import AuthLayout from "@/components/AuthLayout";
 // Do not change the fetch calls, headers, or the `ctx` handle handling — styling
 // and copy are safe to edit.
 export default function OAuthConsent() {
+  const ui = useUi();
   const ctx = new URLSearchParams(window.location.search).get("ctx");
   const [info, setInfo] = useState(null);
   const [checking, setChecking] = useState(true);
@@ -25,7 +27,7 @@ export default function OAuthConsent() {
       let redirecting = false;
       try {
         if (!ctx) {
-          setError("This authorization link is invalid or has expired.");
+          setError(ui("This authorization link is invalid or has expired."));
           return;
         }
         // Resolve the handle first: a dead handle must never render
@@ -41,7 +43,7 @@ export default function OAuthConsent() {
           { credentials: "include", headers: infoHeaders },
         );
         if (!res.ok) {
-          setError("This authorization link is invalid or has expired.");
+          setError(ui("This authorization link is invalid or has expired."));
           return;
         }
         const data = await res.json();
@@ -72,7 +74,7 @@ export default function OAuthConsent() {
         }
         setInfo(data);
       } catch (e) {
-        setError("Could not load this authorization request. Please try again.");
+        setError(ui("Could not load this authorization request. Please try again."));
       } finally {
         if (!redirecting) setChecking(false);
       }
@@ -136,10 +138,10 @@ export default function OAuthConsent() {
 
   if (checking) {
     return (
-      <AuthLayout icon={ShieldCheck} title="Authorize access">
+      <AuthLayout icon={ShieldCheck} title={ui("Authorize access")}>
         <div className="flex items-center justify-center py-6 text-muted-foreground">
           <Loader2 className="w-5 h-5 mr-2 animate-spin" aria-hidden="true" />
-          Loading…
+          {ui("Loading…")}
         </div>
       </AuthLayout>
     );
@@ -152,7 +154,7 @@ export default function OAuthConsent() {
     return (
       <AuthLayout
         icon={ShieldCheck}
-        title={decided === "approve" ? "Access granted" : "Access denied"}
+        title={decided === "approve" ? ui("Access granted") : ui("Access denied")}
         subtitle={`You can return to ${client} and close this window.`}
       />
     );
@@ -163,7 +165,7 @@ export default function OAuthConsent() {
   // no approve/deny controls.
   if (reconnect) {
     return (
-      <AuthLayout icon={ShieldCheck} title="Reconnect required">
+      <AuthLayout icon={ShieldCheck} title={ui("Reconnect required")}>
         <div className="p-3 rounded-lg bg-destructive/10 text-destructive text-sm">
           {reconnect}
         </div>
@@ -176,7 +178,7 @@ export default function OAuthConsent() {
   // the error alone, never the approve/deny controls.
   if (error && !info) {
     return (
-      <AuthLayout icon={ShieldCheck} title="Authorize access">
+      <AuthLayout icon={ShieldCheck} title={ui("Authorize access")}>
         <div className="p-3 rounded-lg bg-destructive/10 text-destructive text-sm">
           {error}
         </div>
@@ -189,7 +191,7 @@ export default function OAuthConsent() {
   return (
     <AuthLayout
       icon={ShieldCheck}
-      title="Authorize access"
+      title={ui("Authorize access")}
       subtitle={`${client} wants to access ${appName} on your behalf`}
     >
       {error && (
@@ -199,7 +201,7 @@ export default function OAuthConsent() {
       )}
 
       <p className="text-sm font-medium text-foreground mb-2">
-        {tools.length ? `It will be able to use these tools in ${appName}:` : "No tools requested"}
+        {tools.length ? `It will be able to use these tools in ${appName}:` : ui("No tools requested")}
       </p>
       {tools.length > 0 && (
         <ul className="space-y-2 text-sm mb-6">
@@ -223,7 +225,7 @@ export default function OAuthConsent() {
           disabled={submitting}
           onClick={() => respond("deny")}
         >
-          Deny
+          {ui("Deny")}
         </Button>
         <Button
           className="flex-1 h-12 font-medium"
@@ -231,7 +233,7 @@ export default function OAuthConsent() {
           onClick={() => respond("approve")}
         >
           {submitting ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : null}
-          Approve
+          {ui("Approve")}
         </Button>
       </div>
     </AuthLayout>

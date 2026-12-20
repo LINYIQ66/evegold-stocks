@@ -1,3 +1,4 @@
+import { useUi } from '@/components/common/LanguageProvider';
 import {cashText} from '../../../base44/shared/statement.js'
 
 import React, { useState, useEffect } from "react";
@@ -10,6 +11,7 @@ import { format, differenceInDays, differenceInSeconds } from "date-fns";
 import { motion } from "framer-motion";
 
 export default function ActiveStakes({ stakes, prices, onUnstake, isLoading }) {
+  const ui = useUi();
   const [currentTime, setCurrentTime] = useState(new Date());
   // BUG FIX 3: State for confirmation modal
   const [showConfirmModal, setShowConfirmModal] = useState(false);
@@ -74,7 +76,7 @@ export default function ActiveStakes({ stakes, prices, onUnstake, isLoading }) {
     if (!selectedStake) return;
     setIsUnstaking(true);
     const result = await onUnstake(selectedStake);
-    if (!result?.success) window.alert(result?.error || "解押未确认，请联系客服");
+    if (!result?.success) window.alert(result?.error || ui("解押未确认，请联系客服"));
     setIsUnstaking(false);
     setShowConfirmModal(false);
     setSelectedStake(null);
@@ -99,8 +101,8 @@ export default function ActiveStakes({ stakes, prices, onUnstake, isLoading }) {
       <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-lg">
         <CardContent className="p-12 text-center">
           <Coins className="w-16 h-16 text-slate-400 mx-auto mb-4" />
-          <h3 className="text-xl font-semibold text-slate-900 mb-2">No Active Stakes</h3>
-          <p className="text-slate-600">Use the form to stake your assets and start earning rewards.</p>
+          <h3 className="text-xl font-semibold text-slate-900 mb-2">{ui("No Active Stakes")}</h3>
+          <p className="text-slate-600">{ui("Use the form to stake your assets and start earning rewards.")}</p>
         </CardContent>
       </Card>
     );
@@ -110,7 +112,7 @@ export default function ActiveStakes({ stakes, prices, onUnstake, isLoading }) {
     <>
     <div className="space-y-6">
       <CardHeader className="p-0">
-        <CardTitle className="text-2xl font-bold text-slate-900">Your Active Stakes</CardTitle>
+        <CardTitle className="text-2xl font-bold text-slate-900">{ui("Your Active Stakes")}</CardTitle>
       </CardHeader>
       {stakes.map((stake, index) => {
         const rewards = calculateRewards(stake);
@@ -139,7 +141,7 @@ export default function ActiveStakes({ stakes, prices, onUnstake, isLoading }) {
                       <div className="flex items-center gap-2 mt-1">
                         <Badge variant="outline" className="flex items-center gap-1">
                           <Calendar className="w-3 h-3" />
-                          Staked on {format(new Date(stake.start_date), 'MMM d, yyyy')}
+                          {ui("Staked on")} {format(new Date(stake.start_date), 'MMM d, yyyy')}
                         </Badge>
                         <Badge variant="outline" className="bg-blue-50 text-blue-600">
                           {daysStaked > 0 ? `${daysStaked} days, ${hoursStaked % 24} hours` : 
@@ -149,20 +151,20 @@ export default function ActiveStakes({ stakes, prices, onUnstake, isLoading }) {
                       </div>
                     </div>
                   </div>
-                  {!stake.ledger_verified && <p className="text-sm text-amber-800">历史锁仓待核对，请联系客服后再解押。</p>}
+                  {!stake.ledger_verified && <p className="text-sm text-amber-800">{ui("历史锁仓待核对，请联系客服后再解押。")}</p>}
                   <Button disabled={!stake.ledger_verified} onClick={() => handleUnstakeClick(stake)} className="bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700">
-                    Unstake & Claim
+                    {ui("Unstake & Claim")}
                   </Button>
                 </div>
                 
                 <div className="grid md:grid-cols-3 gap-4 mt-6 pt-6 border-t">
                   <div>
-                    <p className="text-sm text-slate-600">Staked Amount</p>
+                    <p className="text-sm text-slate-600">{ui("Staked Amount")}</p>
                     <p className="font-semibold text-lg">{stake.amount.toFixed(2)} {stake.asset}</p>
                     <p className="text-sm text-slate-500">≈ ${stakeValue.toFixed(2)}</p>
                   </div>
                   <div>
-                    <p className="text-sm text-slate-600">Rewards Earned</p>
+                    <p className="text-sm text-slate-600">{ui("Rewards Earned")}</p>
                     <div className="flex items-center gap-2">
                       <motion.p 
                         key={Math.floor(rewards * 1000000)} // Update animation trigger more frequently
@@ -178,10 +180,10 @@ export default function ActiveStakes({ stakes, prices, onUnstake, isLoading }) {
                     <p className="text-sm text-slate-500">≈ ${cashText(rewardsValue)}</p>
                   </div>
                   <div>
-                    <p className="text-sm text-slate-600">Staking APR</p>
+                    <p className="text-sm text-slate-600">{ui("Staking APR")}</p>
                     <p className="font-semibold text-lg text-blue-600">{stake.apr || 4.5}%</p>
                     <p className="text-xs text-slate-500">
-                      Daily: +{((stake.apr || 4.5) / 365).toFixed(4)}%
+                      {ui("Daily: +")}{((stake.apr || 4.5) / 365).toFixed(4)}%
                     </p>
                   </div>
                 </div>
@@ -196,19 +198,19 @@ export default function ActiveStakes({ stakes, prices, onUnstake, isLoading }) {
     <Dialog open={showConfirmModal} onOpenChange={setShowConfirmModal}>
         <DialogContent>
             <DialogHeader>
-                <DialogTitle className="flex items-center gap-2"><AlertTriangle className="text-yellow-500"/>Confirm Unstake</DialogTitle>
+                <DialogTitle className="flex items-center gap-2"><AlertTriangle className="text-yellow-500"/>{ui("Confirm Unstake")}</DialogTitle>
                 <DialogDescription>
-                    You are about to unstake your assets. Rewards will stop accumulating and will be paid out to your wallet.
+                    {ui("You are about to unstake your assets. Rewards will stop accumulating and will be paid out to your wallet.")}
                 </DialogDescription>
             </DialogHeader>
             {selectedStake && (
                  <div className="space-y-4 py-4">
                     <div>
-                        <p className="text-sm text-slate-500">Unstaking Principal</p>
+                        <p className="text-sm text-slate-500">{ui("Unstaking Principal")}</p>
                         <p className="font-semibold text-lg">{selectedStake.amount.toFixed(4)} {selectedStake.asset}</p>
                     </div>
                      <div>
-                        <p className="text-sm text-slate-500">Estimated Rewards to Claim</p>
+                        <p className="text-sm text-slate-500">{ui("Estimated Rewards to Claim")}</p>
                         <p className="font-semibold text-lg text-green-600">
                             +{calculateRewards(selectedStake).toFixed(8)} {selectedStake.asset}
                         </p>
@@ -216,10 +218,10 @@ export default function ActiveStakes({ stakes, prices, onUnstake, isLoading }) {
                  </div>
             )}
             <DialogFooter>
-                <Button variant="outline" onClick={() => setShowConfirmModal(false)} disabled={isUnstaking}>Cancel</Button>
+                <Button variant="outline" onClick={() => setShowConfirmModal(false)} disabled={isUnstaking}>{ui("Cancel")}</Button>
                 <Button onClick={handleConfirmUnstake} disabled={isUnstaking}>
                     {isUnstaking && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                    Confirm & Unstake
+                    {ui("Confirm & Unstake")}
                 </Button>
             </DialogFooter>
         </DialogContent>

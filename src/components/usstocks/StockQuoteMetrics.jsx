@@ -1,3 +1,4 @@
+import { useUi } from '@/components/common/LanguageProvider';
 import React from "react";
 
 const compact = (value) => Number.isFinite(value)
@@ -9,13 +10,14 @@ const money = (value) => Number.isFinite(value)
   : "—";
 
 export default function StockQuoteMetrics({ data, isSelected }) {
+  const ui = useUi();
   const metrics = [
-    ["买价", data.bid, true],
-    ["卖价", data.ask, true],
-    ["日内最高", data.high, true],
-    ["日内最低", data.low, true],
-    ["成交量", data.volume, false],
-    ["成交金额", data.turnover, "compactMoney"],
+    [ui("买价"), data.bid, true],
+    [ui("卖价"), data.ask, true],
+    [ui("日内最高"), data.high, true],
+    [ui("日内最低"), data.low, true],
+    [ui("成交量"), data.volume, false],
+    [ui("成交金额"), data.turnover, "compactMoney"],
   ];
 
   return (

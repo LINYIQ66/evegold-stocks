@@ -1,3 +1,4 @@
+import { useUi } from '@/components/common/LanguageProvider';
 import {useLanguage} from '@/components/common/LanguageProvider'
 import React, { useState } from 'react'
 import WalletPicker from './WalletPicker'
@@ -5,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { loginWithInjectedWallet, formatWalletAddress } from '@/lib/walletLogin'
 
 export default function WalletLoginPanel({ onExistingLogin, compact = false }) {
+  const ui = useUi();
   const {copy}=useLanguage()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -18,7 +20,7 @@ export default function WalletLoginPanel({ onExistingLogin, compact = false }) {
       setResult(verified)
     } catch (err) {
       setResult(null)
-      setError(err.message || '钱包验证失败')
+      setError(err.message || ui("钱包验证失败"))
     } finally {
       setBusy(false)
     }

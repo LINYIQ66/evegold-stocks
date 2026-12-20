@@ -1,3 +1,4 @@
+import { useUi } from '@/components/common/LanguageProvider';
 import {cashText} from '../../../base44/shared/statement.js'
 import { availableQuantity,quantity } from '../../../base44/shared/statement.js';
 import React, { useState, useEffect } from "react";
@@ -13,6 +14,7 @@ const FEE_RATE = 0.001; // 0.1%
 const SPREAD = 0.003;   // 0.3% bid/ask spread
 
 export default function StockTradeInterface({ user, selectedSymbol, livePrice: livePriceProp, onTrade }) {
+  const ui = useUi();
   const [side, setSide] = useState("buy");
   const [orderType, setOrderType] = useState("market");
   const [fetchedPrice, setFetchedPrice] = useState(null);
@@ -132,20 +134,20 @@ export default function StockTradeInterface({ user, selectedSymbol, livePrice: l
     <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-2xl">
       <CardHeader className="pb-3">
         <CardTitle className="flex items-center justify-between text-slate-900">
-          <span>交易 {selectedSymbol}</span>
+          <span>{ui("交易")} {selectedSymbol}</span>
           <div className="text-right">
             {livePrice ? (
               <>
                 <span className="text-xl font-bold text-slate-900">${cashText(livePrice)}</span>
                 <div className="flex gap-2 justify-end mt-0.5">
-                  <span className="text-xs text-green-600">买 ${(livePrice * (1 + SPREAD)).toFixed(2)}</span>
-                  <span className="text-xs text-red-600">卖 ${(livePrice * (1 - SPREAD)).toFixed(2)}</span>
+                  <span className="text-xs text-green-600">{ui("买 $")}{(livePrice * (1 + SPREAD)).toFixed(2)}</span>
+                  <span className="text-xs text-red-600">{ui("卖 $")}{(livePrice * (1 - SPREAD)).toFixed(2)}</span>
                 </div>
               </>
             ) : (
-              <span className="text-sm text-slate-400 animate-pulse">行情加载中...</span>
+              <span className="text-sm text-slate-400 animate-pulse">{ui("行情加载中...")}</span>
             )}
-            <p className="text-xs text-slate-400 font-normal">市场价格 · 含0.3%点差</p>
+            <p className="text-xs text-slate-400 font-normal">{ui("市场价格 · 含0.3%点差")}</p>
           </div>
         </CardTitle>
       </CardHeader>
@@ -159,7 +161,7 @@ export default function StockTradeInterface({ user, selectedSymbol, livePrice: l
               side === "buy" ? "bg-green-500 text-white" : "bg-white text-slate-500 hover:bg-green-50"
             }`}
           >
-            <TrendingUp className="w-4 h-4" /> 买入
+            <TrendingUp className="w-4 h-4" /> {ui("买入")}
           </button>
           <button
             onClick={() => switchSide("sell")}
@@ -167,7 +169,7 @@ export default function StockTradeInterface({ user, selectedSymbol, livePrice: l
               side === "sell" ? "bg-red-500 text-white" : "bg-white text-slate-500 hover:bg-red-50"
             }`}
           >
-            <TrendingDown className="w-4 h-4" /> 卖出
+            <TrendingDown className="w-4 h-4" /> {ui("卖出")}
           </button>
         </div>
 
@@ -183,7 +185,7 @@ export default function StockTradeInterface({ user, selectedSymbol, livePrice: l
                   : "bg-white text-slate-500 border-slate-200 hover:border-blue-300"
               }`}
             >
-              {type === "market" ? "市价单" : "限价单"}
+              {type === "market" ? ui("市价单") : ui("限价单")}
             </button>
           ))}
         </div>
@@ -192,23 +194,23 @@ export default function StockTradeInterface({ user, selectedSymbol, livePrice: l
         {orderType === "limit" && (
           <div className="space-y-1">
             <Label className="text-sm text-slate-700">
-              {side === "buy" ? "限价买入价格" : "限价卖出价格"} (USD)
+              {side === "buy" ? ui("限价买入价格") : ui("限价卖出价格")} (USD)
             </Label>
             <Input
               type="number"
-              placeholder={livePrice ? `如 ${cashText(livePrice)}` : "输入限价"}
+              placeholder={livePrice ? `如 ${cashText(livePrice)}` : ui("输入限价")}
               value={limitPrice}
               onChange={e => handleLimitPriceChange(e.target.value)}
               min="0"
             />
-            <p className="text-xs text-slate-400">当前市价: {livePrice ? `$${cashText(livePrice)}` : "—"}</p>
+            <p className="text-xs text-slate-400">{ui("当前市价:")} {livePrice ? `$${cashText(livePrice)}` : "—"}</p>
           </div>
         )}
 
         {/* Market price display (read-only) */}
         {orderType === "market" && (
           <div className="flex items-center justify-between px-3 py-2 bg-blue-50 rounded-lg border border-blue-100">
-            <span className="text-xs text-blue-600 font-medium">{side === "buy" ? "买入价(Ask)" : "卖出价(Bid)"}</span>
+            <span className="text-xs text-blue-600 font-medium">{side === "buy" ? ui("买入价(Ask)") : ui("卖出价(Bid)")}</span>
             <span className="text-sm font-bold text-blue-700">
               {execPrice > 0 ? `$${cashText(execPrice)}` : "—"}
             </span>
@@ -230,7 +232,7 @@ export default function StockTradeInterface({ user, selectedSymbol, livePrice: l
                     : "bg-white text-slate-500 border-slate-200 hover:border-slate-400"
                 }`}
                 >
-                用 {c} 支付
+                {ui("用")} {c} {ui("支付")}
                 </button>
               ))}
             </div>
@@ -238,8 +240,8 @@ export default function StockTradeInterface({ user, selectedSymbol, livePrice: l
             {/* Spend Amount */}
             <div className="space-y-1">
               <div className="flex justify-between text-sm">
-                <Label className="text-slate-700">支付金额 ({currency})</Label>
-                <span className="text-slate-500">余额: {availableQuantity(payBalance,currency)} {currency}</span>
+                <Label className="text-slate-700">{ui("支付金额 (")}{currency})</Label>
+                <span className="text-slate-500">{ui("余额:")} {availableQuantity(payBalance,currency)} {currency}</span>
               </div>
               <Input
                 type="number"
@@ -262,10 +264,10 @@ export default function StockTradeInterface({ user, selectedSymbol, livePrice: l
             {/* Quantity (Shares) */}
             <div className="space-y-1">
               <div className="flex justify-between text-sm">
-                <Label className="text-slate-700">数量（股数，按支付金额结算）</Label>
+                <Label className="text-slate-700">{ui("数量（股数，按支付金额结算）")}</Label>
                 {execPrice > 0 && (
                   <span className="text-xs text-slate-400">
-                    最多 ≈ {((payBalance * (1 - FEE_RATE)) / execPrice).toFixed(6)} {selectedSymbol}
+                    {ui("最多 ≈")} {((payBalance * (1 - FEE_RATE)) / execPrice).toFixed(6)} {selectedSymbol}
                   </span>
                 )}
               </div>
@@ -297,7 +299,7 @@ export default function StockTradeInterface({ user, selectedSymbol, livePrice: l
                       : "bg-white text-slate-500 border-slate-200 hover:border-slate-400"
                   }`}
                 >
-                  收取 {c}
+                  {ui("收取")} {c}
                 </button>
               ))}
             </div>
@@ -305,8 +307,8 @@ export default function StockTradeInterface({ user, selectedSymbol, livePrice: l
             {/* Shares to Sell */}
             <div className="space-y-1">
               <div className="flex justify-between text-sm">
-                <Label className="text-slate-700">卖出股数 ({selectedSymbol})</Label>
-                {stockBalance > 0 && <span className="text-slate-500">持仓: {quantity(stockBalance,selectedSymbol)} {selectedSymbol}</span>}
+                <Label className="text-slate-700">{ui("卖出股数 (")}{selectedSymbol})</Label>
+                {stockBalance > 0 && <span className="text-slate-500">{ui("持仓:")} {quantity(stockBalance,selectedSymbol)} {selectedSymbol}</span>}
               </div>
               <Input
                 type="number"
@@ -330,7 +332,7 @@ export default function StockTradeInterface({ user, selectedSymbol, livePrice: l
             {/* Estimated proceeds */}
             {execPrice > 0 && sellShares !== "" && parseFloat(sellShares) > 0 && (
               <div className="flex items-center justify-between px-3 py-2 bg-slate-50 rounded-lg border border-slate-100">
-                <span className="text-xs text-slate-500">预计到账</span>
+                <span className="text-xs text-slate-500">{ui("预计到账")}</span>
                 <span className="text-sm font-bold text-green-600">
                   ≈ ${((parseFloat(sellShares) * execPrice) * (1 - FEE_RATE)).toFixed(2)} {currency}
                 </span>
@@ -346,46 +348,46 @@ export default function StockTradeInterface({ user, selectedSymbol, livePrice: l
             animate={{ opacity: 1, y: 0 }}
             className="p-4 bg-slate-50 rounded-xl border border-slate-100 space-y-2 text-sm"
           >
-            <p className="font-semibold text-slate-700 text-xs uppercase tracking-wide mb-2">订单摘要</p>
+            <p className="font-semibold text-slate-700 text-xs uppercase tracking-wide mb-2">{ui("订单摘要")}</p>
             {side === "buy" ? (
               <>
                 <div className="flex justify-between">
-                  <span className="text-slate-500">预计成交价</span>
+                  <span className="text-slate-500">{ui("预计成交价")}</span>
                   <span className="font-medium">${cashText(calc.execPrice)}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-500">支付金额</span>
+                  <span className="text-slate-500">{ui("支付金额")}</span>
                   <span className="font-medium">${calc.spent.toFixed(2)} {currency}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-500">手续费 (0.1%)</span>
+                  <span className="text-slate-500">{ui("手续费 (0.1%)")}</span>
                   <span className="text-red-500 font-medium">-${cashText(calc.fee)} {currency}</span>
                 </div>
                 <div className="flex justify-between border-t border-slate-200 pt-2">
-                  <span className="font-semibold text-slate-700">预计到账</span>
+                  <span className="font-semibold text-slate-700">{ui("预计到账")}</span>
                   <span className="font-bold text-green-600">{calc.sharesReceived.toFixed(6)} {selectedSymbol}</span>
                 </div>
               </>
             ) : (
               <>
                 <div className="flex justify-between">
-                  <span className="text-slate-500">预计成交价</span>
+                  <span className="text-slate-500">{ui("预计成交价")}</span>
                   <span className="font-medium">${cashText(calc.execPrice)}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-500">卖出数量</span>
+                  <span className="text-slate-500">{ui("卖出数量")}</span>
                   <span className="font-medium">{calc.shares.toFixed(6)} {selectedSymbol}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-500">交易总额</span>
+                  <span className="text-slate-500">{ui("交易总额")}</span>
                   <span className="font-medium">${calc.gross.toFixed(2)} {currency}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-500">手续费 (0.1%)</span>
+                  <span className="text-slate-500">{ui("手续费 (0.1%)")}</span>
                   <span className="text-red-500 font-medium">-${cashText(calc.fee)} {currency}</span>
                 </div>
                 <div className="flex justify-between border-t border-slate-200 pt-2">
-                  <span className="font-semibold text-slate-700">实际到账</span>
+                  <span className="font-semibold text-slate-700">{ui("实际到账")}</span>
                   <span className="font-bold text-green-600">${calc.netUsdt.toFixed(2)} {currency}</span>
                 </div>
               </>
@@ -406,14 +408,14 @@ export default function StockTradeInterface({ user, selectedSymbol, livePrice: l
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
               className="flex items-center gap-2 text-amber-600 text-sm bg-amber-50 p-3 rounded-lg">
               <AlertCircle className="w-4 h-4 flex-shrink-0" />
-              请输入有效的限价
+              {ui("请输入有效的限价")}
             </motion.div>
           )}
           {!livePrice && (
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
               className="flex items-center gap-2 text-amber-600 text-sm bg-amber-50 p-3 rounded-lg">
               <AlertCircle className="w-4 h-4 flex-shrink-0" />
-              正在获取实时行情，请稍候...
+              {ui("正在获取实时行情，请稍候...")}
             </motion.div>
           )}
           {result && (
@@ -441,18 +443,18 @@ export default function StockTradeInterface({ user, selectedSymbol, livePrice: l
           {isTrading ? (
             <div className="flex items-center gap-2">
               <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white" />
-              处理中...
+              {ui("处理中...")}
             </div>
           ) : (
-            `${orderType === "limit" ? "提交限价单" : side === "buy" ? "买入" : "卖出"} ${selectedSymbol}`
+            `${orderType === "limit" ? ui("提交限价单") : side === "buy" ? ui("买入") : ui("卖出")} ${selectedSymbol}`
           )}
         </Button>
 
         <p className="text-xs text-slate-400 text-center">
           {orderType === "limit"
-            ? "限价单将在市价触达目标价格时自动成交"
-            : "市价单按当前市场价格立即成交"}
-          {" · "}手续费 0.1% · 点差 0.3%（买入按Ask价，卖出按Bid价）
+            ? ui("限价单将在市价触达目标价格时自动成交")
+            : ui("市价单按当前市场价格立即成交")}
+          {" · "}{ui("手续费 0.1% · 点差 0.3%（买入按Ask价，卖出按Bid价）")}
         </p>
       </CardContent>
     </Card>

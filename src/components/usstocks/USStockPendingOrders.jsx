@@ -1,3 +1,4 @@
+import { useUi } from '@/components/common/LanguageProvider';
 import {cashText} from '../../../base44/shared/statement.js'
 import {budgetBuy} from '../../../base44/shared/stockOrder.js'
 import { walletOperation } from '@/lib/walletOperation';
@@ -11,11 +12,11 @@ import {
   Edit2, Check, AlertCircle, ChevronDown, ChevronUp, RefreshCw
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
-import { format } from "date-fns";
 
 const FEE_RATE = 0.001;
 
 export default function USStockPendingOrders({ transactions = [], onRefresh, livePrice, allPrices = {} }) {
+  const ui = useUi();
   const [cancellingId, setCancellingId] = useState(null);
   const [editingId, setEditingId] = useState(null);
   const [editPrice, setEditPrice] = useState("");
@@ -45,7 +46,7 @@ export default function USStockPendingOrders({ transactions = [], onRefresh, liv
       await walletOperation('cancel',{id:order.id});
       onRefresh();
     } catch (e) {
-      console.error("Cancel failed:", e);
+      console.error(ui("Cancel failed:"), e);
     }
     setCancellingId(null);
   };
@@ -67,7 +68,7 @@ export default function USStockPendingOrders({ transactions = [], onRefresh, liv
   const handleSaveEdit = async (order) => {
     const newPrice = parseFloat(editPrice);
     if (!newPrice || newPrice <= 0) {
-      setEditError("请输入有效的价格。");
+      setEditError(ui("请输入有效的价格。"));
       return;
     }
 
@@ -79,7 +80,7 @@ export default function USStockPendingOrders({ transactions = [], onRefresh, liv
       setEditError("");
       onRefresh();
     } catch (e) {
-      setEditError("保存失败，请重试。");
+      setEditError(ui("保存失败，请重试。"));
     }
     setSavingId(null);
   };
@@ -92,7 +93,7 @@ export default function USStockPendingOrders({ transactions = [], onRefresh, liv
         <div className="flex items-center justify-between">
           <CardTitle className="text-sm font-semibold text-slate-700 flex items-center gap-2">
             <Clock className="w-4 h-4 text-yellow-500" />
-            待执行限价订单
+            {ui("待执行限价订单")}
             <Badge className="bg-yellow-100 text-yellow-700 text-xs font-bold">
               {pendingOrders.length}
             </Badge>
@@ -101,7 +102,7 @@ export default function USStockPendingOrders({ transactions = [], onRefresh, liv
             <button
               onClick={onRefresh}
               className="text-slate-400 hover:text-blue-500 transition-colors"
-              title="Refresh"
+              title={ui("Refresh")}
             >
               <RefreshCw className="w-3.5 h-3.5" />
             </button>
@@ -117,7 +118,7 @@ export default function USStockPendingOrders({ transactions = [], onRefresh, liv
         <div className="flex items-start gap-2 bg-yellow-50 border border-yellow-200 rounded-lg px-3 py-2 mt-2">
           <AlertCircle className="w-3.5 h-3.5 text-yellow-600 flex-shrink-0 mt-0.5" />
           <p className="text-xs text-yellow-700 leading-relaxed">
-            订单待执行期间资金已<strong>冻结</strong>。取消订单后资金将立即返还至可用余额。修改限价不会改变冻结金额。
+            {ui("订单待执行期间资金已")}<strong>{ui("冻结")}</strong>{ui("。取消订单后资金将立即返还至可用余额。修改限价不会改变冻结金额。")}
           </p>
         </div>
       </CardHeader>
@@ -148,12 +149,12 @@ export default function USStockPendingOrders({ transactions = [], onRefresh, liv
                   const fixed = isBuy && meta.quantityMode === "shares";
                   let estimatedNote = null;
                   if (legacySell) {
-                    estimatedNote = '旧零股卖单已暂停，请撤单后按整股重新下单。';
+                    estimatedNote = ui("旧零股卖单已暂停，请撤单后按整股重新下单。");
                   } else if (fixed) {
-                    estimatedNote = '固定买入 ' + shares + ' 股 · 如需改价，请撤单重挂';
+                    estimatedNote = (ui("固定买入") + " ") + shares + (" " + ui("股 · 如需改价，请撤单重挂"));
                   } else if (isBuy) {
                     const fill=budgetBuy(order.amount_usd,displayPrice);
-                    estimatedNote = fill?'按限价可买 '+fill.net+' 股，低价成交按预算买入整股。':'按限价不足一股，等待价格降低或撤单。';
+                    estimatedNote = fill?(ui("按限价可买") + " ")+fill.net+(" " + ui("股，低价成交按预算买入整股。")):ui("按限价不足一股，等待价格降低或撤单。");
                   } else if (orderMarketPrice && side === "sell" && shares) {
                     const net = shares * displayPrice * (1 - FEE_RATE);
                     estimatedNote = `预计到账 ${cashText(net)} ${currency}`;
@@ -185,16 +186,16 @@ export default function USStockPendingOrders({ transactions = [], onRefresh, liv
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-2 flex-wrap mb-0.5">
                               <span className="font-bold text-slate-900 text-sm">
-                                {isBuy ? "买入" : "卖出"} {displaySymbol}
+                                {isBuy ? ui("买入") : ui("卖出")} {displaySymbol}
                               </span>
                               <Badge className={`text-xs px-1.5 ${isBuy ? "bg-green-100 text-green-700" : "bg-red-100 text-red-600"}`}>
-                                {isBuy ? "限价买入" : "限价卖出"}
+                                {isBuy ? ui("限价买入") : ui("限价卖出")}
                               </Badge>
                               <Badge className="bg-yellow-100 text-yellow-700 text-xs px-1.5 flex items-center gap-1">
-                                <Lock className="w-2.5 h-2.5" /> 已冻结
+                                <Lock className="w-2.5 h-2.5" /> {ui("已冻结")}
                               </Badge>
                               {modifiedAt && (
-                                <Badge className="bg-blue-100 text-blue-600 text-xs px-1.5">已修改</Badge>
+                                <Badge className="bg-blue-100 text-blue-600 text-xs px-1.5">{ui("已修改")}</Badge>
                               )}
                             </div>
 
@@ -202,23 +203,23 @@ export default function USStockPendingOrders({ transactions = [], onRefresh, liv
                               <div className="flex flex-wrap gap-x-3 gap-y-0.5">
                                 <span>
                                   {isBuy
-                                    ? <><strong className="text-slate-600">${cashText(order.amount_usd)}</strong> {currency || "USDT"} 已冻结</>
-                                    : <><strong className="text-slate-600">{shares || 0}</strong> {displaySymbol} 已冻结</>
+                                    ? <><strong className="text-slate-600">${cashText(order.amount_usd)}</strong> {currency || "USDT"} {ui("已冻结")}</>
+                                    : <><strong className="text-slate-600">{shares || 0}</strong> {displaySymbol} {ui("已冻结")}</>
                                   }
                                 </span>
                                 <span className="text-slate-300">|</span>
-                                <span>限价 @ <strong className="text-slate-700">${cashText(displayPrice)}</strong></span>
+                                <span>{ui("限价 @")} <strong className="text-slate-700">${cashText(displayPrice)}</strong></span>
                                 {orderMarketPrice && (
                                   <>
                                     <span className="text-slate-300">|</span>
-                                    <span>市价 <strong className={orderMarketPrice >= displayPrice ? "text-green-600" : "text-red-500"}>${cashText(orderMarketPrice)}</strong></span>
+                                    <span>{ui("市价")} <strong className={orderMarketPrice >= displayPrice ? "text-green-600" : "text-red-500"}>${cashText(orderMarketPrice)}</strong></span>
                                   </>
                                 )}
                               </div>
                               {estimatedNote && <p className="text-indigo-500 font-medium">{estimatedNote}</p>}
                               <p className="text-slate-400">
-                                下单时间 {order.created_date ? format(new Date(order.created_date), "MM月dd日 HH:mm") : "—"}
-                                {modifiedAt && ` · 已修改 ${format(new Date(modifiedAt), "MM月dd日 HH:mm")}`}
+                                {ui("下单时间")} {order.created_date ? ui.date(order.created_date) : "—"}
+                                {modifiedAt && ` · ${ui("已修改")} ${ui.date(modifiedAt)}`}
                               </p>
                             </div>
                           </div>
@@ -232,7 +233,7 @@ export default function USStockPendingOrders({ transactions = [], onRefresh, liv
                                 disabled={isCancelling}
                                 className="h-7 px-2 text-blue-600 border-blue-200 hover:bg-blue-50 text-xs gap-1"
                               >
-                                <Edit2 className="w-3 h-3" /> 修改
+                                <Edit2 className="w-3 h-3" /> {ui("修改")}
                               </Button>}
                               <Button
                                 variant="outline"
@@ -244,7 +245,7 @@ export default function USStockPendingOrders({ transactions = [], onRefresh, liv
                                 {isCancelling
                                   ? <div className="w-3 h-3 border-2 border-red-400 border-t-transparent rounded-full animate-spin" />
                                   : <X className="w-3 h-3" />}
-                                取消
+                                {ui("取消")}
                               </Button>
                             </div>
                           )}
@@ -257,8 +258,8 @@ export default function USStockPendingOrders({ transactions = [], onRefresh, liv
                             className="mt-3 pt-3 border-t border-blue-200"
                           >
                             <p className="text-xs font-medium text-slate-700 mb-2">
-                              修改限价
-                              {orderMarketPrice && <span className="ml-2 text-slate-400 font-normal">(当前市价: ${cashText(orderMarketPrice)})</span>}
+                              {ui("修改限价")}
+                              {orderMarketPrice && <span className="ml-2 text-slate-400 font-normal">{ui("(当前市价: $")}{cashText(orderMarketPrice)})</span>}
                             </p>
                             <div className="flex gap-2 items-start">
                               <div className="flex-1">
@@ -268,7 +269,7 @@ export default function USStockPendingOrders({ transactions = [], onRefresh, liv
                                     type="number"
                                     value={editPrice}
                                     onChange={e => { setEditPrice(e.target.value); setEditError(""); }}
-                                    placeholder="输入新限价"
+                                    placeholder={ui("输入新限价")}
                                     className="pl-7 h-8 text-sm"
                                     step="0.01"
                                     min="0.01"
@@ -281,7 +282,7 @@ export default function USStockPendingOrders({ transactions = [], onRefresh, liv
                                   </p>
                                 )}
                                 <p className="text-xs text-slate-400 mt-1">
-                                  {isBuy ? "Ask 价 ≤ 限价时成交。" : "Bid 价 ≥ 限价时成交。"} 冻结金额不变。
+                                  {isBuy ? ui("Ask 价 ≤ 限价时成交。") : ui("Bid 价 ≥ 限价时成交。")} {ui("冻结金额不变。")}
                                 </p>
                               </div>
                               <div className="flex gap-1.5 flex-shrink-0">
@@ -294,10 +295,10 @@ export default function USStockPendingOrders({ transactions = [], onRefresh, liv
                                   {isSaving
                                     ? <div className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin" />
                                     : <Check className="w-3 h-3" />}
-                                  保存
+                                  {ui("保存")}
                                 </Button>
                                 <Button variant="outline" size="sm" onClick={cancelEdit} disabled={isSaving} className="h-8 px-3 text-xs">
-                                  放弃
+                                  {ui("放弃")}
                                 </Button>
                               </div>
                             </div>
@@ -312,12 +313,12 @@ export default function USStockPendingOrders({ transactions = [], onRefresh, liv
               <div className="pt-2 border-t border-slate-100">
                 <div className="flex flex-wrap gap-4 text-xs text-slate-500">
                   {[...reserved].map(([currency,amount])=><span key={currency}>
-                    买入冻结 <strong className="text-slate-700">{cashText(amount)} {currency}</strong>
+                    {ui("买入冻结")} <strong className="text-slate-700">{cashText(amount)} {currency}</strong>
                   </span>)}
                   <span>
                     <strong className="text-slate-700">
                       {pendingOrders.filter(o => { let m = {}; try { m = JSON.parse(o.description || "{}"); } catch {} return m.side === "sell"; }).length}
-                    </strong> 笔卖出订单待执行
+                    </strong> {ui("笔卖出订单待执行")}
                   </span>
                 </div>
               </div>

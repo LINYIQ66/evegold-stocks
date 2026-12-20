@@ -1,3 +1,4 @@
+import { useUi } from '@/components/common/LanguageProvider';
 import {cashBalance,positions,availableQuantity,quantity} from '../../../base44/shared/statement.js';
 import React, { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -10,6 +11,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PlusCircle, MinusCircle, Search, DollarSign, Lock, Wallet } from "lucide-react";
 
 export default function FundManagement({ users, onAddFunds, onDeductFunds, isLoading }) {
+  const ui = useUi();
+  const formatSummary = ([email,target,action,value,currency]) => [email,ui(target),ui(action),value,currency].join(' · ');
   const [selectedUser, setSelectedUser] = useState("");
   const [amount, setAmount] = useState("");
   const [asset, setAsset] = useState("usd");
@@ -29,19 +32,19 @@ export default function FundManagement({ users, onAddFunds, onDeductFunds, isLoa
     { value: "idr", label: "IDR" },
     { value: "lak", label: "LAK" },
     { value: "usdt", label: "USDT" },
-    { value: "gold", label: "Gold" },
-    { value: "silver", label: "Silver" },
-    { value: "platinum", label: "Platinum" },
-    { value: "palladium", label: "Palladium" },
-    { value: "aapl", label: "AAPL (Apple)" },
-    { value: "tsla", label: "TSLA (Tesla)" },
-    { value: "nvda", label: "NVDA (Nvidia)" },
-    { value: "msft", label: "MSFT (Microsoft)" },
-    { value: "googl", label: "GOOGL (Google)" },
-    { value: "amzn", label: "AMZN (Amazon)" },
-    { value: "meta", label: "META (Meta)" },
-    { value: "nflx", label: "NFLX (Netflix)" },
-    { value: "eve", label: "EVE Token" }
+    { value: "gold", label: ui("Gold") },
+    { value: "silver", label: ui("Silver") },
+    { value: "platinum", label: ui("Platinum") },
+    { value: "palladium", label: ui("Palladium") },
+    { value: "aapl", label: ui("AAPL (Apple)") },
+    { value: "tsla", label: ui("TSLA (Tesla)") },
+    { value: "nvda", label: ui("NVDA (Nvidia)") },
+    { value: "msft", label: ui("MSFT (Microsoft)") },
+    { value: "googl", label: ui("GOOGL (Google)") },
+    { value: "amzn", label: ui("AMZN (Amazon)") },
+    { value: "meta", label: ui("META (Meta)") },
+    { value: "nflx", label: ui("NFLX (Netflix)") },
+    { value: "eve", label: ui("EVE Token") }
   ];
 
   const filteredUsers = users.filter(user => 
@@ -58,8 +61,8 @@ export default function FundManagement({ users, onAddFunds, onDeductFunds, isLoa
   const submit = async credit => {
     if (!ready || busy.current) return
     const target = balanceType==='wallet'?'可用余额':'锁定余额'
-    const summary = [selectedUserData.email,target,credit?'增加':'扣减',amount,asset.toUpperCase()].join(' · ')
-    if(!window.confirm('请核对账户、币种和金额。确认后将变更实际余额。\n'+summary))return
+    const summary = [selectedUserData.email,target,credit?'增加':'扣减',amount,asset.toUpperCase()]
+    if(!window.confirm(ui("请核对账户、币种和金额。确认后将变更实际余额。")+"\n"+formatSummary(summary)))return
     busy.current=true
     setIsProcessing(true)
     setResult(null)
@@ -91,25 +94,25 @@ export default function FundManagement({ users, onAddFunds, onDeductFunds, isLoa
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <DollarSign className="w-5 h-5 text-blue-600" />
-            Balance Management
+            {ui("Balance Management")}
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-6">
           {result && <div className={'rounded-xl p-3 text-sm break-words '+(result.success?'bg-green-50 text-green-900':'bg-amber-50 text-amber-950')}
             role={result.success?'status':'alert'}>
-            <strong>{result.success?'已核实余额变动':result.error}</strong>
-            <p>{result.summary}</p>
-            {result.success && <p>余额 {quantity(result.before,result.asset)} → {quantity(result.after,result.asset)} {result.asset}</p>}
-            <p className="break-all">核对编号 {result.reference}</p>
-            {result.transactionId && <p className="break-all">流水 {result.transactionId}</p>}
+            <strong>{result.success?ui("已核实余额变动"):ui(result.error)}</strong>
+            <p>{formatSummary(result.summary)}</p>
+            {result.success && <p>{ui("余额")} {quantity(result.before,result.asset)} → {quantity(result.after,result.asset)} {result.asset}</p>}
+            <p className="break-all">{ui("核对编号")} {result.reference}</p>
+            {result.transactionId && <p className="break-all">{ui("流水")} {result.transactionId}</p>}
           </div>}
           <fieldset disabled={blocked} className="space-y-4 min-w-0">
           <div>
-            <Label>Search User</Label>
+            <Label>{ui("Search User")}</Label>
             <div className="relative">
               <Search className="w-4 h-4 absolute left-3 top-3 text-slate-400" />
               <Input
-                placeholder="Search by name or email..."
+                placeholder={ui("Search by name or email...")}
                 value={searchTerm}
                 onChange={(e) => {setSearchTerm(e.target.value);setSelectedUser("")}}
                 className="pl-9"
@@ -118,10 +121,10 @@ export default function FundManagement({ users, onAddFunds, onDeductFunds, isLoa
           </div>
 
           <div>
-            <Label>Select User</Label>
+            <Label>{ui("Select User")}</Label>
             <Select value={selectedUser} onValueChange={setSelectedUser}>
               <SelectTrigger>
-                <SelectValue placeholder="Choose a user" />
+                <SelectValue placeholder={ui("Choose a user")} />
               </SelectTrigger>
               <SelectContent className="max-h-48">
                 {filteredUsers.length > 0 ? (
@@ -132,7 +135,7 @@ export default function FundManagement({ users, onAddFunds, onDeductFunds, isLoa
                   ))
                 ) : (
                   <SelectItem value="no-user" disabled>
-                    No user found
+                    {ui("No user found")}
                   </SelectItem>
                 )}
               </SelectContent>
@@ -141,7 +144,7 @@ export default function FundManagement({ users, onAddFunds, onDeductFunds, isLoa
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <Label>Asset</Label>
+              <Label>{ui("Asset")}</Label>
               <Select value={asset} onValueChange={setAsset}>
                 <SelectTrigger>
                   <SelectValue />
@@ -157,7 +160,7 @@ export default function FundManagement({ users, onAddFunds, onDeductFunds, isLoa
             </div>
 
             <div>
-              <Label>Amount</Label>
+              <Label>{ui("Amount")}</Label>
               <Input
                 type="number"
                 step="0.01"
@@ -170,7 +173,7 @@ export default function FundManagement({ users, onAddFunds, onDeductFunds, isLoa
           </div>
 
           <div>
-            <Label>Balance Type</Label>
+            <Label>{ui("Balance Type")}</Label>
             <Select value={balanceType} onValueChange={setBalanceType}>
               <SelectTrigger>
                 <SelectValue />
@@ -179,13 +182,13 @@ export default function FundManagement({ users, onAddFunds, onDeductFunds, isLoa
                 <SelectItem value="wallet">
                   <div className="flex items-center gap-2">
                     <Wallet className="w-4 h-4" />
-                    Available Balance
+                    {ui("Available Balance")}
                   </div>
                 </SelectItem>
                 <SelectItem value="locked">
                   <div className="flex items-center gap-2">
                     <Lock className="w-4 h-4" />
-                    Locked Balance
+                    {ui("Locked Balance")}
                   </div>
                 </SelectItem>
               </SelectContent>
@@ -193,9 +196,9 @@ export default function FundManagement({ users, onAddFunds, onDeductFunds, isLoa
           </div>
 
           <div>
-            <Label>Admin Notes</Label>
+            <Label>{ui("Admin Notes")}</Label>
             <Textarea
-              placeholder="Reason for balance adjustment..."
+              placeholder={ui("Reason for balance adjustment...")}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               rows={3}
@@ -213,7 +216,7 @@ export default function FundManagement({ users, onAddFunds, onDeductFunds, isLoa
               ) : (
                 <PlusCircle className="w-4 h-4 mr-2" />
               )}
-              Add Funds
+              {ui("Add Funds")}
             </Button>
 
             <Button
@@ -227,7 +230,7 @@ export default function FundManagement({ users, onAddFunds, onDeductFunds, isLoa
               ) : (
                 <MinusCircle className="w-4 h-4 mr-2" />
               )}
-              Deduct Funds
+              {ui("Deduct Funds")}
             </Button>
           </div>
           </fieldset>
@@ -237,7 +240,7 @@ export default function FundManagement({ users, onAddFunds, onDeductFunds, isLoa
       {/* Selected User Balance Preview */}
       <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-lg">
         <CardHeader>
-          <CardTitle>User Balance Overview</CardTitle>
+          <CardTitle>{ui("User Balance Overview")}</CardTitle>
         </CardHeader>
         <CardContent>
           {selectedUserData ? (
@@ -248,20 +251,20 @@ export default function FundManagement({ users, onAddFunds, onDeductFunds, isLoa
                 
                 <div className="max-h-72 overflow-auto tabular-nums">
                   <table className="w-full text-right text-sm">
-                    <thead className="sticky top-0 bg-white"><tr>{['持仓','可用','挂单冻结','锁定','合计'].map(label=><th key={label} className="p-2">{label}</th>)}</tr></thead>
+                    <thead className="sticky top-0 bg-white"><tr>{['持仓','可用','挂单冻结','锁定','合计'].map(label=><th key={label} className="p-2">{ui(label)}</th>)}</tr></thead>
                     <tbody>{positions(selectedUserData).map(p=><tr key={p.symbol} className="border-t">
                       <th className="p-2">{p.symbol.replace('CRYPTO_','')}</th>
                       {[p.free,p.frozen,p.locked,p.total].map((n,i)=><td className="p-2" key={i} title={cashBalance(p.symbol)?undefined:String(n)}>{i===0?availableQuantity(n,p.symbol):quantity(n,p.symbol)}</td>)}
                     </tr>)}</tbody>
                   </table>
                 </div>
-                <small>⁺ 表示另有零股，悬停查看实际数量。未按模拟汇率折算。</small>
+                <small>{ui("⁺ 表示另有零股，悬停查看实际数量。未按模拟汇率折算。")}</small>
               </div>
 
               <Tabs defaultValue="available" className="w-full">
                 <TabsList className="grid w-full grid-cols-2">
-                  <TabsTrigger value="available">Available Balances</TabsTrigger>
-                  <TabsTrigger value="locked">Locked Balances</TabsTrigger>
+                  <TabsTrigger value="available">{ui("Available Balances")}</TabsTrigger>
+                  <TabsTrigger value="locked">{ui("Locked Balances")}</TabsTrigger>
                 </TabsList>
                 
                 <TabsContent value="available" className="space-y-3 mt-4">
@@ -298,13 +301,13 @@ export default function FundManagement({ users, onAddFunds, onDeductFunds, isLoa
 
               {amount && asset && (
                 <div className="mt-4 p-4 bg-blue-50 rounded-lg border border-blue-200">
-                  <h5 className="font-medium text-blue-900 mb-2">Preview Adjustment:</h5>
+                  <h5 className="font-medium text-blue-900 mb-2">{ui("Preview Adjustment:")}</h5>
                   <div className="text-sm text-blue-700">
-                    Target: {balanceType === 'wallet' ? 'Available' : 'Locked'} {asset.toUpperCase()} Balance
+                    {ui("Target:")} {balanceType === 'wallet' ? ui("Available") : ui("Locked")} {asset.toUpperCase()} {ui("Balance")}
                     <br />
-                    Current: {quantity((balanceType==='wallet'?selectedUserData.wallet_balances:selectedUserData.locked_balances)?.[asset]??0,asset)}
+                    {ui("Current:")} {quantity((balanceType==='wallet'?selectedUserData.wallet_balances:selectedUserData.locked_balances)?.[asset]??0,asset)}
                     <br />
-                    Adjustment amount: {quantity(Number(amount),asset)} {asset.toUpperCase()}
+                    {ui("Adjustment amount:")} {quantity(Number(amount),asset)} {asset.toUpperCase()}
                   </div>
                 </div>
               )}
@@ -312,8 +315,8 @@ export default function FundManagement({ users, onAddFunds, onDeductFunds, isLoa
           ) : (
             <div className="text-center py-12">
               <DollarSign className="w-12 h-12 text-slate-400 mx-auto mb-4" />
-              <h3 className="text-lg font-semibold text-slate-900 mb-2">Select a User</h3>
-              <p className="text-slate-600">Choose a user to view and adjust their balances.</p>
+              <h3 className="text-lg font-semibold text-slate-900 mb-2">{ui("Select a User")}</h3>
+              <p className="text-slate-600">{ui("Choose a user to view and adjust their balances.")}</p>
             </div>
           )}
         </CardContent>

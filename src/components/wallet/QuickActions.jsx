@@ -1,3 +1,4 @@
+import { useUi } from '@/components/common/LanguageProvider';
 import {cashText} from '../../../base44/shared/statement.js'
 
 import React from "react";
@@ -15,24 +16,25 @@ import {
 import { motion } from "framer-motion";
 
 export default function QuickActions({ user, isLoading }) {
+  const ui = useUi();
   const actions = [
     {
-      title: "Trade Assets",
-      description: "Swap between currencies and metals",
+      title: ui("Trade Assets"),
+      description: ui("Swap between currencies and metals"),
       icon: ArrowLeftRight,
       color: "from-slate-900 to-slate-700",
       link: createPageUrl("Trading")
     },
     {
-      title: "Get Loan",
-      description: "Borrow against your metals",
+      title: ui("Get Loan"),
+      description: ui("Borrow against your metals"),
       icon: Banknote,
       color: "from-green-600 to-emerald-600",
       link: createPageUrl("Lending") // Changed from "Loan" to "Lending" as per outline
     },
     {
-      title: "Stake Assets", // New action
-      description: "Earn rewards on your metals", // New description
+      title: ui("Stake Assets"), // New action
+      description: ui("Earn rewards on your metals"), // New description
       icon: PiggyBank, // New icon
       color: "from-amber-700 to-amber-500", // New color
       link: createPageUrl("Staking") // New link
@@ -45,16 +47,16 @@ export default function QuickActions({ user, isLoading }) {
   const tradingLimit = isVerified ? 1000000 : 10000;
 
   const kycStatusConfig = {
-    approved: { text: "Verified", color: "text-green-600" },
-    pending: { text: "Pending", color: "text-yellow-600" },
-    rejected: { text: "Rejected", color: "text-red-600" },
-    not_started: { text: "Not Verified", color: "text-slate-600" },
+    approved: { text: ui("Verified"), color: "text-green-600" },
+    pending: { text: ui("Pending"), color: "text-yellow-600" },
+    rejected: { text: ui("Rejected"), color: "text-red-600" },
+    not_started: { text: ui("Not Verified"), color: "text-slate-600" },
   };
   const currentKycStatus = kycStatusConfig[kycStatus];
 
   return (
     <div className="space-y-4">
-      <h2 className="text-xl font-semibold text-slate-900">Quick Actions</h2>
+      <h2 className="text-xl font-semibold text-slate-900">{ui("Quick Actions")}</h2>
       
       <div className="space-y-4">
         {actions.map((action, index) => (
@@ -92,7 +94,7 @@ export default function QuickActions({ user, isLoading }) {
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-slate-900">
             <Landmark className="w-5 h-5" />
-            Account Status
+            {ui("Account Status")}
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -106,20 +108,20 @@ export default function QuickActions({ user, isLoading }) {
           ) : (
             <>
               <div className="flex items-center justify-between">
-                <span className="text-slate-600">KYC Status</span>
+                <span className="text-slate-600">{ui("KYC Status")}</span>
                 <span className={`font-semibold ${currentKycStatus.color}`}>{currentKycStatus.text}</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-slate-600">Account Type</span>
+                <span className="text-slate-600">{ui("Account Type")}</span>
                 <span className="text-blue-600 font-semibold">{accountType}</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-slate-600">Trading Limit</span>
+                <span className="text-slate-600">{ui("Trading Limit")}</span>
                 <span className="text-slate-900 font-semibold">${cashText(tradingLimit)}</span>
               </div>
               {user?.created_date && (
                 <div className="flex items-center justify-between">
-                  <span className="text-slate-600">Member Since</span>
+                  <span className="text-slate-600">{ui("Member Since")}</span>
                   <span className="text-slate-600">{format(new Date(user.created_date), 'yyyy')}</span>
                 </div>
               )}

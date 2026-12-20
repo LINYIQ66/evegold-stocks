@@ -1,3 +1,4 @@
+import { useUi } from '@/components/common/LanguageProvider';
 import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
@@ -9,6 +10,7 @@ const previousMonth = new Date(`${sgYear}-${sgMonth}-01T00:00:00Z`);
 previousMonth.setUTCMonth(previousMonth.getUTCMonth() - 1);
 
 export default function MonthlyInvestmentPdf({ users }) {
+  const ui = useUi();
   const [month, setMonth] = useState(previousMonth.toISOString().slice(0, 7));
   const [email, setEmail] = useState('');
   const [busy, setBusy] = useState(false);
@@ -31,19 +33,19 @@ export default function MonthlyInvestmentPdf({ users }) {
       link.remove();
       setTimeout(() => URL.revokeObjectURL(url), 60000);
     } catch (e) {
-      setError(e.response?.data?.error || e.message || 'Unable to generate statement.');
+      setError(e.response?.data?.error || e.message || ui("Unable to generate statement."));
     } finally {
       setBusy(false);
     }
   };
 
   return <div className="space-y-3 border-t pt-4">
-    <h3 className="font-semibold">月度综合账单 PDF</h3>
+    <h3 className="font-semibold">{ui("月度综合账单 PDF")}</h3>
 
     <div className="flex flex-col sm:flex-row gap-2">
-      {users && <select aria-label="Client" className="h-10 rounded-md border bg-background px-3" value={email} onChange={e => setEmail(e.target.value)}><option value="">Select client</option>{users.map(u => <option key={u.id} value={u.email}>{u.full_name || u.email} ({u.email})</option>)}</select>}
-      <input aria-label="Statement month" type="month" className="h-10 rounded-md border bg-background px-3" value={month} onChange={e => setMonth(e.target.value)} />
-      <Button onClick={download} disabled={busy || !month || (users && !email)}>{busy ? 'Generating PDF...' : '下载月结单'}</Button>
+      {users && <select aria-label={ui("Client")} className="h-10 rounded-md border bg-background px-3" value={email} onChange={e => setEmail(e.target.value)}><option value="">{ui("Select client")}</option>{users.map(u => <option key={u.id} value={u.email}>{u.full_name || u.email} ({u.email})</option>)}</select>}
+      <input aria-label={ui("Statement month")} type="month" className="h-10 rounded-md border bg-background px-3" value={month} onChange={e => setMonth(e.target.value)} />
+      <Button onClick={download} disabled={busy || !month || (users && !email)}>{busy ? ui("Generating PDF...") : ui("下载月结单")}</Button>
     </div>
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
   </div>;

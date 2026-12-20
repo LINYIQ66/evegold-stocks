@@ -1,3 +1,4 @@
+import { useUi } from '@/components/common/LanguageProvider';
 
 import React, { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -8,6 +9,7 @@ import { Calculator, AlertTriangle, CheckCircle } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
 export default function LoanCalculator({ user, prices, onCreateLoan, isLoading }) {
+  const ui = useUi();
   const [collateralAsset, setCollateralAsset] = useState("GOLD");
   const [loanAsset, setLoanAsset] = useState("USD");
   const [desiredLoanAmount, setDesiredLoanAmount] = useState(""); // User's target loan amount
@@ -119,13 +121,13 @@ export default function LoanCalculator({ user, prices, onCreateLoan, isLoading }
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-slate-900">
             <Calculator className="w-6 h-6 text-blue-600" />
-            Loan Calculator
+            {ui("Loan Calculator")}
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-6">
           {/* Desired Loan Amount Input */}
           <div className="space-y-3">
-            <label className="text-sm font-medium text-slate-700">How much do you want to borrow?</label>
+            <label className="text-sm font-medium text-slate-700">{ui("How much do you want to borrow?")}</label>
             
             <div className="flex gap-3">
               <Select value={loanAsset} onValueChange={setLoanAsset}>
@@ -146,7 +148,7 @@ export default function LoanCalculator({ user, prices, onCreateLoan, isLoading }
               
               <Input
                 type="number"
-                placeholder="Enter amount..."
+                placeholder={ui("Enter amount...")}
                 value={desiredLoanAmount}
                 onChange={(e) => setDesiredLoanAmount(e.target.value)}
                 className="flex-1 text-lg"
@@ -162,9 +164,9 @@ export default function LoanCalculator({ user, prices, onCreateLoan, isLoading }
               className="space-y-3"
             >
               <div className="flex items-center justify-between">
-                <label className="text-sm font-medium text-slate-700">Required Collateral</label>
+                <label className="text-sm font-medium text-slate-700">{ui("Required Collateral")}</label>
                 <span className="text-sm text-slate-500">
-                  Available: {collateralBalance.toFixed(2)}
+                  {ui("Available:")} {collateralBalance.toFixed(2)}
                 </span>
               </div>
               
@@ -205,7 +207,7 @@ export default function LoanCalculator({ user, prices, onCreateLoan, isLoading }
                 className="flex items-center gap-2 text-red-600 text-sm bg-red-50 p-3 rounded-lg"
               >
                 <AlertTriangle className="w-4 h-4" />
-                Insufficient {collateralAsset} balance. You need {requiredCollateral.toFixed(4)} but only have {collateralBalance.toFixed(2)}.
+                {ui("Insufficient")} {collateralAsset} balance. You need {requiredCollateral.toFixed(4)} {ui("but only have")} {collateralBalance.toFixed(2)}.
               </motion.div>
             )}
           </AnimatePresence>
@@ -226,12 +228,12 @@ export default function LoanCalculator({ user, prices, onCreateLoan, isLoading }
                 {result.success ? (
                   <>
                     <CheckCircle className="w-4 h-4" />
-                    Loan created successfully!
+                    {ui("Loan created successfully!")}
                   </>
                 ) : (
                   <>
                     <AlertTriangle className="w-4 h-4" />
-                    Loan creation failed: {result.error}
+                    {ui("Loan creation failed:")} {result.error}
                   </>
                 )}
               </motion.div>
@@ -247,12 +249,12 @@ export default function LoanCalculator({ user, prices, onCreateLoan, isLoading }
             {isCreating ? (
               <div className="flex items-center gap-2">
                 <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white" />
-                Creating Loan...
+                {ui("Creating Loan...")}
               </div>
             ) : (
               <>
                 <Calculator className="w-5 h-5 mr-2" />
-                Create Loan
+                {ui("Create Loan")}
               </>
             )}
           </Button>
@@ -262,36 +264,36 @@ export default function LoanCalculator({ user, prices, onCreateLoan, isLoading }
       {/* Loan Details */}
       <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-xl">
         <CardHeader>
-          <CardTitle className="text-slate-900">Loan Details</CardTitle>
+          <CardTitle className="text-slate-900">{ui("Loan Details")}</CardTitle>
         </CardHeader>
         <CardContent>
           {calculation ? (
             <div className="space-y-6">
               <div className="p-4 bg-slate-50 rounded-lg space-y-3">
                 <div className="flex justify-between">
-                  <span className="text-slate-600">Loan Amount</span>
+                  <span className="text-slate-600">{ui("Loan Amount")}</span>
                   <div className="text-right">
                     <span className="font-bold text-green-600">{calculation.loanAmount.toFixed(2)} {loanAsset}</span>
                     <span className="text-xs text-slate-500 block">≈ ${calculation.loanAmountUSD.toFixed(2)} USD</span>
                   </div>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-600">Required Collateral</span>
+                  <span className="text-slate-600">{ui("Required Collateral")}</span>
                   <div className="text-right">
                     <span className="font-semibold">{requiredCollateral.toFixed(4)} {collateralAsset}</span>
                     <span className="text-xs text-slate-500 block">≈ ${calculation.collateralValue.toFixed(2)} USD</span>
                   </div>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-600">LTV Ratio</span>
+                  <span className="text-slate-600">{ui("LTV Ratio")}</span>
                   <span className="font-semibold">{calculation.ltvRatio.toFixed(1)}%</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-600">Interest Rate</span>
+                  <span className="text-slate-600">{ui("Interest Rate")}</span>
                   <span className="font-semibold">{calculation.interestRate}% APR</span>
                 </div>
                 <div className="flex justify-between border-t pt-3">
-                  <span className="text-slate-600">Monthly Interest</span>
+                  <span className="text-slate-600">{ui("Monthly Interest")}</span>
                   <div className="text-right">
                     <span className="font-bold text-slate-900">{calculation.monthlyInterest.toFixed(2)} {loanAsset}</span>
                     <span className="text-xs text-slate-500 block">≈ ${calculation.monthlyInterestUSD.toFixed(2)} USD</span>
@@ -300,20 +302,20 @@ export default function LoanCalculator({ user, prices, onCreateLoan, isLoading }
               </div>
 
               <div className="bg-blue-50 p-4 rounded-lg">
-                <h4 className="font-semibold text-slate-900 mb-2">Loan Terms</h4>
+                <h4 className="font-semibold text-slate-900 mb-2">{ui("Loan Terms")}</h4>
                 <ul className="text-sm text-slate-700 space-y-1">
-                  <li>• Loan-to-value ratio: {calculation.ltvRatio.toFixed(1)}%</li>
-                  <li>• Liquidation threshold at 85% LTV</li>
-                  <li>• Interest compounds daily</li>
-                  <li>• Early repayment allowed without penalty</li>
+                  <li>{ui("• Loan-to-value ratio:")} {calculation.ltvRatio.toFixed(1)}%</li>
+                  <li>{ui("• Liquidation threshold at 85% LTV")}</li>
+                  <li>{ui("• Interest compounds daily")}</li>
+                  <li>{ui("• Early repayment allowed without penalty")}</li>
                 </ul>
               </div>
             </div>
           ) : (
             <div className="text-center py-12">
               <Calculator className="w-12 h-12 text-slate-400 mx-auto mb-4" />
-              <h3 className="text-lg font-semibold text-slate-900 mb-2">Enter Loan Amount</h3>
-              <p className="text-slate-600">Specify how much you want to borrow to see required collateral</p>
+              <h3 className="text-lg font-semibold text-slate-900 mb-2">{ui("Enter Loan Amount")}</h3>
+              <p className="text-slate-600">{ui("Specify how much you want to borrow to see required collateral")}</p>
             </div>
           )}
         </CardContent>

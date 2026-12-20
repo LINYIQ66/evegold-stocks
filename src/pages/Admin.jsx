@@ -1,3 +1,4 @@
+import { useUi } from '@/components/common/LanguageProvider';
 import { useLanguage } from '@/components/common/LanguageProvider'
 import {Link as MarketLink} from 'react-router-dom'
 import { walletOperation } from '@/lib/walletOperation';
@@ -26,6 +27,7 @@ import RecruitmentApplications from '@/components/admin/RecruitmentApplications'
 import ComputeInquiries from '@/components/admin/ComputeInquiries';
 
 export default function Admin() {
+  const ui = useUi();
   const {copy}=useLanguage()
   const [adminUser, setAdminUser] = useState(null);
   const [users, setUsers] = useState([]);
@@ -264,7 +266,7 @@ export default function Admin() {
         </motion.div>
         <Tabs defaultValue="kyc" className="space-y-8">
           <TabsList className="flex h-auto w-full flex-wrap bg-white shadow-lg">
-            <TabsTrigger value="kyc" className="data-[state=active]:bg-blue-600 data-[state=active]:text-white"><FileText className="w-4 h-4 mr-2" />KYC</TabsTrigger>
+            <TabsTrigger value="kyc" className="data-[state=active]:bg-blue-600 data-[state=active]:text-white"><FileText className="w-4 h-4 mr-2" />{ui("KYC")}</TabsTrigger>
             <TabsTrigger value="funds" className="data-[state=active]:bg-blue-600 data-[state=active]:text-white"><Landmark className="w-4 h-4 mr-2" />{copy("资金","Funds","Dana","Vốn","เงินทุน")}</TabsTrigger>
             <TabsTrigger value="tickets" className="data-[state=active]:bg-blue-600 data-[state=active]:text-white"><MessageSquare className="w-4 h-4 mr-2" />{copy("客服工单","Tickets","Tiket","Yêu cầu","คำร้อง")}</TabsTrigger>
             <TabsTrigger value="deliveries" className="data-[state=active]:bg-blue-600 data-[state=active]:text-white"><Truck className="w-4 h-4 mr-2" />{copy("配送","Deliveries","Pengiriman","Giao hàng","จัดส่ง")}</TabsTrigger>

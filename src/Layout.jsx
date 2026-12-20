@@ -1,3 +1,4 @@
+import { useUi } from '@/components/common/LanguageProvider';
 import {MobileNav,MobileHeader} from '@/components/common/MobileNav'
 import '@/components/common/Finance.css';
 import React, { useState, useEffect } from "react";
@@ -80,6 +81,7 @@ const SidebarMenuContent = ({ visibleNavItems, location, isGuest }) => {
 };
 
 const AppLayout = ({ children, page }) => {
+  const ui = useUi();
   const location = useLocation();
   const [chatOpen,setChatOpen] = useState(false);
   const [user, setUser] = useState(null);
@@ -126,7 +128,7 @@ const AppLayout = ({ children, page }) => {
               <div className="w-10 h-10 rounded-xl overflow-hidden shadow-lg">
                 <img 
                   src="https://qtrypzzcjebvfcihiynt.supabase.co/storage/v1/object/public/base44-prod/public/a0d6759fb_Screenshot2025-08-23105026.png" 
-                  alt="EVE FINANCE Logo" 
+                  alt={ui("EVE FINANCE Logo")}
                   className="w-full h-full object-cover"
                 />
               </div>
@@ -190,7 +192,7 @@ const AppLayout = ({ children, page }) => {
                 </div>
               </div>
               <div className="mt-3 pt-3 border-t border-slate-200/50 text-center">
-                <p className="text-xs text-slate-400">© 2004 EVE FINANCE. {copy('保留所有权利。','All rights reserved.','Hak cipta dilindungi.','Bảo lưu mọi quyền.','สงวนลิขสิทธิ์')}</p>
+                <p className="text-xs text-slate-400">{ui("© 2004 EVE FINANCE.")} {copy('保留所有权利。','All rights reserved.','Hak cipta dilindungi.','Bảo lưu mọi quyền.','สงวนลิขสิทธิ์')}</p>
               </div>
             </SidebarFooter>
           )}

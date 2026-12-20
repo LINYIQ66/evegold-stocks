@@ -1,3 +1,4 @@
+import { useUi } from '@/components/common/LanguageProvider';
 import React, { useState } from "react";
 import { useForm } from "react-hook-form";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -9,6 +10,7 @@ import { User, CheckCircle, AlertTriangle } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 
 export default function KYCForm({ user, onSubmit, isLoading }) {
+  const ui = useUi();
   const { register, handleSubmit, formState: { errors }, setValue, watch } = useForm({
     defaultValues: {
       full_name: user.kyc_full_name || user.full_name || '',
@@ -44,62 +46,62 @@ export default function KYCForm({ user, onSubmit, isLoading }) {
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-slate-900">
           <User className="w-6 h-6 text-blue-600" />
-          Personal Information
+          {ui("Personal Information")}
         </CardTitle>
       </CardHeader>
       <CardContent>
         <form onChange={() => setSubmitStatus(null)} onSubmit={handleSubmit(handleFormSubmit)} className="space-y-6">
           <div className="grid md:grid-cols-2 gap-6">
             <div>
-              <Label htmlFor="full_name">Full Name (as per passport)</Label>
-              <Input id="full_name" {...register("full_name", { required: "Full name is required" })} />
+              <Label htmlFor="full_name">{ui("Full Name (as per passport)")}</Label>
+              <Input id="full_name" {...register("full_name", { required: ui("Full name is required") })} />
               {errors.full_name && <p className="text-red-500 text-sm mt-1">{errors.full_name.message}</p>}
             </div>
             <div>
-              <Label htmlFor="email">Email Address</Label>
+              <Label htmlFor="email">{ui("Email Address")}</Label>
               <Input id="email" type="email" {...register("email")} disabled />
             </div>
             <div>
-              <Label htmlFor="date_of_birth">Date of Birth</Label>
-              <Input id="date_of_birth" type="date" {...register("date_of_birth", { required: "Date of birth is required" })} />
+              <Label htmlFor="date_of_birth">{ui("Date of Birth")}</Label>
+              <Input id="date_of_birth" type="date" {...register("date_of_birth", { required: ui("Date of birth is required") })} />
               {errors.date_of_birth && <p className="text-red-500 text-sm mt-1">{errors.date_of_birth.message}</p>}
             </div>
             <div>
-              <Label htmlFor="nationality">Nationality</Label>
-              <Input id="nationality" {...register("nationality", { required: "Nationality is required" })} />
+              <Label htmlFor="nationality">{ui("Nationality")}</Label>
+              <Input id="nationality" {...register("nationality", { required: ui("Nationality is required") })} />
               {errors.nationality && <p className="text-red-500 text-sm mt-1">{errors.nationality.message}</p>}
             </div>
             <div>
-              <Label htmlFor="contact_number">Contact Number</Label>
-              <Input id="contact_number" {...register("contact_number", { required: "Contact number is required" })} />
+              <Label htmlFor="contact_number">{ui("Contact Number")}</Label>
+              <Input id="contact_number" {...register("contact_number", { required: ui("Contact number is required") })} />
               {errors.contact_number && <p className="text-red-500 text-sm mt-1">{errors.contact_number.message}</p>}
             </div>
             <div>
-              <Label htmlFor="occupation">Occupation</Label>
-              <Input id="occupation" {...register("occupation", { required: "Occupation is required" })} />
+              <Label htmlFor="occupation">{ui("Occupation")}</Label>
+              <Input id="occupation" {...register("occupation", { required: ui("Occupation is required") })} />
               {errors.occupation && <p className="text-red-500 text-sm mt-1">{errors.occupation.message}</p>}
             </div>
           </div>
           <div>
-            <Label htmlFor="residential_address">Residential Address</Label>
-            <Input id="residential_address" {...register("residential_address", { required: "Address is required" })} />
+            <Label htmlFor="residential_address">{ui("Residential Address")}</Label>
+            <Input id="residential_address" {...register("residential_address", { required: ui("Address is required") })} />
             {errors.residential_address && <p className="text-red-500 text-sm mt-1">{errors.residential_address.message}</p>}
           </div>
           <div>
-            <Label htmlFor="source_of_funds">Source of Funds</Label>
+            <Label htmlFor="source_of_funds">{ui("Source of Funds")}</Label>
             <Select onValueChange={(value) => { setSubmitStatus(null); setValue("source_of_funds", value, { shouldValidate: true }); }} value={sourceOfFunds}>
                 <SelectTrigger id="source_of_funds">
-                    <SelectValue placeholder="Select your primary source of funds" />
+                    <SelectValue placeholder={ui("Select your primary source of funds")} />
                 </SelectTrigger>
                 <SelectContent>
-                    <SelectItem value="Salary">Salary</SelectItem>
-                    <SelectItem value="Inheritance">Inheritance</SelectItem>
-                    <SelectItem value="Investment Income">Investment Income</SelectItem>
-                    <SelectItem value="Business Profit">Business Profit</SelectItem>
-                    <SelectItem value="Other">Other</SelectItem>
+                    <SelectItem value="Salary">{ui("Salary")}</SelectItem>
+                    <SelectItem value="Inheritance">{ui("Inheritance")}</SelectItem>
+                    <SelectItem value="Investment Income">{ui("Investment Income")}</SelectItem>
+                    <SelectItem value="Business Profit">{ui("Business Profit")}</SelectItem>
+                    <SelectItem value="Other">{ui("Other")}</SelectItem>
                 </SelectContent>
             </Select>
-            <input type="hidden" {...register("source_of_funds", { required: "Source of funds is required" })} />
+            <input type="hidden" {...register("source_of_funds", { required: ui("Source of funds is required") })} />
             {errors.source_of_funds && <p className="text-red-500 text-sm mt-1">{errors.source_of_funds.message}</p>}
           </div>
           
@@ -119,12 +121,12 @@ export default function KYCForm({ user, onSubmit, isLoading }) {
                 {submitStatus.success ? (
                   <>
                     <CheckCircle className="w-4 h-4" />
-                    资料已保存，正在等待审核。
+                    {ui("资料已保存，正在等待审核。")}
                   </>
                 ) : (
                   <>
                     <AlertTriangle className="w-4 h-4" />
-                    {submitStatus.error}
+                    {ui(submitStatus.error)}
                   </>
                 )}
               </motion.div>
@@ -136,12 +138,12 @@ export default function KYCForm({ user, onSubmit, isLoading }) {
               {isSubmitting ? (
                 <div className="flex items-center gap-2">
                   <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white" />
-                  Saving...
+                  {ui("Saving...")}
                 </div>
               ) : (
                 <>
                   <CheckCircle className="w-4 h-4 mr-2" />
-                  Save Information
+                  {ui("Save Information")}
                 </>
               )}
             </Button>

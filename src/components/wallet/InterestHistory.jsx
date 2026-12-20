@@ -1,3 +1,4 @@
+import { useUi } from '@/components/common/LanguageProvider';
 import {cashText,currencyNote} from '../../../base44/shared/statement.js'
 import React from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -8,6 +9,7 @@ import { format } from "date-fns";
 import { motion } from "framer-motion";
 
 export default function InterestHistory({ transactions, isLoading }) {
+  const ui = useUi();
   const interestTxs = (transactions || [])
     .filter(t => t.transaction_type === "interest")
     .sort((a, b) => new Date(b.created_date) - new Date(a.created_date));
@@ -23,7 +25,7 @@ export default function InterestHistory({ transactions, isLoading }) {
 
   const summaryCards = [
     {
-      label: "累计利息",
+      label: ui("累计利息"),
       value: `$${cashText(totalInterest)}`,
       icon: TrendingUp,
       color: "from-amber-500 to-orange-500",
@@ -39,7 +41,7 @@ export default function InterestHistory({ transactions, isLoading }) {
       text: "text-blue-700",
     })),
     {
-      label: "利息次数",
+      label: ui("利息次数"),
       value: interestTxs.length,
       icon: Calendar,
       color: "from-emerald-500 to-teal-500",
@@ -54,10 +56,10 @@ export default function InterestHistory({ transactions, isLoading }) {
         <CardTitle className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <TrendingUp className="w-5 h-5 text-amber-600" />
-            <span className="text-slate-900">利息记录</span>
+            <span className="text-slate-900">{ui("利息记录")}</span>
           </div>
           <Badge className="bg-amber-100 text-amber-800">
-            4% APY · 每日结算
+            {ui("4% APY · 每日结算")}
           </Badge>
         </CardTitle>
       </CardHeader>
@@ -86,7 +88,7 @@ export default function InterestHistory({ transactions, isLoading }) {
           <div className="flex items-center gap-2 text-sm text-amber-800">
             <Wallet className="w-4 h-4 flex-shrink-0" />
             <span>
-              USD / USDT 可用余额按 <strong>4% 年化</strong> 每日计息（年化 ÷ 365），每日北京时间 12:00 自动发放
+              {ui("USD / USDT 可用余额按")} <strong>{ui("4% 年化")}</strong> {ui("每日计息（年化 ÷ 365），每日北京时间 12:00 自动发放")}
             </span>
           </div>
         </div>
@@ -107,9 +109,9 @@ export default function InterestHistory({ transactions, isLoading }) {
           ) : interestTxs.length === 0 ? (
             <div className="text-center py-12">
               <TrendingUp className="w-12 h-12 text-slate-300 mx-auto mb-4" />
-              <h3 className="text-lg font-semibold text-slate-900 mb-2">暂无利息记录</h3>
+              <h3 className="text-lg font-semibold text-slate-900 mb-2">{ui("暂无利息记录")}</h3>
               <p className="text-sm text-slate-500">
-                每日北京时间 12:00 自动结算 USD / USDT 可用余额利息
+                {ui("每日北京时间 12:00 自动结算 USD / USDT 可用余额利息")}
               </p>
             </div>
           ) : (
@@ -131,7 +133,7 @@ export default function InterestHistory({ transactions, isLoading }) {
 
                   <div className="flex-1 min-w-0">
                     <h4 className="font-semibold text-slate-900 text-sm">
-                      {(tx.asset || "USD").toUpperCase()} 每日利息
+                      {(tx.asset || "USD").toUpperCase()} {ui("每日利息")}
                     </h4>
                     {tx.description && (
                       <p className="text-xs text-slate-500 truncate">{currencyNote(tx.description)}</p>
@@ -146,7 +148,7 @@ export default function InterestHistory({ transactions, isLoading }) {
                       +${cashText(tx.amount_usd)}
                     </p>
                     <Badge className="text-xs bg-green-100 text-green-800 mt-1">
-                      已发放
+                      {ui("已发放")}
                     </Badge>
                   </div>
                 </motion.div>

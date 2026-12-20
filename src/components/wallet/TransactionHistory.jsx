@@ -1,3 +1,4 @@
+import { useUi } from '@/components/common/LanguageProvider';
 import { useLanguage } from "@/components/common/LanguageProvider";
 import {creditLabel,currencyNote,transactionAmount} from '../../../base44/shared/statement.js'
 import React from "react";
@@ -11,10 +12,10 @@ import {
   Banknote,
   Clock
 } from "lucide-react";
-import { format } from "date-fns";
 import { motion } from "framer-motion";
 
 export default function TransactionHistory({ transactions, isLoading }) {
+  const ui = useUi();
   const {copy} = useLanguage();
   const getTransactionIcon = (type) => {
     switch (type) {
@@ -57,9 +58,9 @@ export default function TransactionHistory({ transactions, isLoading }) {
     <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-lg">
       <CardHeader>
         <CardTitle className="flex items-center justify-between">
-        <span className="text-slate-900">交易记录</span>
+        <span className="text-slate-900">{ui("交易记录")}</span>
         <Badge variant="outline">
-          {transactions.length} 笔交易
+          {transactions.length} {ui("笔交易")}
         </Badge>
         </CardTitle>
       </CardHeader>
@@ -82,8 +83,8 @@ export default function TransactionHistory({ transactions, isLoading }) {
           ) : transactions.length === 0 ? (
             <div className="text-center py-12">
               <Clock className="w-12 h-12 text-slate-400 mx-auto mb-4" />
-              <h3 className="text-lg font-semibold text-slate-900 mb-2">暂无交易记录</h3>
-              <p className="text-slate-600">您的交易记录将显示在此处</p>
+              <h3 className="text-lg font-semibold text-slate-900 mb-2">{ui("暂无交易记录")}</h3>
+              <p className="text-slate-600">{ui("您的交易记录将显示在此处")}</p>
             </div>
           ) : (
             transactions.map((transaction, index) => {
@@ -106,7 +107,7 @@ export default function TransactionHistory({ transactions, isLoading }) {
                   
                   <div className="min-w-0 flex-1">
                     <h4 className="font-semibold text-slate-900 capitalize">
-                      {credit || transaction.transaction_type.replace(/_/g, ' ')}
+                      {credit || ui.status(transaction.transaction_type)}
                       {transaction.from_asset && transaction.to_asset && transaction.from_asset!==transaction.to_asset &&
                         ` ${transaction.from_asset.toUpperCase().replace(/^CRYPTO_/, '')} → ${transaction.to_asset.toUpperCase().replace(/^CRYPTO_/, '')}`
                       }
@@ -118,7 +119,7 @@ export default function TransactionHistory({ transactions, isLoading }) {
                       <p className="text-xs text-slate-500 break-all max-w-xs">{credit ? copy('流水号','Transaction ID','ID transaksi','Mã giao dịch','รหัสธุรกรรม')+' ' : ''}{note}</p>
                     )}
                     <p className="text-sm text-slate-600">
-                      {format(new Date(transaction.created_date), 'MMM d, yyyy • h:mm a')}
+                      {ui.date(transaction.created_date)}
                     </p>
                   </div>
                   
@@ -127,7 +128,7 @@ export default function TransactionHistory({ transactions, isLoading }) {
                       {transactionAmount(transaction)}
                     </p>
                     <Badge className={`text-xs ${getStatusColor(transaction.status)}`}>
-                      {transaction.status}
+                      {ui.status(transaction.status)}
                     </Badge>
                   </div>
                 </motion.div>

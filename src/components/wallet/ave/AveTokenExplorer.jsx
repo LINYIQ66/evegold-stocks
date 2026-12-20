@@ -1,3 +1,4 @@
+import { useUi } from '@/components/common/LanguageProvider';
 import React, { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { getAveTokens } from '@/functions/getAveTokens';
@@ -8,6 +9,7 @@ import { requestTokenListing } from '@/functions/requestTokenListing';
 const PIX_ID = '0xab787774bdf01fc22410165ffabf76e0e0ebc94f-polygon';
 
 export default function AveTokenExplorer() {
+  const ui = useUi();
   const [query, setQuery] = useState('');
   const [keyword, setKeyword] = useState('');
   const [sort, setSort] = useState('market_cap');
@@ -25,7 +27,7 @@ export default function AveTokenExplorer() {
   useEffect(() => {
     requestTokenListing({action: 'statuses'})
       .then(({data}) => setListed(Object.fromEntries(data.records.map(r => [r.token_id, r.status]))))
-      .catch(() => setNotice('暂时无法加载上架状态'));
+      .catch(() => setNotice(ui("暂时无法加载上架状态")));
   }, []);
 
   const tokenKey = t => `${/^0x[0-9a-fA-F]{40}$/.test(t.token) ? t.token.toLowerCase() : t.token}-${t.chain}`;
@@ -38,7 +40,7 @@ export default function AveTokenExplorer() {
       setListed(m => ({ ...m, [res.data.record.token_id]: res.data.record.status }));
       setNotice(`已提交 ${t.symbol} 的上架申请，管理员审核通过后即可交易。`);
     } catch (e) {
-      setNotice(e?.response?.data?.error || '提交失败，请稍后重试');
+      setNotice(e?.response?.data?.error || ui("提交失败，请稍后重试"));
     } finally { setRequesting(''); }
   };
 
@@ -49,7 +51,7 @@ export default function AveTokenExplorer() {
     setLoading(true);
     getAveTokens({ keyword, topic, sort })
       .then(res => { if (!active) return; setTokens(res.data.tokens || []); setTopics(res.data.topics || []); setError(''); })
-      .catch(e => active && setError(e?.response?.data?.error || '链上代币数据暂不可用'))
+      .catch(e => active && setError(e?.response?.data?.error || ui("链上代币数据暂不可用")))
       .finally(() => active && setLoading(false));
     return () => { active = false; };
   }, [keyword, topic, sort, retry]);
@@ -57,14 +59,14 @@ export default function AveTokenExplorer() {
   return (
     <Card className="mt-8 bg-white/80 shadow-lg backdrop-blur-sm">
       <CardHeader>
-        <CardTitle>链上代币行情</CardTitle>
-        <p className="text-xs text-muted-foreground">数据来源 ave.ai · 覆盖多条公链，仅供查询参考。代币需经管理员审核合约后才可交易，余额统一记入钱包</p>
+        <CardTitle>{ui("链上代币行情")}</CardTitle>
+        <p className="text-xs text-muted-foreground">{ui("数据来源 ave.ai · 覆盖多条公链，仅供查询参考。代币需经管理员审核合约后才可交易，余额统一记入钱包")}</p>
       </CardHeader>
       <CardContent className="space-y-4">
         <AveTokenFilters query={query} setQuery={setQuery} sort={sort} setSort={setSort} topics={topics} topic={topic} setTopic={setTopic} searching={!!keyword} />
-        {loading && <p role="status" className="py-6 text-center text-sm text-muted-foreground">正在加载链上代币…</p>}
-        {!loading && error && <p role="alert" className="py-6 text-center text-sm text-destructive">{error} <button type="button" className="ml-2 underline" onClick={() => setRetry(n => n + 1)}>重试</button></p>}
-        {!loading && !error && !tokens.length && <p className="py-6 text-center text-sm text-muted-foreground">没有找到匹配的代币。</p>}
+        {loading && <p role="status" className="py-6 text-center text-sm text-muted-foreground">{ui("正在加载链上代币…")}</p>}
+        {!loading && error && <p role="alert" className="py-6 text-center text-sm text-destructive">{error} <button type="button" className="ml-2 underline" onClick={() => setRetry(n => n + 1)}>{ui("重试")}</button></p>}
+        {!loading && !error && !tokens.length && <p className="py-6 text-center text-sm text-muted-foreground">{ui("没有找到匹配的代币。")}</p>}
         {notice && <p role="status" className="text-sm text-primary">{notice}</p>}
         {!loading && !error && tokens.length > 0 && <AveTokenTable tokens={tokens} listingStatus={listingStatus} requesting={requesting} onRequest={requestListing} />}
       </CardContent>

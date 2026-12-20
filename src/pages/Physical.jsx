@@ -1,3 +1,4 @@
+import { useUi } from '@/components/common/LanguageProvider';
 import AssetArt from '@/components/common/AssetArt';
 import { walletOperation } from '@/lib/walletOperation';
 import React, { useState, useEffect } from "react";
@@ -17,6 +18,7 @@ import {
 } from "@/components/ui/dialog";
 
 export default function Physical() {
+  const ui = useUi();
     const [user, setUser] = useState(null);
     const [products, setProducts] = useState([]);
     const [isLoading, setIsLoading] = useState(true);
@@ -74,7 +76,7 @@ export default function Physical() {
             setRedemptionResult({ success: true, message: "兑换成功！您的订单正在处理中。" });
             loadData(); // Refresh data
         } catch (error) {
-            console.error("Redemption error:", error);
+            console.error(ui("Redemption error:"), error);
             setRedemptionResult({ success: false, message: "兑换过程中出现错误，请重试。" });
         } finally {
             setIsProcessing(false);
@@ -91,23 +93,23 @@ export default function Physical() {
                     <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }} className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
                         <div>
                             <h1 className="eve-title text-3xl md:text-4xl font-bold bg-gradient-to-r from-slate-900 to-blue-900 bg-clip-text text-transparent"><AssetArt page="Physical" size={52}/>
-                                实物资产
+                                {ui("实物资产")}
                             </h1>
-                            <p className="text-slate-600 mt-2">将您的数字资产兑换为真实有形的产品。</p>
+                            <p className="text-slate-600 mt-2">{ui("将您的数字资产兑换为真实有形的产品。")}</p>
                         </div>
                         <Card className="p-4 bg-white/50 backdrop-blur-sm">
                             <div className="flex items-center gap-6">
                                 <div className="flex items-center gap-3">
                                     <Coins className="w-6 h-6 text-yellow-500" />
                                     <div>
-                                        <p className="text-sm text-slate-600">黄金余额</p>
+                                        <p className="text-sm text-slate-600">{ui("黄金余额")}</p>
                                         <p className="font-bold text-lg text-slate-900">{goldBalance.toFixed(4)}</p>
                                     </div>
                                 </div>
                                 <div className="flex items-center gap-3">
                                     <Coins className="w-6 h-6 text-slate-400" />
                                     <div>
-                                        <p className="text-sm text-slate-600">白银余额</p>
+                                        <p className="text-sm text-slate-600">{ui("白银余额")}</p>
                                         <p className="font-bold text-lg text-slate-900">{silverBalance.toFixed(4)}</p>
                                     </div>
                                 </div>
@@ -135,9 +137,9 @@ export default function Physical() {
                         {!redemptionResult ? (
                             <>
                                 <DialogHeader>
-                                    <DialogTitle>确认兑换</DialogTitle>
+                                    <DialogTitle>{ui("确认兑换")}</DialogTitle>
                                     <DialogDescription>
-                                        您即将使用黄金/白银兑换实物商品，请确认以下详情。
+                                        {ui("您即将使用黄金/白银兑换实物商品，请确认以下详情。")}
                                     </DialogDescription>
                                 </DialogHeader>
                                 <div className="space-y-4 py-4">
@@ -149,7 +151,7 @@ export default function Physical() {
                                         </div>
                                     </div>
                                     <div className="flex items-center justify-between">
-                                        <label htmlFor="quantity" className="font-medium">数量</label>
+                                        <label htmlFor="quantity" className="font-medium">{ui("数量")}</label>
                                         <select
                                             id="quantity"
                                             value={quantity}
@@ -163,24 +165,24 @@ export default function Physical() {
                                         </select>
                                     </div>
                                     <div className="p-4 border rounded-lg space-y-2">
-                                        <div className="flex justify-between"><span className="text-slate-600">单价：</span><span className="font-mono">{( (selectedProduct.redemption_price_gold > 0 ? selectedProduct.redemption_price_gold : selectedProduct.redemption_price_silver) || 0).toFixed(2)} {(selectedProduct.redemption_price_gold > 0 ? 'GOLD' : 'SILVER')}</span></div>
-                                        <div className="flex justify-between font-bold text-lg border-t pt-2"><span className="text-slate-800">总费用：</span><span className="font-mono text-blue-600">{ ( ((selectedProduct.redemption_price_gold > 0 ? selectedProduct.redemption_price_gold : selectedProduct.redemption_price_silver) || 0) * quantity).toFixed(4)} {(selectedProduct.redemption_price_gold > 0 ? 'GOLD' : 'SILVER')}</span></div>
+                                        <div className="flex justify-between"><span className="text-slate-600">{ui("单价：")}</span><span className="font-mono">{( (selectedProduct.redemption_price_gold > 0 ? selectedProduct.redemption_price_gold : selectedProduct.redemption_price_silver) || 0).toFixed(2)} {(selectedProduct.redemption_price_gold > 0 ? 'GOLD' : 'SILVER')}</span></div>
+                                        <div className="flex justify-between font-bold text-lg border-t pt-2"><span className="text-slate-800">{ui("总费用：")}</span><span className="font-mono text-blue-600">{ ( ((selectedProduct.redemption_price_gold > 0 ? selectedProduct.redemption_price_gold : selectedProduct.redemption_price_silver) || 0) * quantity).toFixed(4)} {(selectedProduct.redemption_price_gold > 0 ? 'GOLD' : 'SILVER')}</span></div>
                                     </div>
-                                    <p className="text-xs text-slate-500">配送至您的注册地址：<br/><strong>{user?.residential_address || "未找到地址"}</strong></p>
+                                    <p className="text-xs text-slate-500">{ui("配送至您的注册地址：")}<br/><strong>{user?.residential_address || ui("未找到地址")}</strong></p>
                                 </div>
                                 <DialogFooter>
-                                    <Button variant="outline" onClick={() => setIsModalOpen(false)} disabled={isProcessing}>取消</Button>
+                                    <Button variant="outline" onClick={() => setIsModalOpen(false)} disabled={isProcessing}>{ui("取消")}</Button>
                                     <Button onClick={handleConfirmRedemption} disabled={isProcessing || ( (selectedProduct.redemption_price_gold > 0 ? goldBalance : silverBalance) < (((selectedProduct.redemption_price_gold > 0 ? selectedProduct.redemption_price_gold : selectedProduct.redemption_price_silver) || 0) * quantity))}>
-                                        {isProcessing ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> 处理中...</> : '确认兑换'}
+                                        {isProcessing ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> {ui("处理中...")}</> : ui("确认兑换")}
                                     </Button>
                                 </DialogFooter>
                             </>
                         ) : (
                             <div className="py-8 text-center">
                                 {redemptionResult.success ? <CheckCircle className="w-16 h-16 text-green-500 mx-auto mb-4" /> : <AlertCircle className="w-16 h-16 text-red-500 mx-auto mb-4" />}
-                                <h3 className="text-xl font-bold mb-2">{redemptionResult.success ? "兑换成功！" : "兑换失败"}</h3>
+                                <h3 className="text-xl font-bold mb-2">{redemptionResult.success ? ui("兑换成功！") : ui("兑换失败")}</h3>
                                 <p className="text-slate-600 mb-6">{redemptionResult.message}</p>
-                                <Button onClick={() => setIsModalOpen(false)}>关闭</Button>
+                                <Button onClick={() => setIsModalOpen(false)}>{ui("关闭")}</Button>
                             </div>
                         )}
                     </DialogContent>
@@ -191,6 +193,7 @@ export default function Physical() {
 }
 
 const ProductCard = ({ product, onRedeemClick, goldBalance, silverBalance }) => {
+  const ui = useUi();
     const isGoldProduct = (product.redemption_price_gold || 0) > 0;
     const cost = (isGoldProduct ? product.redemption_price_gold : product.redemption_price_silver) || 0;
     const currency = isGoldProduct ? 'GOLD' : 'SILVER';
@@ -208,14 +211,14 @@ const ProductCard = ({ product, onRedeemClick, goldBalance, silverBalance }) => 
                     <div className="flex-1">
                         <div className="flex justify-between items-start">
                              <Badge className="bg-yellow-400 text-yellow-900 mb-2">{product.brand}</Badge>
-                             <Badge variant={inStock ? "secondary" : "destructive"} className="bg-green-100 text-green-800">{inStock ? `库存 ${product.stock_quantity}` : '缺货'}</Badge>
+                             <Badge variant={inStock ? "secondary" : "destructive"} className="bg-green-100 text-green-800">{inStock ? `库存 ${product.stock_quantity}` : ui("缺货")}</Badge>
                         </div>
                         <h2 className="text-2xl font-bold text-slate-900">{product.name}</h2>
                         <div className="grid grid-cols-2 gap-4 my-4 text-sm">
-                            <div className="flex items-center gap-2"><ShieldCheck className="w-4 h-4 text-green-600"/><span>纯度：{product.details.purity}</span></div>
-                            <div className="flex items-center gap-2"><Package className="w-4 h-4 text-slate-600"/><span>重量：{product.details.weight}</span></div>
-                            <div className="flex items-center gap-2"><Truck className="w-4 h-4 text-slate-600"/><span>产地：{product.details.origin}</span></div>
-                            <div className="flex items-center gap-2"><Package className="w-4 h-4 text-slate-600"/><span>包装：{product.details.packaging}</span></div>
+                            <div className="flex items-center gap-2"><ShieldCheck className="w-4 h-4 text-green-600"/><span>{ui("纯度：")}{product.details.purity}</span></div>
+                            <div className="flex items-center gap-2"><Package className="w-4 h-4 text-slate-600"/><span>{ui("重量：")}{product.details.weight}</span></div>
+                            <div className="flex items-center gap-2"><Truck className="w-4 h-4 text-slate-600"/><span>{ui("产地：")}{product.details.origin}</span></div>
+                            <div className="flex items-center gap-2"><Package className="w-4 h-4 text-slate-600"/><span>{ui("包装：")}{product.details.packaging}</span></div>
                         </div>
                         <div className="p-4 bg-slate-100 rounded-lg space-y-2">
                              {product.highlights.map((h, i) => <p key={i} className="text-xs text-slate-700">&#x2022; {h}</p>)}
@@ -223,15 +226,15 @@ const ProductCard = ({ product, onRedeemClick, goldBalance, silverBalance }) => 
                     </div>
                     <div className="flex flex-col md:flex-row items-center justify-between mt-6 pt-6 border-t">
                         <div className="mb-4 md:mb-0">
-                             <p className="text-sm text-slate-600">兑换价格</p>
+                             <p className="text-sm text-slate-600">{ui("兑换价格")}</p>
                              <p className="text-2xl font-bold text-blue-600 flex items-center gap-2">
                                 <Coins className={`w-6 h-6 ${isGoldProduct ? 'text-yellow-500' : 'text-slate-400'}`}/>
                                 {cost.toFixed(2)} {currency}
                              </p>
-                             <p className="text-xs text-slate-500">含 5% 管理及配送费</p>
+                             <p className="text-xs text-slate-500">{ui("含 5% 管理及配送费")}</p>
                         </div>
                         <Button size="lg" onClick={() => onRedeemClick(product)} disabled={!canAfford || !inStock}>
-                            { !inStock ? '缺货' : (!canAfford ? '余额不足' : '立即兑换')}
+                            { !inStock ? ui("缺货") : (!canAfford ? ui("余额不足") : ui("立即兑换"))}
                         </Button>
                     </div>
                 </div>

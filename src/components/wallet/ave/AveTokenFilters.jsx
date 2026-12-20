@@ -1,3 +1,4 @@
+import { useUi } from '@/components/common/LanguageProvider';
 import React from 'react';
 import { Search } from 'lucide-react';
 import { Input } from '@/components/ui/input';
@@ -9,16 +10,17 @@ const SORT_OPTIONS = [
 ];
 
 export default function AveTokenFilters({ query, setQuery, sort, setSort, topics, topic, setTopic, searching }) {
+  const ui = useUi();
   return (
     <div className="space-y-3">
       <div className="flex flex-col gap-3 md:flex-row">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input value={query} onChange={e => setQuery(e.target.value)} placeholder="搜索代币符号或合约地址，例如 PEPE" className="pl-9" />
+          <Input value={query} onChange={e => setQuery(e.target.value)} placeholder={ui("搜索代币符号或合约地址，例如 PEPE")} className="pl-9" />
         </div>
         <Select value={sort} onValueChange={setSort}>
           <SelectTrigger className="md:w-48"><SelectValue /></SelectTrigger>
-          <SelectContent>{SORT_OPTIONS.map(([v, l]) => <SelectItem key={v} value={v}>按{l}排序</SelectItem>)}</SelectContent>
+          <SelectContent>{SORT_OPTIONS.map(([v, l]) => <SelectItem key={v} value={v}>{ui("按")}{l}{ui("排序")}</SelectItem>)}</SelectContent>
         </Select>
       </div>
       <div className={`flex flex-wrap gap-2 ${searching ? 'opacity-50' : ''}`}>
@@ -29,7 +31,7 @@ export default function AveTokenFilters({ query, setQuery, sort, setSort, topics
           </button>
         ))}
       </div>
-      {searching && <p className="text-xs text-muted-foreground">搜索时显示全链匹配结果，清空搜索框可返回板块。</p>}
+      {searching && <p className="text-xs text-muted-foreground">{ui("搜索时显示全链匹配结果，清空搜索框可返回板块。")}</p>}
     </div>
   );
 }

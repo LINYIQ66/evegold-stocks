@@ -1,3 +1,4 @@
+import { useUi } from '@/components/common/LanguageProvider';
 import {cashText} from '../../../base44/shared/statement.js'
 import { walletOperation } from '@/lib/walletOperation';
 import React, { useState } from "react";
@@ -9,6 +10,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { format } from "date-fns";
 
 export default function PendingOrdersList({ orders, isLoading, onRefresh }) {
+  const ui = useUi();
   const [cancellingId, setCancellingId] = useState(null);
 
   const handleCancel = async (order) => {
@@ -17,7 +19,7 @@ export default function PendingOrdersList({ orders, isLoading, onRefresh }) {
       await walletOperation('cancel',{id:order.id});
       onRefresh();
     } catch (e) {
-      console.error("Cancel failed:", e);
+      console.error(ui("Cancel failed:"), e);
     }
     setCancellingId(null);
   };
@@ -51,8 +53,8 @@ export default function PendingOrdersList({ orders, isLoading, onRefresh }) {
     return (
       <div className="text-center py-12 text-slate-400">
         <Clock className="w-10 h-10 mx-auto mb-3 opacity-40" />
-        <p className="font-medium">No pending limit orders</p>
-        <p className="text-sm mt-1">Limit orders will appear here until executed or cancelled</p>
+        <p className="font-medium">{ui("No pending limit orders")}</p>
+        <p className="text-sm mt-1">{ui("Limit orders will appear here until executed or cancelled")}</p>
       </div>
     );
   }
@@ -86,13 +88,13 @@ export default function PendingOrdersList({ orders, isLoading, onRefresh }) {
                       <div className="min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="font-semibold text-slate-900 text-sm">
-                            {isBuy ? "Buy" : "Sell"} {symbol || order.to_asset}
+                            {isBuy ? ui("Buy") : ui("Sell")} {symbol || order.to_asset}
                           </span>
                           <Badge className={`text-xs ${isBuy ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"}`}>
-                            Limit Order
+                            {ui("Limit Order")}
                           </Badge>
                           <Badge className="bg-yellow-100 text-yellow-700 text-xs flex items-center gap-1">
-                            <Lock className="w-2.5 h-2.5" /> Frozen
+                            <Lock className="w-2.5 h-2.5" /> {ui("Frozen")}
                           </Badge>
                         </div>
                         <div className="text-xs text-slate-500 mt-0.5 space-x-2">
@@ -102,8 +104,8 @@ export default function PendingOrdersList({ orders, isLoading, onRefresh }) {
                               : `Frozen: ${shares || "—"} ${symbol || order.from_asset}`}
                           </span>
                           <span>·</span>
-                          {isBuy && meta.quantityMode==='shares' && <span>固定买入 {shares} 股 · </span>}
-                          <span>Limit @ ${parseFloat(limitPrice || order.exchange_rate || 0).toFixed(2)}</span>
+                          {isBuy && meta.quantityMode==='shares' && <span>{ui("固定买入")} {shares} {ui("股 ·")} </span>}
+                          <span>{ui("Limit @ $")}{parseFloat(limitPrice || order.exchange_rate || 0).toFixed(2)}</span>
                           <span>·</span>
                           <span>{order.created_date ? format(new Date(order.created_date), "MMM d, HH:mm") : "—"}</span>
                         </div>
@@ -121,7 +123,7 @@ export default function PendingOrdersList({ orders, isLoading, onRefresh }) {
                       ) : (
                         <X className="w-3.5 h-3.5" />
                       )}
-                      Cancel
+                      {ui("Cancel")}
                     </Button>
                   </div>
                 </CardContent>

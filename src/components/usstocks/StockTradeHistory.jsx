@@ -1,3 +1,4 @@
+import { useUi } from '@/components/common/LanguageProvider';
 import {cashText} from '../../../base44/shared/statement.js'
 import {activity} from '../../../base44/shared/statement.js'
 import {Link} from 'react-router-dom'
@@ -21,6 +22,7 @@ const DISPLAY_NAMES = {
 };
 
 export default function StockTradeHistory({ transactions = [], prices = {} }) {
+  const ui = useUi();
   const [expanded, setExpanded] = useState(false);
   const [filter, setFilter] = useState("all"); // "all" | "buy" | "sell"
 
@@ -70,8 +72,8 @@ export default function StockTradeHistory({ transactions = [], prices = {} }) {
         <div className="flex items-center justify-between flex-wrap gap-2">
           <CardTitle className="text-sm font-semibold text-slate-700 flex items-center gap-2">
             <History className="w-4 h-4 text-indigo-500" />
-            近期交易 · USD 等值
-            <Badge className="bg-indigo-100 text-indigo-700 text-xs">{stockTrades.length} 笔交易</Badge>
+            {ui("近期交易 · USD 等值")}
+            <Badge className="bg-indigo-100 text-indigo-700 text-xs">{stockTrades.length} {ui("笔交易")}</Badge>
           </CardTitle>
 
           {/* Filter tabs */}
@@ -86,7 +88,7 @@ export default function StockTradeHistory({ transactions = [], prices = {} }) {
                     : "bg-white text-slate-500 hover:bg-slate-50"
                 }`}
               >
-                {label}
+                {ui(label)}
               </button>
             ))}
           </div>
@@ -95,23 +97,23 @@ export default function StockTradeHistory({ transactions = [], prices = {} }) {
         {/* Summary stats */}
         <div className="grid grid-cols-3 gap-3 mt-2">
           <div className="bg-green-50 rounded-lg px-3 py-2 text-center">
-            <p className="text-xs text-slate-500">买入支出</p>
+            <p className="text-xs text-slate-500">{ui("买入支出")}</p>
             <p className="text-sm font-bold text-green-700">${totalBought.toFixed(2)}</p>
           </div>
           <div className="bg-red-50 rounded-lg px-3 py-2 text-center">
-            <p className="text-xs text-slate-500">卖出毛额</p>
+            <p className="text-xs text-slate-500">{ui("卖出毛额")}</p>
             <p className="text-sm font-bold text-red-600">${totalSold.toFixed(2)}</p>
           </div>
           <div className="bg-slate-50 rounded-lg px-3 py-2 text-center">
-            <p className="text-xs text-slate-500">已含费用</p>
-            <p className="text-sm font-bold text-slate-600">{totalFees==null?'待核对':'USD '+cashText(totalFees)}</p>
+            <p className="text-xs text-slate-500">{ui("已含费用")}</p>
+            <p className="text-sm font-bold text-slate-600">{totalFees==null?ui("待核对"):'USD '+cashText(totalFees)}</p>
           </div>
         </div>
       </CardHeader>
 
       <CardContent className="p-3 pt-0">
         {filtered.length === 0 ? (
-          <div className="text-center py-6 text-slate-400 text-sm">暂无符合条件的交易记录</div>
+          <div className="text-center py-6 text-slate-400 text-sm">{ui("暂无符合条件的交易记录")}</div>
         ) : (
           <>
             <div className="space-y-2">
@@ -139,7 +141,7 @@ export default function StockTradeHistory({ transactions = [], prices = {} }) {
                       <div className="flex items-center gap-1.5">
                         <Link className="font-bold text-teal-900 text-sm" to={assetUrl(trade.symbol)}>{trade.symbol} ↗</Link>
                         <Badge className={`text-xs px-1.5 py-0 ${trade.side === "buy" ? "bg-green-100 text-green-700" : "bg-red-100 text-red-600"}`}>
-                          {trade.side === "buy" ? "买入" : "卖出"}
+                          {trade.side === "buy" ? ui("买入") : ui("卖出")}
                         </Badge>
                       </div>
                       <p className="text-xs text-slate-400 truncate">{trade.name}</p>
@@ -147,8 +149,8 @@ export default function StockTradeHistory({ transactions = [], prices = {} }) {
 
                     {/* Shares & price */}
                     <div className="text-right text-xs text-slate-500 hidden sm:block">
-                      <div>{trade.shares!=null?String(trade.shares)+' 股':'数量待核'}</div>
-                      <div>@ {trade.price>0?cashText(trade.price):'待核'}</div>
+                      <div>{trade.shares!=null?String(trade.shares)+(" " + ui("股")):ui("数量待核")}</div>
+                      <div>@ {trade.price>0?cashText(trade.price):ui("待核")}</div>
                     </div>
 
                     {/* Amount */}
@@ -158,7 +160,7 @@ export default function StockTradeHistory({ transactions = [], prices = {} }) {
                       }`}>
                         {trade.side === "sell" && <ArrowUpRight className="w-3.5 h-3.5" />}
                         {trade.side === "buy" && <ArrowDownRight className="w-3.5 h-3.5 text-slate-400" />}
-                        {trade.side==='buy'?'支付':'净收'} {trade.amount==null||trade.side==='sell'&&trade.fee==null?'待核':(trade.side==='sell'?trade.amount-trade.fee:trade.amount).toFixed(2)} {trade.currency}
+                        {trade.side==='buy'?ui("支付"):ui("净收")} {trade.amount==null||trade.side==='sell'&&trade.fee==null?ui("待核"):(trade.side==='sell'?trade.amount-trade.fee:trade.amount).toFixed(2)} {trade.currency}
                       </div>
                       <div className="text-xs text-slate-400">
                         {trade.date ? format(new Date(trade.date), "MMM d, HH:mm") : "—"}
@@ -176,9 +178,9 @@ export default function StockTradeHistory({ transactions = [], prices = {} }) {
                 className="mt-3 w-full flex items-center justify-center gap-1.5 text-xs text-blue-600 hover:text-blue-700 py-2 rounded-lg hover:bg-blue-50 transition-colors font-medium"
               >
                 {expanded ? (
-                  <><ChevronUp className="w-3.5 h-3.5" /> 收起</>
+                  <><ChevronUp className="w-3.5 h-3.5" /> {ui("收起")}</>
                 ) : (
-                  <><ChevronDown className="w-3.5 h-3.5" /> 查看全部 {filtered.length} 笔交易</>
+                  <><ChevronDown className="w-3.5 h-3.5" /> {ui("查看全部")} {filtered.length} {ui("笔交易")}</>
                 )}
               </button>
             )}

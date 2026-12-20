@@ -1,3 +1,4 @@
+import { useUi } from '@/components/common/LanguageProvider';
 import React from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -5,6 +6,7 @@ import { CheckCircle, Clock, XCircle, AlertCircle } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export default function KYCStatus({ user, isLoading }) {
+  const ui = useUi();
   const getStatusIcon = (status) => {
     switch (status) {
       case "approved":
@@ -34,13 +36,13 @@ export default function KYCStatus({ user, isLoading }) {
   const getStatusMessage = (status) => {
     switch (status) {
       case "approved":
-        return "Your identity has been verified successfully. You now have access to all platform features.";
+        return ui("Your identity has been verified successfully. You now have access to all platform features.");
       case "pending":
-        return "Your documents are being reviewed by our compliance team. This typically takes 1-2 business days.";
+        return ui("Your documents are being reviewed by our compliance team. This typically takes 1-2 business days.");
       case "rejected":
-        return "Your KYC application was rejected. Please review the notes below and resubmit with correct documents.";
+        return ui("Your KYC application was rejected. Please review the notes below and resubmit with correct documents.");
       default:
-        return "Please complete your KYC verification to access all trading features.";
+        return ui("Please complete your KYC verification to access all trading features.");
     }
   };
 
@@ -81,9 +83,9 @@ export default function KYCStatus({ user, isLoading }) {
           
           <div className="flex-1 w-full">
             <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-3 mb-2 md:mb-3">
-              <h2 className="text-xl md:text-2xl font-bold text-slate-900">Verification Status</h2>
+              <h2 className="text-xl md:text-2xl font-bold text-slate-900">{ui("Verification Status")}</h2>
               <Badge className={`px-2 py-0.5 md:px-3 md:py-1 text-xs md:text-sm ${getStatusColor(status)} border`}>
-                {status.replace('_', ' ').toUpperCase()}
+                {ui.status(status)}
               </Badge>
             </div>
             
@@ -91,9 +93,9 @@ export default function KYCStatus({ user, isLoading }) {
               {getStatusMessage(status)}
             </p>
             
-            {user?.kyc_notes && (
+            {user?.kyc_notes?.trim() && (
               <div className="bg-slate-50 p-3 md:p-4 rounded-lg">
-                <h4 className="font-semibold text-slate-900 mb-1 md:mb-2 text-sm md:text-base">Review Notes:</h4>
+                <h4 className="font-semibold text-slate-900 mb-1 md:mb-2 text-sm md:text-base">{ui("Review Notes:")}</h4>
                 <p className="text-sm md:text-base text-slate-700">{user.kyc_notes}</p>
               </div>
             )}

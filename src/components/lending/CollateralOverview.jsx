@@ -1,3 +1,4 @@
+import { useUi } from '@/components/common/LanguageProvider';
 import React from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -6,6 +7,7 @@ import { Coins, Lock, Unlock, TrendingUp } from "lucide-react";
 import { motion } from "framer-motion";
 
 export default function CollateralOverview({ user, loans, prices, isLoading }) {
+  const ui = useUi();
   const metals = ["GOLD", "SILVER", "PLATINUM", "PALLADIUM"];
 
   const getAssetData = (asset) => {
@@ -78,7 +80,7 @@ export default function CollateralOverview({ user, loans, prices, isLoading }) {
           <CardContent className="p-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-blue-100 mb-2">Total Collateral Value</p>
+                <p className="text-blue-100 mb-2">{ui("Total Collateral Value")}</p>
                 <p className="text-3xl font-bold">${totalCollateralValue.toFixed(2)}</p>
               </div>
               <Lock className="w-10 h-10 text-blue-200" />
@@ -90,7 +92,7 @@ export default function CollateralOverview({ user, loans, prices, isLoading }) {
           <CardContent className="p-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-green-100 mb-2">Available for Collateral</p>
+                <p className="text-green-100 mb-2">{ui("Available for Collateral")}</p>
                 <p className="text-3xl font-bold">${totalAvailableValue.toFixed(2)}</p>
               </div>
               <Unlock className="w-10 h-10 text-green-200" />
@@ -104,7 +106,7 @@ export default function CollateralOverview({ user, loans, prices, isLoading }) {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Coins className="w-5 h-5 text-blue-600" />
-            Asset Breakdown
+            {ui("Asset Breakdown")}
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-6">
@@ -126,29 +128,29 @@ export default function CollateralOverview({ user, loans, prices, isLoading }) {
                     </div>
                     <div>
                       <h3 className="font-bold text-slate-900">{asset}</h3>
-                      <p className="text-sm text-slate-600">${data.price.toFixed(2)} per unit</p>
+                      <p className="text-sm text-slate-600">${data.price.toFixed(2)} {ui("per unit")}</p>
                     </div>
                   </div>
                   <Badge variant="outline" className="flex items-center gap-1">
                     <TrendingUp className="w-3 h-3" />
-                    {data.balance.toFixed(2)} units
+                    {data.balance.toFixed(2)} {ui("units")}
                   </Badge>
                 </div>
 
                 <div className="grid md:grid-cols-3 gap-4 mb-4">
                   <div>
-                    <p className="text-sm text-slate-600 mb-1">Total Balance</p>
+                    <p className="text-sm text-slate-600 mb-1">{ui("Total Balance")}</p>
                     <p className="font-semibold text-slate-900">${data.value.toFixed(2)}</p>
                   </div>
                   <div>
-                    <p className="text-sm text-slate-600 mb-1">Locked in Loans</p>
+                    <p className="text-sm text-slate-600 mb-1">{ui("Locked in Loans")}</p>
                     <p className="font-semibold text-red-600">${data.lockedValue.toFixed(2)}</p>
-                    <p className="text-xs text-slate-500">{data.locked.toFixed(2)} units</p>
+                    <p className="text-xs text-slate-500">{data.locked.toFixed(2)} {ui("units")}</p>
                   </div>
                   <div>
-                    <p className="text-sm text-slate-600 mb-1">Available</p>
+                    <p className="text-sm text-slate-600 mb-1">{ui("Available")}</p>
                     <p className="font-semibold text-green-600">${data.availableValue.toFixed(2)}</p>
-                    <p className="text-xs text-slate-500">{data.available.toFixed(2)} units</p>
+                    <p className="text-xs text-slate-500">{data.available.toFixed(2)} {ui("units")}</p>
                   </div>
                 </div>
 
@@ -156,10 +158,10 @@ export default function CollateralOverview({ user, loans, prices, isLoading }) {
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
                       <span className="text-sm font-medium text-slate-700">
-                        Utilization
+                        {ui("Utilization")}
                       </span>
                       <span className="text-sm text-slate-600">
-                        {data.lockedPercentage.toFixed(1)}% locked
+                        {data.lockedPercentage.toFixed(1)}{ui("% locked")}
                       </span>
                     </div>
                     <Progress value={data.lockedPercentage} className="h-2" />

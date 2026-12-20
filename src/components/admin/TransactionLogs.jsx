@@ -1,3 +1,4 @@
+import { useUi } from '@/components/common/LanguageProvider';
 import {cashText,currencyNote,transactionAmount,activity,csvCell} from '../../../base44/shared/statement.js'
 import React, { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -30,6 +31,7 @@ const getTransactionIcon = (type) => {
 };
 
 export default function TransactionLogs({ transactions, isLoading }) {
+  const ui = useUi();
   const [searchTerm, setSearchTerm] = useState("");
   const [typeFilter, setTypeFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
@@ -139,11 +141,11 @@ export default function TransactionLogs({ transactions, isLoading }) {
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <CardTitle className="flex items-center gap-2">
             <ArrowLeftRight className="w-5 h-5 text-blue-600" />
-            Transaction Logs ({filteredTransactions.length})
+            {ui("Transaction Logs (")}{filteredTransactions.length})
           </CardTitle>
           <Button onClick={exportTransactions} className="gap-2">
             <Download className="w-4 h-4" />
-            Export CSV
+            {ui("Export CSV")}
           </Button>
         </div>
       </CardHeader>
@@ -153,7 +155,7 @@ export default function TransactionLogs({ transactions, isLoading }) {
           <div className="relative md:col-span-2">
             <Search className="w-4 h-4 absolute left-3 top-3 text-slate-400" />
             <Input
-              placeholder="Search by user email or asset..."
+              placeholder={ui("Search by user email or asset...")}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="pl-9"
@@ -164,7 +166,7 @@ export default function TransactionLogs({ transactions, isLoading }) {
             <PopoverTrigger asChild>
                 <Button id="date" variant={"outline"} className="w-full justify-start text-left font-normal">
                     <CalendarIcon className="mr-2 h-4 w-4" />
-                    {date?.from ? (date.to ? `${format(date.from, "LLL dd, y")} - ${format(date.to, "LLL dd, y")}`: format(date.from, "LLL dd, y")) : <span>Pick a date</span>}
+                    {date?.from ? (date.to ? `${format(date.from, "LLL dd, y")} - ${format(date.to, "LLL dd, y")}`: format(date.from, "LLL dd, y")) : <span>{ui("Pick a date")}</span>}
                 </Button>
             </PopoverTrigger>
             <PopoverContent className="w-auto p-0" align="start">
@@ -180,29 +182,29 @@ export default function TransactionLogs({ transactions, isLoading }) {
           </Popover>
           
           <Select value={typeFilter} onValueChange={setTypeFilter}>
-            <SelectTrigger><SelectValue placeholder="Transaction Type" /></SelectTrigger>
+            <SelectTrigger><SelectValue placeholder={ui("Transaction Type")} /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All Types</SelectItem>
-              <SelectItem value="swap">Swap</SelectItem>
-              <SelectItem value="deposit">Deposit</SelectItem>
-              <SelectItem value="withdrawal">Withdrawal</SelectItem>
-              <SelectItem value="loan">Loan</SelectItem>
-              <SelectItem value="repayment">Repayment</SelectItem>
-              <SelectItem value="staking">Staking</SelectItem>
-              <SelectItem value="unstaking">Unstaking</SelectItem>
-              <SelectItem value="staking_reward">Staking Reward</SelectItem>
-              <SelectItem value="physical_redemption">Physical Redemption</SelectItem>
-              <SelectItem value="eve_reward">EVE Reward</SelectItem>
+              <SelectItem value="all">{ui("All Types")}</SelectItem>
+              <SelectItem value="swap">{ui("Swap")}</SelectItem>
+              <SelectItem value="deposit">{ui("Deposit")}</SelectItem>
+              <SelectItem value="withdrawal">{ui("Withdrawal")}</SelectItem>
+              <SelectItem value="loan">{ui("Loan")}</SelectItem>
+              <SelectItem value="repayment">{ui("Repayment")}</SelectItem>
+              <SelectItem value="staking">{ui("Staking")}</SelectItem>
+              <SelectItem value="unstaking">{ui("Unstaking")}</SelectItem>
+              <SelectItem value="staking_reward">{ui("Staking Reward")}</SelectItem>
+              <SelectItem value="physical_redemption">{ui("Physical Redemption")}</SelectItem>
+              <SelectItem value="eve_reward">{ui("EVE Reward")}</SelectItem>
             </SelectContent>
           </Select>
 
           <Select value={statusFilter} onValueChange={setStatusFilter}>
-            <SelectTrigger><SelectValue placeholder="Status" /></SelectTrigger>
+            <SelectTrigger><SelectValue placeholder={ui("Status")} /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All Status</SelectItem>
-              <SelectItem value="completed">Completed</SelectItem>
-              <SelectItem value="pending">Pending</SelectItem>
-              <SelectItem value="failed">Failed</SelectItem>
+              <SelectItem value="all">{ui("All Status")}</SelectItem>
+              <SelectItem value="completed">{ui("Completed")}</SelectItem>
+              <SelectItem value="pending">{ui("Pending")}</SelectItem>
+              <SelectItem value="failed">{ui("Failed")}</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -212,15 +214,15 @@ export default function TransactionLogs({ transactions, isLoading }) {
           <Table>
             <TableHeader>
               <TableRow className="bg-slate-50">
-                <TableHead>Type</TableHead> {/* Reordered for icon + type */}
-                <TableHead>User</TableHead>
-                <TableHead>Details</TableHead>
-                <TableHead>Amount / Currency</TableHead>
-                <TableHead>Fee (USD)</TableHead>
-                <TableHead>EVE Rebate (EVE)</TableHead>
-                <TableHead>Notes</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Date</TableHead>
+                <TableHead>{ui("Type")}</TableHead> {/* Reordered for icon + type */}
+                <TableHead>{ui("User")}</TableHead>
+                <TableHead>{ui("Details")}</TableHead>
+                <TableHead>{ui("Amount / Currency")}</TableHead>
+                <TableHead>{ui("Fee (USD)")}</TableHead>
+                <TableHead>{ui("EVE Rebate (EVE)")}</TableHead>
+                <TableHead>{ui("Notes")}</TableHead>
+                <TableHead>{ui("Status")}</TableHead>
+                <TableHead>{ui("Date")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -237,12 +239,12 @@ export default function TransactionLogs({ transactions, isLoading }) {
                     <TableCell>
                       <div className="flex items-center gap-3">
                           <Icon className="w-5 h-5 text-slate-500" />
-                          <span className="capitalize font-medium text-slate-800">{transaction.transaction_type.replace(/_/g, ' ')}</span>
+                          <span className="capitalize font-medium text-slate-800">{ui.status(transaction.transaction_type)}</span>
                       </div>
                     </TableCell>
                     
                     <TableCell className="font-medium">
-                      {(transaction.user_email || transaction.created_by)?.split('@')[0] || 'System'}
+                      {(transaction.user_email || transaction.created_by)?.split('@')[0] || ui("System")}
                     </TableCell>
                     
                     <TableCell>
@@ -273,12 +275,12 @@ export default function TransactionLogs({ transactions, isLoading }) {
 
                     <TableCell>
                       <Badge className={`${getStatusColor(transaction.status)} border capitalize`}>
-                        {transaction.status}
+                        {ui.status(transaction.status)}
                       </Badge>
                     </TableCell>
 
                     <TableCell className="font-mono text-sm">
-                      {format(new Date(transaction.created_date), 'MMM d, HH:mm')}
+                      {ui.date(transaction.created_date)}
                     </TableCell>
                   </motion.tr>
                 );
@@ -290,8 +292,8 @@ export default function TransactionLogs({ transactions, isLoading }) {
         {filteredTransactions.length === 0 && (
           <div className="text-center py-12">
             <ArrowLeftRight className="w-12 h-12 text-slate-400 mx-auto mb-4" />
-            <h3 className="text-lg font-semibold text-slate-900 mb-2">No Transactions Found</h3>
-            <p className="text-slate-600">Try adjusting your filters to see more transactions.</p>
+            <h3 className="text-lg font-semibold text-slate-900 mb-2">{ui("No Transactions Found")}</h3>
+            <p className="text-slate-600">{ui("Try adjusting your filters to see more transactions.")}</p>
           </div>
         )}
       </CardContent>

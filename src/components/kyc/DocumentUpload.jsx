@@ -1,3 +1,4 @@
+import { useUi } from '@/components/common/LanguageProvider';
 import React, { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -6,15 +7,16 @@ import { Upload, FileText, CheckCircle, AlertCircle } from "lucide-react";
 import { motion } from "framer-motion";
 
 export default function DocumentUpload({ user, onUpload, isLoading }) {
+  const ui = useUi();
   const [uploadingDoc, setUploadingDoc] = useState(null);
   const [uploadError, setUploadError] = useState("");
   const [dragActive, setDragActive] = useState({});
 
   const documents = [
-    { key: "passport", title: "Passport", description: "Clear photo of your passport's main page" },
-    { key: "ic", title: "Identity Card", description: "Front and back of your national ID card" },
-    { key: "drivers_license", title: "Driver's License", description: "Front and back (optional)" },
-    { key: "proof_of_address", title: "Proof of Address", description: "Utility bill or bank statement (last 3 months)" }
+    { key: "passport", title: ui("Passport"), description: ui("Clear photo of your passport's main page") },
+    { key: "ic", title: ui("Identity Card"), description: ui("Front and back of your national ID card") },
+    { key: "drivers_license", title: ui("Driver's License"), description: ui("Front and back (optional)") },
+    { key: "proof_of_address", title: ui("Proof of Address"), description: ui("Utility bill or bank statement (last 3 months)") }
   ];
 
   const handleFileUpload = async (documentType, file) => {
@@ -59,11 +61,11 @@ export default function DocumentUpload({ user, onUpload, isLoading }) {
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-slate-900">
           <Upload className="w-6 h-6 text-blue-600" />
-          Document Upload
+          {ui("Document Upload")}
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-6">
-        {uploadError && <p className="text-sm text-red-700" role="alert">{uploadError}</p>}
+        {uploadError && <p className="text-sm text-red-700" role="alert">{ui(uploadError)}</p>}
         <div className="grid md:grid-cols-2 gap-6">
           {documents.map((doc, index) => (
             <motion.div
@@ -103,17 +105,17 @@ export default function DocumentUpload({ user, onUpload, isLoading }) {
                       {uploadingDoc === doc.key ? (
                         <div className="flex items-center justify-center gap-2">
                           <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600" />
-                          <span className="text-sm text-blue-600">Uploading...</span>
+                          <span className="text-sm text-blue-600">{ui("Uploading...")}</span>
                         </div>
                       ) : isDocumentUploaded(doc.key) ? (
                         <Badge className="bg-green-100 text-green-800">
                           <CheckCircle className="w-3 h-3 mr-1" />
-                          Uploaded
+                          {ui("Uploaded")}
                         </Badge>
                       ) : (
                         <Button variant="outline" size="sm" className="pointer-events-none">
                           <Upload className="w-4 h-4 mr-2" />
-                          Upload File
+                          {ui("Upload File")}
                         </Button>
                       )}
                     </div>
@@ -127,14 +129,14 @@ export default function DocumentUpload({ user, onUpload, isLoading }) {
         <div className="bg-blue-50 p-6 rounded-xl">
           <h4 className="font-semibold text-slate-900 mb-3 flex items-center gap-2">
             <AlertCircle className="w-5 h-5 text-blue-600" />
-            Upload Guidelines
+            {ui("Upload Guidelines")}
           </h4>
           <ul className="space-y-2 text-sm text-slate-700">
-            <li>• Ensure all text is clearly visible and legible</li>
-            <li>• Documents should be in color, not black and white</li>
-            <li>• Maximum file size: 10MB per document</li>
-            <li>• Accepted formats: JPG, PNG, WebP, PDF</li>
-            <li>• Documents must be valid and not expired</li>
+            <li>{ui("• Ensure all text is clearly visible and legible")}</li>
+            <li>{ui("• Documents should be in color, not black and white")}</li>
+            <li>{ui("• Maximum file size: 10MB per document")}</li>
+            <li>{ui("• Accepted formats: JPG, PNG, WebP, PDF")}</li>
+            <li>{ui("• Documents must be valid and not expired")}</li>
           </ul>
         </div>
       </CardContent>

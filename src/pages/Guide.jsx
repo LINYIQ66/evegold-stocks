@@ -1,3 +1,4 @@
+import { useUi } from '@/components/common/LanguageProvider';
 import React from 'react';
 import LanguageSwitcher from '@/components/common/LanguageSwitcher'
 import { useLanguage } from '@/components/common/LanguageProvider';
@@ -314,9 +315,16 @@ const content = {
 };
 
 export default function Guide() {
-  const { language: appLanguage,copy } = useLanguage();
-  const language = appLanguage === 'zh' ? 'zh' : 'en';
-  const t = content[language];
+  const ui = useUi();
+  const { language } = useLanguage();
+  const t = React.useMemo(() => {
+    if (content[language]) return content[language];
+    // Only traverse this file's fixed guide copy, never customer-provided data.
+    const localize = value => Array.isArray(value) ? value.map(localize)
+      : typeof value === 'string' ? ui(value)
+      : Object.fromEntries(Object.entries(value).map(([key,item])=>[key,localize(item)]));
+    return localize(content.en);
+  }, [language, ui]);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 p-6">
@@ -335,7 +343,7 @@ export default function Guide() {
             <p className="text-slate-600 mt-2">{t.subtitle}</p>
           </div>
           
-          <div><LanguageSwitcher/>{!['zh','en'].includes(appLanguage)&&<p className="mt-1 text-xs text-slate-500">{copy('','', 'Panduan lengkap tersedia dalam bahasa Inggris dan Mandarin.','Hướng dẫn đầy đủ có tiếng Anh và tiếng Trung.','คู่มือฉบับเต็มมีภาษาอังกฤษและจีน')}</p>}</div>
+          <div><LanguageSwitcher/></div>
         </motion.div>
 
         {/* Welcome Section */}
@@ -400,7 +408,7 @@ export default function Guide() {
               </TabsTrigger>
               <TabsTrigger value="usstocks" className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-600 data-[state=active]:to-indigo-600 data-[state=active]:text-white relative">
                 <BarChart2 className="w-4 h-4 mr-2" />
-                美股
+                {ui("美股")}
                 <span className="absolute -top-1 -right-1 w-2 h-2 bg-green-500 rounded-full animate-pulse" />
               </TabsTrigger>
             </TabsList>

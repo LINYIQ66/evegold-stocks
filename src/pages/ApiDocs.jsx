@@ -1,3 +1,4 @@
+import { useUi } from '@/components/common/LanguageProvider';
 import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -64,6 +65,7 @@ const StatusBadge = ({ status, type }) => {
 };
 
 export default function ApiDocs() {
+  const ui = useUi();
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50 p-4 md:p-8">
       <div className="max-w-6xl mx-auto">
@@ -78,9 +80,7 @@ export default function ApiDocs() {
               <Server className="w-6 h-6 text-white" />
             </div>
             <div>
-              <h1 className="text-3xl font-bold bg-gradient-to-r from-slate-900 to-blue-900 bg-clip-text text-transparent">
-                Eve Broker API Reference
-              </h1>
+              <h1 className="text-3xl font-bold bg-gradient-to-r from-slate-900 to-blue-900 bg-clip-text text-transparent">{ui("Eve Broker API Reference")}</h1>
               <p className="text-sm text-slate-500">Complete developer documentation for the Eve Broker API</p>
             </div>
           </div>
@@ -103,7 +103,7 @@ export default function ApiDocs() {
                     className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-slate-600 hover:bg-blue-50 hover:text-blue-700 transition-colors"
                   >
                     <s.icon className="w-4 h-4 flex-shrink-0" />
-                    <span>{s.label}</span>
+                    <span>{ui(s.label)}</span>
                   </a>
                 ))}
               </nav>
@@ -122,7 +122,7 @@ export default function ApiDocs() {
                 <div className="overflow-x-auto mt-4">
                   <table className="w-full text-sm border border-slate-200 rounded-lg overflow-hidden">
                     <thead className="bg-slate-50">
-                      <tr><th className="text-left p-3 font-semibold">Capability</th><th className="text-left p-3 font-semibold">You</th><th className="text-left p-3 font-semibold">Eve</th></tr>
+                      <tr><th className="text-left p-3 font-semibold">{ui("Capability")}</th><th className="text-left p-3 font-semibold">{ui("You")}</th><th className="text-left p-3 font-semibold">{ui("Eve")}</th></tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
                       <tr><td className="p-3">🎨 Frontend Experience</td><td className="p-3">UI / UX / App / Web</td><td className="p-3 text-slate-400">—</td></tr>
@@ -135,11 +135,11 @@ export default function ApiDocs() {
                     </tbody>
                   </table>
                 </div>
-                <h3 className="font-semibold text-slate-800 mt-6 mb-2">Three Partnership Models</h3>
+                <h3 className="font-semibold text-slate-800 mt-6 mb-2">{ui("Three Partnership Models")}</h3>
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm border border-slate-200 rounded-lg overflow-hidden">
                     <thead className="bg-slate-50">
-                      <tr><th className="text-left p-3 font-semibold">Model</th><th className="text-left p-3 font-semibold">Account Structure</th><th className="text-left p-3 font-semibold">Use Case</th></tr>
+                      <tr><th className="text-left p-3 font-semibold">{ui("Model")}</th><th className="text-left p-3 font-semibold">{ui("Account Structure")}</th><th className="text-left p-3 font-semibold">{ui("Use Case")}</th></tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
                       <tr><td className="p-3 font-medium">Fully-Disclosed</td><td className="p-3">Individual account per customer</td><td className="p-3">Standard broker app</td></tr>
@@ -157,11 +157,11 @@ export default function ApiDocs() {
                 <CardTitle className="flex items-center gap-2"><KeyRound className="w-5 h-5 text-blue-600" /> 2. Authentication</CardTitle>
               </CardHeader>
               <CardContent className="prose prose-sm max-w-none">
-                <h3 className="font-semibold text-slate-800 mb-2">Endpoint Matrix</h3>
+                <h3 className="font-semibold text-slate-800 mb-2">{ui("Endpoint Matrix")}</h3>
                 <div className="overflow-x-auto mb-4">
                   <table className="w-full text-sm border border-slate-200 rounded-lg overflow-hidden">
                     <thead className="bg-slate-50">
-                      <tr><th className="text-left p-3 font-semibold">Environment</th><th className="text-left p-3 font-semibold">Broker API</th><th className="text-left p-3 font-semibold">Market Data</th><th className="text-left p-3 font-semibold">Auth</th></tr>
+                      <tr><th className="text-left p-3 font-semibold">{ui("Environment")}</th><th className="text-left p-3 font-semibold">{ui("Broker API")}</th><th className="text-left p-3 font-semibold">{ui("Market Data")}</th><th className="text-left p-3 font-semibold">{ui("Auth")}</th></tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
                       <tr><td className="p-3 font-medium">Live</td><td className="p-3 font-mono text-xs">broker-api.eve.markets</td><td className="p-3 font-mono text-xs">data.eve.markets</td><td className="p-3 font-mono text-xs">authx.eve.markets</td></tr>
@@ -170,7 +170,7 @@ export default function ApiDocs() {
                   </table>
                 </div>
 
-                <h3 className="font-semibold text-slate-800 mb-2">Client Credentials (Recommended)</h3>
+                <h3 className="font-semibold text-slate-800 mb-2">{ui("Client Credentials (Recommended)")}</h3>
                 <p className="text-slate-600 mb-2"><strong>Step 1:</strong> Obtain an access token (valid for 15 minutes)</p>
                 <CodeBlock label="Bash">{`curl -X POST "https://authx.sandbox.eve.markets/v1/oauth2/token" \\
   -H "Content-Type: application/x-www-form-urlencoded" \\
@@ -186,12 +186,12 @@ export default function ApiDocs() {
                   <p className="text-xs text-amber-700"><strong>Reuse tokens:</strong> Do not re-request within 15 minutes. Supports both <code className="bg-amber-100 px-1 rounded">client_secret_post</code> and <code className="bg-amber-100 px-1 rounded">private_key_jwt</code> (RFC 7523).</p>
                 </div>
 
-                <h3 className="font-semibold text-slate-800 mt-4 mb-2">Legacy Authentication</h3>
+                <h3 className="font-semibold text-slate-800 mt-4 mb-2">{ui("Legacy Authentication")}</h3>
                 <CodeBlock>{`curl -H "APCA-API-KEY-ID: xxx" \\
   -H "APCA-API-SECRET-KEY: xxx" \\
   "https://api.eve.markets/v2/account"`}</CodeBlock>
 
-                <h3 className="font-semibold text-slate-800 mt-4 mb-2">Idempotency</h3>
+                <h3 className="font-semibold text-slate-800 mt-4 mb-2">{ui("Idempotency")}</h3>
                 <p className="text-slate-600">Creation requests support the <code className="bg-slate-100 px-1 rounded">Idempotency-Key</code> header:</p>
                 <ul className="text-sm text-slate-600 list-disc pl-5 mt-2 space-y-1">
                   <li>Same key + same body → returns existing result (no duplication)</li>
@@ -207,7 +207,7 @@ export default function ApiDocs() {
                 <CardTitle className="flex items-center gap-2"><UserPlus className="w-5 h-5 text-blue-600" /> 3. Account Onboarding</CardTitle>
               </CardHeader>
               <CardContent className="prose prose-sm max-w-none">
-                <h3 className="font-semibold text-slate-800 mb-2">Complete Flow</h3>
+                <h3 className="font-semibold text-slate-800 mb-2">{ui("Complete Flow")}</h3>
                 <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 text-sm text-slate-600 font-mono">
                   User fills form → POST /v1/accounts → Eve KYC review<br/>
                   ↓<br/>
@@ -216,11 +216,11 @@ export default function ApiDocs() {
                   NEW → SUBMITTED → PENDING → APPROVED → ACTIVE
                 </div>
 
-                <h3 className="font-semibold text-slate-800 mt-6 mb-2">Core API Endpoints</h3>
+                <h3 className="font-semibold text-slate-800 mt-6 mb-2">{ui("Core API Endpoints")}</h3>
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm border border-slate-200 rounded-lg overflow-hidden">
                     <thead className="bg-slate-50">
-                      <tr><th className="text-left p-3 font-semibold">Operation</th><th className="text-left p-3 font-semibold">Endpoint</th><th className="text-left p-3 font-semibold">Description</th></tr>
+                      <tr><th className="text-left p-3 font-semibold">{ui("Operation")}</th><th className="text-left p-3 font-semibold">{ui("Endpoint")}</th><th className="text-left p-3 font-semibold">{ui("Description")}</th></tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
                       <tr><td className="p-3">Create account</td><td className="p-3 font-mono text-xs">POST /v1/accounts</td><td className="p-3">Submit contact + identity + disclosures</td></tr>
@@ -237,7 +237,7 @@ export default function ApiDocs() {
                   </table>
                 </div>
 
-                <h3 className="font-semibold text-slate-800 mt-6 mb-2">Account Creation Request Body (Fully-Disclosed)</h3>
+                <h3 className="font-semibold text-slate-800 mt-6 mb-2">{ui("Account Creation Request Body (Fully-Disclosed)")}</h3>
                 <CodeBlock label="JSON">{`{
   "contact": {
     "email_address": "john@example.com",
@@ -297,7 +297,7 @@ export default function ApiDocs() {
   }
 }`}</CodeBlock>
 
-                <h3 className="font-semibold text-slate-800 mt-6 mb-2">Multi-Account (MLA)</h3>
+                <h3 className="font-semibold text-slate-800 mt-6 mb-2">{ui("Multi-Account (MLA)")}</h3>
                 <p className="text-slate-600">Existing users can open sub-accounts by passing <code className="bg-slate-100 px-1 rounded">primary_account_holder_id</code>:</p>
                 <CodeBlock label="JSON">{`{
   "primary_account_holder_id": "existing-account-uuid",
@@ -305,21 +305,21 @@ export default function ApiDocs() {
   "minor_type": "traditional_ira"
 }`}</CodeBlock>
 
-                <h3 className="font-semibold text-slate-800 mt-6 mb-2">Onfido Identity Verification</h3>
+                <h3 className="font-semibold text-slate-800 mt-6 mb-2">{ui("Onfido Identity Verification")}</h3>
                 <ol className="text-sm text-slate-600 list-decimal pl-5 space-y-1">
                   <li>Get SDK Token: <code className="bg-slate-100 px-1 rounded">GET /v1/accounts/{'{id}'}/onfido-sdk-tokens</code> → <code className="bg-slate-100 px-1 rounded">{'{"sdk_token": "..."}'}</code></li>
                   <li>Frontend uses token to launch Onfido SDK (user selfie + ID scan)</li>
                   <li>After verification, upload result: <code className="bg-slate-100 px-1 rounded">PATCH /v1/accounts/{'{id}'}/onfido-sdk</code> (Onfido callback auto-notifies Eve)</li>
                 </ol>
 
-                <h3 className="font-semibold text-slate-800 mt-6 mb-2">CIP Minimum Required Fields</h3>
+                <h3 className="font-semibold text-slate-800 mt-6 mb-2">{ui("CIP Minimum Required Fields")}</h3>
                 <CodeBlock label="POST /v1/accounts/{'{id}'}/cip">{`{
   "tax_id_type": "USA_SSN",
   "tax_id": "661010666",
   "date_of_birth": "1990-01-01"
 }`}</CodeBlock>
 
-                <h3 className="font-semibold text-slate-800 mt-6 mb-2">File Upload</h3>
+                <h3 className="font-semibold text-slate-800 mt-6 mb-2">{ui("File Upload")}</h3>
                 <p className="text-slate-600">Supports PDF, JPG, PNG:</p>
                 <CodeBlock>{`curl -X POST "https://broker-api.sandbox.eve.markets/v1/accounts/{id}/documents/upload" \\
   -H "Authorization: Bearer ..." \\
@@ -335,12 +335,12 @@ export default function ApiDocs() {
                 <CardTitle className="flex items-center gap-2"><Shield className="w-5 h-5 text-blue-600" /> 4. KYC & Compliance</CardTitle>
               </CardHeader>
               <CardContent className="prose prose-sm max-w-none">
-                <h3 className="font-semibold text-slate-800 mb-2">Who is Responsible for KYC?</h3>
+                <h3 className="font-semibold text-slate-800 mb-2">{ui("Who is Responsible for KYC?")}</h3>
                 <p className="text-slate-600">KYC responsibility differs based on your partnership model:</p>
                 <div className="overflow-x-auto mt-2">
                   <table className="w-full text-sm border border-slate-200 rounded-lg overflow-hidden">
                     <thead className="bg-slate-50">
-                      <tr><th className="text-left p-3 font-semibold">Model</th><th className="text-left p-3 font-semibold">KYC Owner</th><th className="text-left p-3 font-semibold">Post-Onboarding Status</th></tr>
+                      <tr><th className="text-left p-3 font-semibold">{ui("Model")}</th><th className="text-left p-3 font-semibold">{ui("KYC Owner")}</th><th className="text-left p-3 font-semibold">{ui("Post-Onboarding Status")}</th></tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
                       <tr><td className="p-3 font-medium">Trading App / RIA</td><td className="p-3"><StatusBadge status="Eve" type="info" /></td><td className="p-3 font-mono text-xs">SUBMITTED → Eve auto-review</td></tr>
@@ -370,7 +370,7 @@ export default function ApiDocs() {
                   {'  '}{`└─ REJECTED ❌`}
                 </div>
 
-                <h3 className="font-semibold text-slate-800 mt-6 mb-2">Upload Supplementary Documents</h3>
+                <h3 className="font-semibold text-slate-800 mt-6 mb-2">{ui("Upload Supplementary Documents")}</h3>
                 <CodeBlock>{`curl -X POST "https://broker-api.sandbox.eve.markets/v1/accounts/{id}/documents/upload" \\
   -H "Authorization: Bearer ***" \\
   -F "file=@utility_bill.pdf" \\
@@ -386,7 +386,7 @@ export default function ApiDocs() {
                   </ul>
                 </div>
 
-                <h3 className="font-semibold text-slate-800 mt-6 mb-2">Model 2: Fully-Disclosed Broker — You Review</h3>
+                <h3 className="font-semibold text-slate-800 mt-6 mb-2">{ui("Model 2: Fully-Disclosed Broker — You Review")}</h3>
                 <p className="text-slate-600">You complete KYC yourself → Tell Eve the result → Immediate account opening</p>
                 <ol className="text-sm text-slate-600 list-decimal pl-5 space-y-1">
                   <li>You perform your own KYC (using your vendor: Jumio / Plaid IDV / LexisNexis etc.)</li>
@@ -395,11 +395,11 @@ export default function ApiDocs() {
                   <li><code className="bg-slate-100 px-1 rounded">POST /v1/accounts/{'{id}'}/cip</code> ← Submit your KYC result</li>
                 </ol>
 
-                <h3 className="font-semibold text-slate-800 mt-6 mb-2">CIP Minimum Required Fields (FINRA)</h3>
+                <h3 className="font-semibold text-slate-800 mt-6 mb-2">{ui("CIP Minimum Required Fields (FINRA)")}</h3>
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm border border-slate-200 rounded-lg overflow-hidden">
                     <thead className="bg-slate-50">
-                      <tr><th className="text-left p-3 font-semibold">Field</th><th className="text-left p-3 font-semibold">Description</th></tr>
+                      <tr><th className="text-left p-3 font-semibold">{ui("Field")}</th><th className="text-left p-3 font-semibold">{ui("Description")}</th></tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
                       <tr><td className="p-3 font-mono text-xs">Name</td><td className="p-3">Full name</td></tr>
@@ -410,7 +410,7 @@ export default function ApiDocs() {
                   </table>
                 </div>
 
-                <h3 className="font-semibold text-slate-800 mt-6 mb-2">Onfido Identity Verification Flow (Recommended for Trading App)</h3>
+                <h3 className="font-semibold text-slate-800 mt-6 mb-2">{ui("Onfido Identity Verification Flow (Recommended for Trading App)")}</h3>
                 <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 text-sm text-slate-600 font-mono">
                   Your Frontend → Your Backend → Eve<br/>
                   ① User fills form<br/>
@@ -423,7 +423,7 @@ export default function ApiDocs() {
                   ⑧ Eve receives result, continues KYC review
                 </div>
 
-                <h3 className="font-semibold text-slate-800 mt-6 mb-2">Key Implementation Points</h3>
+                <h3 className="font-semibold text-slate-800 mt-6 mb-2">{ui("Key Implementation Points")}</h3>
                 <p className="text-slate-600"><strong>1. Get SDK Token:</strong></p>
                 <CodeBlock>{`GET /v1/accounts/{account_id}/onfido-sdk-tokens
 → {"sdk_token": "eyJ..."}`}</CodeBlock>
@@ -444,7 +444,7 @@ Onfido.init({
                 <CodeBlock>{`PATCH /v1/accounts/{account_id}/onfido-sdk
 # Body can be empty (Onfido auto-notifies Eve)`}</CodeBlock>
 
-                <h3 className="font-semibold text-slate-800 mt-6 mb-2">International Clients — W-8BEN</h3>
+                <h3 className="font-semibold text-slate-800 mt-6 mb-2">{ui("International Clients — W-8BEN")}</h3>
                 <p className="text-slate-600">Non-US tax residents (W-9 not applicable) must submit W-8BEN:</p>
                 <CodeBlock>{`POST /v1/accounts/{id}/documents/upload \\
   -F "file=@w8ben.pdf" \\
@@ -454,11 +454,11 @@ Onfido.init({
                   <p className="text-xs text-amber-700"><strong>W-8BEN must be renewed every 3 years</strong> (signing year + 3 years).</p>
                 </div>
 
-                <h3 className="font-semibold text-slate-800 mt-6 mb-2">KYC Status Enumeration</h3>
+                <h3 className="font-semibold text-slate-800 mt-6 mb-2">{ui("KYC Status Enumeration")}</h3>
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm border border-slate-200 rounded-lg overflow-hidden">
                     <thead className="bg-slate-50">
-                      <tr><th className="text-left p-3 font-semibold">Status</th><th className="text-left p-3 font-semibold">Meaning</th><th className="text-left p-3 font-semibold">Your Action</th></tr>
+                      <tr><th className="text-left p-3 font-semibold">{ui("Status")}</th><th className="text-left p-3 font-semibold">{ui("Meaning")}</th><th className="text-left p-3 font-semibold">{ui("Your Action")}</th></tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
                       <tr><td className="p-3 font-mono text-xs">ONBOARDING</td><td className="p-3">Just created, KYC not started</td><td className="p-3">Wait or trigger Onfido</td></tr>
@@ -473,7 +473,7 @@ Onfido.init({
                   </table>
                 </div>
 
-                <h3 className="font-semibold text-slate-800 mt-6 mb-2">Practical Minimal KYC Pipeline</h3>
+                <h3 className="font-semibold text-slate-800 mt-6 mb-2">{ui("Practical Minimal KYC Pipeline")}</h3>
                 <CodeBlock label="Python (pseudocode)">{`class EveKYC:
     def onboard(self, user_data):
         # 1. Create account
@@ -514,7 +514,7 @@ Onfido.init({
         acct = self.api.get(f'/v1/accounts/{account_id}')
         return acct['status']  # SUBMITTED / ACTION_REQUIRED / APPROVED / ACTIVE`}</CodeBlock>
 
-                <h3 className="font-semibold text-slate-800 mt-6 mb-2">Key Pitfalls</h3>
+                <h3 className="font-semibold text-slate-800 mt-6 mb-2">{ui("Key Pitfalls")}</h3>
                 <div className="space-y-2">
                   <div className="flex items-start gap-2 p-3 bg-red-50 border border-red-200 rounded-lg">
                     <XCircle className="w-4 h-4 text-red-600 flex-shrink-0 mt-0.5" />
@@ -553,7 +553,7 @@ Onfido.init({
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm border border-slate-200 rounded-lg overflow-hidden">
                     <thead className="bg-slate-50">
-                      <tr><th className="text-left p-3 font-semibold">Status</th><th className="text-left p-3 font-semibold">Meaning</th><th className="text-left p-3 font-semibold">Actions Available</th></tr>
+                      <tr><th className="text-left p-3 font-semibold">{ui("Status")}</th><th className="text-left p-3 font-semibold">{ui("Meaning")}</th><th className="text-left p-3 font-semibold">{ui("Actions Available")}</th></tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
                       <tr><td className="p-3 font-mono text-xs">NEW</td><td className="p-3">Just submitted</td><td className="p-3">Edit, upload documents</td></tr>
@@ -570,7 +570,7 @@ Onfido.init({
                   </table>
                 </div>
 
-                <h3 className="font-semibold text-slate-800 mt-6 mb-2">Status Flow</h3>
+                <h3 className="font-semibold text-slate-800 mt-6 mb-2">{ui("Status Flow")}</h3>
                 <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 text-sm text-slate-600 font-mono">
                   NEW → SUBMITTED → PENDING ──→ APPROVED → ACTIVE<br/>
                   {'  '}{'↓        ↓        ↓              ↓'}<br/>
@@ -580,11 +580,11 @@ Onfido.init({
                   {'          APPROVED'}
                 </div>
 
-                <h3 className="font-semibold text-slate-800 mt-6 mb-2">Account Attributes</h3>
+                <h3 className="font-semibold text-slate-800 mt-6 mb-2">{ui("Account Attributes")}</h3>
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm border border-slate-200 rounded-lg overflow-hidden">
                     <thead className="bg-slate-50">
-                      <tr><th className="text-left p-3 font-semibold">Attribute</th><th className="text-left p-3 font-semibold">Description</th></tr>
+                      <tr><th className="text-left p-3 font-semibold">{ui("Attribute")}</th><th className="text-left p-3 font-semibold">{ui("Description")}</th></tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
                       <tr><td className="p-3 font-mono text-xs">account_type</td><td className="p-3">trading / ira</td></tr>
@@ -611,7 +611,7 @@ Onfido.init({
                 <h3 className="font-semibold text-slate-800 mt-4 mb-2">Name / Address Romanization</h3>
                 <p className="text-slate-600"><code className="bg-slate-100 px-1 rounded">given_name</code>, <code className="bg-slate-100 px-1 rounded">family_name</code>, <code className="bg-slate-100 px-1 rounded">street_address</code>, <code className="bg-slate-100 px-1 rounded">city</code>, <code className="bg-slate-100 px-1 rounded">state</code> etc. must be in <strong>ASCII range 32-126</strong>. To preserve the original script, use <code className="bg-slate-100 px-1 rounded">local_*</code> fields (e.g. <code className="bg-slate-100 px-1 rounded">local_given_name</code>).</p>
 
-                <h3 className="font-semibold text-slate-800 mt-4 mb-2">SSN Validation Rules</h3>
+                <h3 className="font-semibold text-slate-800 mt-4 mb-2">{ui("SSN Validation Rules")}</h3>
                 <div className="space-y-2">
                   <div className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-green-600" /><code className="text-sm">661010666</code><span className="text-xs text-slate-500">(9 digits)</span></div>
                   <div className="flex items-center gap-2"><XCircle className="w-4 h-4 text-red-600" /><code className="text-sm">000123456</code><span className="text-xs text-slate-500">(Area Number cannot be 000)</span></div>
@@ -623,25 +623,25 @@ Onfido.init({
                   <div className="flex items-center gap-2"><XCircle className="w-4 h-4 text-red-600" /><code className="text-sm">987654321</code><span className="text-xs text-slate-500">(cannot be sequential descending)</span></div>
                 </div>
 
-                <h3 className="font-semibold text-slate-800 mt-4 mb-2">Funding Source Verification</h3>
+                <h3 className="font-semibold text-slate-800 mt-4 mb-2">{ui("Funding Source Verification")}</h3>
                 <CodeBlock label="JSON">{`"funding_source": ["employment_income"]  // at least one required
 "annual_income_min": "50000_99999"        // annual income range`}</CodeBlock>
 
-                <h3 className="font-semibold text-slate-800 mt-4 mb-2">Age Restriction</h3>
+                <h3 className="font-semibold text-slate-800 mt-4 mb-2">{ui("Age Restriction")}</h3>
                 <p className="text-slate-600">Must be <strong>≥ 18 years old</strong>.</p>
 
-                <h3 className="font-semibold text-slate-800 mt-4 mb-2">funding_source Options</h3>
+                <h3 className="font-semibold text-slate-800 mt-4 mb-2">{ui("funding_source Options")}</h3>
                 <div className="flex flex-wrap gap-2">
                   {['employment_income', 'investments', 'inheritance', 'business_income', 'savings', 'family', 'pension', 'real_estate', 'alimony', 'disability', 'social_security'].map(f => (
                     <Badge key={f} variant="outline" className="text-xs">{f}</Badge>
                   ))}
                 </div>
 
-                <h3 className="font-semibold text-slate-800 mt-4 mb-2">Financial Range Enumerations</h3>
+                <h3 className="font-semibold text-slate-800 mt-4 mb-2">{ui("Financial Range Enumerations")}</h3>
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm border border-slate-200 rounded-lg overflow-hidden">
                     <thead className="bg-slate-50">
-                      <tr><th className="text-left p-3 font-semibold">Range</th><th className="text-left p-3 font-semibold">Enum Value</th></tr>
+                      <tr><th className="text-left p-3 font-semibold">{ui("Range")}</th><th className="text-left p-3 font-semibold">{ui("Enum Value")}</th></tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
                       <tr><td className="p-3">{'< $10K'}</td><td className="p-3 font-mono text-xs">0_9999</td></tr>
@@ -655,7 +655,7 @@ Onfido.init({
                   </table>
                 </div>
 
-                <h3 className="font-semibold text-slate-800 mt-4 mb-2">Agreement Types</h3>
+                <h3 className="font-semibold text-slate-800 mt-4 mb-2">{ui("Agreement Types")}</h3>
                 <div className="flex flex-wrap gap-2">
                   {['customer_agreement', 'margin_agreement', 'options_agreement', 'crypto_agreement', 'ach_agreement', 'ira_agreement', 'account_transfer_agreement', 'esign_agreement', 'privacy_policy', 'data_sharing_disclosure', 'wire_agreement', 'sweep_agreement'].map(a => (
                     <Badge key={a} variant="outline" className="text-xs">{a}</Badge>
@@ -670,7 +670,7 @@ Onfido.init({
                 <CardTitle className="flex items-center gap-2"><CreditCard className="w-5 h-5 text-blue-600" /> 7. Funding & Transfers</CardTitle>
               </CardHeader>
               <CardContent className="prose prose-sm max-w-none">
-                <h3 className="font-semibold text-slate-800 mb-2">Fund Flow</h3>
+                <h3 className="font-semibold text-slate-800 mb-2">{ui("Fund Flow")}</h3>
                 <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 text-sm text-slate-600 font-mono">
                   User Bank → Plaid Link → ACH Relationship → Transfer API → Credited<br/><br/>
                   Wire Transfer → ↑<br/>
@@ -678,7 +678,7 @@ Onfido.init({
                   Journals → ↑
                 </div>
 
-                <h3 className="font-semibold text-slate-800 mt-6 mb-2">7.1 Sandbox Testing</h3>
+                <h3 className="font-semibold text-slate-800 mt-6 mb-2">{ui("7.1 Sandbox Testing")}</h3>
                 <p className="text-slate-600">In sandbox, all transfers are instant:</p>
                 <CodeBlock label="POST /v1/accounts/{'{id}'}/transfers">{`{
   "transfer_type": "ach",
@@ -688,7 +688,7 @@ Onfido.init({
 }`}</CodeBlock>
                 <p className="text-slate-600">→ Account immediately available</p>
 
-                <h3 className="font-semibold text-slate-800 mt-6 mb-2">7.2 ACH Deposits & Withdrawals</h3>
+                <h3 className="font-semibold text-slate-800 mt-6 mb-2">{ui("7.2 ACH Deposits & Withdrawals")}</h3>
                 <p className="text-slate-600"><strong>Step 1: Plaid Link</strong> — user authorizes in-app → obtain <code className="bg-slate-100 px-1 rounded">processor_token</code></p>
                 <p className="text-slate-600 mt-2"><strong>Step 2: Create ACH Relationship</strong></p>
                 <CodeBlock label="POST /v1/accounts/{'{id}'}/ach-relationships">{`{
@@ -705,7 +705,7 @@ Onfido.init({
 }`}</CodeBlock>
                 <p className="text-slate-600">Status: <StatusBadge status="QUEUED → APPROVED → PROCESSING → COMPLETE" type="info" /></p>
 
-                <h3 className="font-semibold text-slate-800 mt-6 mb-2">7.3 Wire Transfers</h3>
+                <h3 className="font-semibold text-slate-800 mt-6 mb-2">{ui("7.3 Wire Transfers")}</h3>
                 <p className="text-slate-600">First create a bank object:</p>
                 <CodeBlock label="POST /v1/accounts/{'{id}'}/recipient-banks">{`{
   "name": "Chase",
@@ -726,7 +726,7 @@ Onfido.init({
                   <p className="text-xs text-amber-700"><strong>Incoming wires</strong> require FFC instructions: <code className="bg-amber-100 px-1 rounded">FFC: {'{correspondent_name} {account_number}'}</code></p>
                 </div>
 
-                <h3 className="font-semibold text-slate-800 mt-6 mb-2">7.4 International Wire (SWIFT)</h3>
+                <h3 className="font-semibold text-slate-800 mt-6 mb-2">{ui("7.4 International Wire (SWIFT)")}</h3>
                 <CodeBlock label="POST /v1/accounts/{'{id}'}/recipient-banks">{`{
   "name": "HSBC Hong Kong",
   "bank_code_type": "SWIFT",
@@ -737,7 +737,7 @@ Onfido.init({
   "international_bank_name": "HSBC"
 }`}</CodeBlock>
 
-                <h3 className="font-semibold text-slate-800 mt-6 mb-2">7.5 Journals</h3>
+                <h3 className="font-semibold text-slate-800 mt-6 mb-2">{ui("7.5 Journals")}</h3>
                 <p className="text-slate-600">Internal transfers between accounts:</p>
                 <CodeBlock label="POST /v1/journals">{`{
   "from_account": "account-id-A",
@@ -755,7 +755,7 @@ Onfido.init({
                 <CardTitle className="flex items-center gap-2"><TrendingUp className="w-5 h-5 text-blue-600" /> 8. Trading System</CardTitle>
               </CardHeader>
               <CardContent className="prose prose-sm max-w-none">
-                <h3 className="font-semibold text-slate-800 mb-2">Order Submission</h3>
+                <h3 className="font-semibold text-slate-800 mb-2">{ui("Order Submission")}</h3>
                 <CodeBlock label="POST /v2/orders">{`{
   "symbol": "AAPL",
   "qty": 1,
@@ -765,11 +765,11 @@ Onfido.init({
   "client_order_id": "my-order-001"
 }`}</CodeBlock>
 
-                <h3 className="font-semibold text-slate-800 mt-6 mb-2">Order Types</h3>
+                <h3 className="font-semibold text-slate-800 mt-6 mb-2">{ui("Order Types")}</h3>
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm border border-slate-200 rounded-lg overflow-hidden">
                     <thead className="bg-slate-50">
-                      <tr><th className="text-left p-3 font-semibold">Type</th><th className="text-left p-3 font-semibold">Description</th></tr>
+                      <tr><th className="text-left p-3 font-semibold">{ui("Type")}</th><th className="text-left p-3 font-semibold">{ui("Description")}</th></tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
                       <tr><td className="p-3 font-mono text-xs">market</td><td className="p-3">Execute at best available price</td></tr>
@@ -781,14 +781,14 @@ Onfido.init({
                   </table>
                 </div>
 
-                <h3 className="font-semibold text-slate-800 mt-6 mb-2">Time in Force (TIF)</h3>
+                <h3 className="font-semibold text-slate-800 mt-6 mb-2">{ui("Time in Force (TIF)")}</h3>
                 <div className="flex flex-wrap gap-2">
                   {['day', 'gtc', 'opg', 'cls', 'ioc', 'fok'].map(t => (
                     <Badge key={t} variant="outline" className="text-xs">{t}</Badge>
                   ))}
                 </div>
 
-                <h3 className="font-semibold text-slate-800 mt-6 mb-2">Order Lifecycle</h3>
+                <h3 className="font-semibold text-slate-800 mt-6 mb-2">{ui("Order Lifecycle")}</h3>
                 <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 text-sm text-slate-600 font-mono">
                   new → partially_filled → filled<br/>
                   {'  ↓        ↓'}<br/>
@@ -797,12 +797,12 @@ Onfido.init({
                   {'           expired'}
                 </div>
 
-                <h3 className="font-semibold text-slate-800 mt-6 mb-2">Position Management</h3>
+                <h3 className="font-semibold text-slate-800 mt-6 mb-2">{ui("Position Management")}</h3>
                 <CodeBlock>{`GET /v2/positions              # List all positions
 GET /v2/positions/{symbol}    # Get specific position
 DELETE /v2/positions/{symbol} # Close position`}</CodeBlock>
 
-                <h3 className="font-semibold text-slate-800 mt-6 mb-2">Market Data</h3>
+                <h3 className="font-semibold text-slate-800 mt-6 mb-2">{ui("Market Data")}</h3>
                 <CodeBlock>{`GET /v2/stocks/{symbol}/quotes/latest   # Latest quote
 GET /v2/stocks/{symbol}/bars            # Historical bars
 GET /v2/stocks/{symbol}/trades/latest   # Latest trades`}</CodeBlock>
@@ -826,11 +826,11 @@ eventSource.onmessage = (event) => {
   // Deduplicate using data.at field
 };`}</CodeBlock>
 
-                <h3 className="font-semibold text-slate-800 mt-4 mb-2">Event Types</h3>
+                <h3 className="font-semibold text-slate-800 mt-4 mb-2">{ui("Event Types")}</h3>
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm border border-slate-200 rounded-lg overflow-hidden">
                     <thead className="bg-slate-50">
-                      <tr><th className="text-left p-3 font-semibold">Event</th><th className="text-left p-3 font-semibold">Description</th></tr>
+                      <tr><th className="text-left p-3 font-semibold">{ui("Event")}</th><th className="text-left p-3 font-semibold">{ui("Description")}</th></tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
                       <tr><td className="p-3 font-mono text-xs">accounts.updated</td><td className="p-3">Account status changed</td></tr>
@@ -973,7 +973,7 @@ GET /v1/statements                     # List statements`}</CodeBlock>
                 <CardTitle className="flex items-center gap-2"><Plug className="w-5 h-5 text-blue-600" /> 16. Integration Guide</CardTitle>
               </CardHeader>
               <CardContent className="prose prose-sm max-w-none">
-                <h3 className="font-semibold text-slate-800 mb-2">Step-by-Step Integration</h3>
+                <h3 className="font-semibold text-slate-800 mb-2">{ui("Step-by-Step Integration")}</h3>
                 <ol className="text-sm text-slate-600 list-decimal pl-5 space-y-2">
                   <li><strong>Register</strong> — Contact Eve to obtain <code className="bg-slate-100 px-1 rounded">client_id</code> and <code className="bg-slate-100 px-1 rounded">client_secret</code></li>
                   <li><strong>Sandbox testing</strong> — Use sandbox environment for all development</li>
@@ -984,7 +984,7 @@ GET /v1/statements                     # List statements`}</CodeBlock>
                   <li><strong>Go live</strong> — Switch endpoints to production, test with small amounts</li>
                 </ol>
 
-                <h3 className="font-semibold text-slate-800 mt-6 mb-2">Recommended Tech Stack</h3>
+                <h3 className="font-semibold text-slate-800 mt-6 mb-2">{ui("Recommended Tech Stack")}</h3>
                 <div className="grid grid-cols-2 gap-3">
                   <div className="bg-slate-50 border border-slate-200 rounded-xl p-3"><p className="text-xs font-semibold text-slate-500">Backend</p><p className="text-sm font-medium">Node.js / Python / Go</p></div>
                   <div className="bg-slate-50 border border-slate-200 rounded-xl p-3"><p className="text-xs font-semibold text-slate-500">Frontend</p><p className="text-sm font-medium">React / Vue / Angular</p></div>

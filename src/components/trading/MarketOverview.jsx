@@ -1,3 +1,4 @@
+import { useUi } from '@/components/common/LanguageProvider';
 import React from 'react'
 import { ChevronRight } from 'lucide-react'
 import { AssetMark } from '@/components/common/MobileNav'
@@ -19,13 +20,14 @@ export function MarketRow({symbol, name, price, change, onSelect}) {
 }
 
 export default function MarketOverview({ prices, priceChanges, onSymbolClick, fx=false }) {
+  const ui = useUi();
   return <section className="eve-market-book">
-    <h2>{fx?'外汇':'贵金属'}<small>{fx?'USD / 单位':'USD / 金衡盎司'}</small></h2>
+    <h2>{fx?ui("外汇"):ui("贵金属")}<small>{fx?ui("USD / 单位"):ui("USD / 金衡盎司")}</small></h2>
     {Object.entries(fx?currencies:metals).map(([symbol,name])=>{
       const key=symbol.toLowerCase()
       if(fx && !prices[key])return null
       return <MarketRow key={key} symbol={symbol} name={name} price={prices[key]} change={fx?null:priceChanges?.[key]} onSelect={()=>onSymbolClick(symbol)}/>
     })}
-    {fx&&!Object.keys(currencies).some(s=>prices[s.toLowerCase()])&&<p role="status">暂无外汇报价</p>}
+    {fx&&!Object.keys(currencies).some(s=>prices[s.toLowerCase()])&&<p role="status">{ui("暂无外汇报价")}</p>}
   </section>
 }

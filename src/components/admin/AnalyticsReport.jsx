@@ -1,3 +1,4 @@
+import { useUi } from '@/components/common/LanguageProvider';
 import React, { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -31,6 +32,7 @@ const StatCard = ({ title, value, icon: Icon, color }) => (
 );
 
 export default function AnalyticsReport() {
+  const ui = useUi();
   const { t } = useLanguage();
   const [reportType, setReportType] = useState("all");
   const [startDate, setStartDate] = useState(new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]);
@@ -77,23 +79,23 @@ export default function AnalyticsReport() {
         <CardContent className="p-6">
           <div className="grid md:grid-cols-4 gap-4">
             <div>
-              <Label>Report Type</Label>
+              <Label>{ui("Report Type")}</Label>
               <Select value={reportType} onValueChange={setReportType}>
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">All Reports</SelectItem>
-                  <SelectItem value="user_activity">User Activity</SelectItem>
-                  <SelectItem value="transaction_history">Transactions</SelectItem>
-                  <SelectItem value="fund_requests">Fund Requests</SelectItem>
-                  <SelectItem value="system_performance">System Performance</SelectItem>
+                  <SelectItem value="all">{ui("All Reports")}</SelectItem>
+                  <SelectItem value="user_activity">{ui("User Activity")}</SelectItem>
+                  <SelectItem value="transaction_history">{ui("Transactions")}</SelectItem>
+                  <SelectItem value="fund_requests">{ui("Fund Requests")}</SelectItem>
+                  <SelectItem value="system_performance">{ui("System Performance")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             
             <div>
-              <Label>Start Date</Label>
+              <Label>{ui("Start Date")}</Label>
               <div className="relative">
                 <Calendar className="w-4 h-4 absolute left-3 top-3 text-slate-400" />
                 <input
@@ -106,7 +108,7 @@ export default function AnalyticsReport() {
             </div>
             
             <div>
-              <Label>End Date</Label>
+              <Label>{ui("End Date")}</Label>
               <div className="relative">
                 <Calendar className="w-4 h-4 absolute left-3 top-3 text-slate-400" />
                 <input
@@ -125,7 +127,7 @@ export default function AnalyticsReport() {
                 className="flex-1 bg-blue-600 hover:bg-blue-700"
               >
                 <RefreshCw className={`w-4 h-4 mr-2 ${isLoading ? 'animate-spin' : ''}`} />
-                Generate
+                {ui("Generate")}
               </Button>
               <Button 
                 onClick={handleExport} 
@@ -148,8 +150,8 @@ export default function AnalyticsReport() {
       {!reportData && !isLoading && (
         <div className="text-center py-12">
           <Activity className="w-12 h-12 text-slate-400 mx-auto mb-4" />
-          <h3 className="text-lg font-semibold text-slate-900 mb-2">No Report Data</h3>
-          <p className="text-slate-600">Click "Generate" to create a report</p>
+          <h3 className="text-lg font-semibold text-slate-900 mb-2">{ui("No Report Data")}</h3>
+          <p className="text-slate-600">{ui("Click \"Generate\" to create a report")}</p>
         </div>
       )}
 
@@ -158,28 +160,28 @@ export default function AnalyticsReport() {
           {/* User Activity */}
           {(reportType === 'all' || reportType === 'user_activity') && reportData.user_activity && (
             <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
-              <h3 className="text-2xl font-bold text-slate-900 mb-4">User Activity</h3>
+              <h3 className="text-2xl font-bold text-slate-900 mb-4">{ui("User Activity")}</h3>
               <div className="grid md:grid-cols-4 gap-6 mb-6">
                 <StatCard 
-                  title="Total Users" 
+                  title={ui("Total Users")}
                   value={reportData.user_activity.total_users} 
                   icon={Users} 
                   color="bg-blue-600"
                 />
                 <StatCard 
-                  title="New This Month" 
+                  title={ui("New This Month")}
                   value={reportData.user_activity.new_users_this_month} 
                   icon={TrendingUp} 
                   color="bg-green-600"
                 />
                 <StatCard 
-                  title="Approved KYC" 
+                  title={ui("Approved KYC")}
                   value={reportData.user_activity.kyc_distribution.approved || 0} 
                   icon={Activity} 
                   color="bg-purple-600"
                 />
                 <StatCard 
-                  title="Pending KYC" 
+                  title={ui("Pending KYC")}
                   value={reportData.user_activity.kyc_distribution.pending || 0} 
                   icon={Calendar} 
                   color="bg-orange-600"
@@ -189,7 +191,7 @@ export default function AnalyticsReport() {
               <div className="grid md:grid-cols-2 gap-6">
                 <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-lg">
                   <CardHeader>
-                    <CardTitle>User Growth Over Time</CardTitle>
+                    <CardTitle>{ui("User Growth Over Time")}</CardTitle>
                   </CardHeader>
                   <CardContent>
                     <ResponsiveContainer width="100%" height={300}>
@@ -206,7 +208,7 @@ export default function AnalyticsReport() {
 
                 <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-lg">
                   <CardHeader>
-                    <CardTitle>KYC Distribution</CardTitle>
+                    <CardTitle>{ui("KYC Distribution")}</CardTitle>
                   </CardHeader>
                   <CardContent>
                     <ResponsiveContainer width="100%" height={300}>
@@ -238,28 +240,28 @@ export default function AnalyticsReport() {
           {(reportType === 'all' || reportType === 'transaction_history') && reportData.transaction_history && (
             <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
               <ForexRevenue entries={reportData.transaction_history.forex_fee_entries} total={reportData.transaction_history.forex_fee_income_usd || 0} />
-              <h3 className="text-2xl font-bold text-slate-900 my-4">Transaction History</h3>
+              <h3 className="text-2xl font-bold text-slate-900 my-4">{ui("Transaction History")}</h3>
               <div className="grid md:grid-cols-4 gap-6 mb-6">
                 <StatCard 
-                  title="Total Transactions" 
+                  title={ui("Total Transactions")}
                   value={reportData.transaction_history.total_transactions} 
                   icon={Activity} 
                   color="bg-blue-600"
                 />
                 <StatCard 
-                  title="Total Volume" 
+                  title={ui("Total Volume")}
                   value={`$${reportData.transaction_history.total_volume.toFixed(2)}`} 
                   icon={DollarSign} 
                   color="bg-green-600"
                 />
                 <StatCard 
-                  title="Total Fees" 
+                  title={ui("Total Fees")}
                   value={`$${reportData.transaction_history.total_fees.toFixed(2)}`} 
                   icon={TrendingUp} 
                   color="bg-purple-600"
                 />
                 <StatCard 
-                  title="Avg per Transaction" 
+                  title={ui("Avg per Transaction")}
                   value={`$${(reportData.transaction_history.total_volume / (reportData.transaction_history.total_transactions || 1)).toFixed(2)}`} 
                   icon={Users} 
                   color="bg-orange-600"
@@ -268,7 +270,7 @@ export default function AnalyticsReport() {
 
               <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-lg mb-6">
                 <CardHeader>
-                  <CardTitle>Trading Volume Over Time</CardTitle>
+                  <CardTitle>{ui("Trading Volume Over Time")}</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <ResponsiveContainer width="100%" height={300}>
@@ -286,7 +288,7 @@ export default function AnalyticsReport() {
               <div className="grid md:grid-cols-2 gap-6">
                 <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-lg">
                   <CardHeader>
-                    <CardTitle>Volume by Transaction Type</CardTitle>
+                    <CardTitle>{ui("Volume by Transaction Type")}</CardTitle>
                   </CardHeader>
                   <CardContent>
                     <ResponsiveContainer width="100%" height={300}>
@@ -313,7 +315,7 @@ export default function AnalyticsReport() {
 
                 <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-lg">
                   <CardHeader>
-                    <CardTitle>Volume by Asset</CardTitle>
+                    <CardTitle>{ui("Volume by Asset")}</CardTitle>
                   </CardHeader>
                   <CardContent>
                     <ResponsiveContainer width="100%" height={300}>
@@ -334,28 +336,28 @@ export default function AnalyticsReport() {
           {/* Fund Requests */}
           {(reportType === 'all' || reportType === 'fund_requests') && reportData.fund_requests && (
             <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
-              <h3 className="text-2xl font-bold text-slate-900 mb-4">Fund Requests</h3>
+              <h3 className="text-2xl font-bold text-slate-900 mb-4">{ui("Fund Requests")}</h3>
               <div className="grid md:grid-cols-4 gap-6 mb-6">
                 <StatCard 
-                  title="Total Requests" 
+                  title={ui("Total Requests")}
                   value={reportData.fund_requests.total_requests} 
                   icon={Activity} 
                   color="bg-blue-600"
                 />
                 <StatCard 
-                  title="Total Amount" 
+                  title={ui("Total Amount")}
                   value={`$${reportData.fund_requests.total_amount.toFixed(2)}`} 
                   icon={DollarSign} 
                   color="bg-green-600"
                 />
                 <StatCard 
-                  title="Pending Amount" 
+                  title={ui("Pending Amount")}
                   value={`$${reportData.fund_requests.pending_amount.toFixed(2)}`} 
                   icon={Calendar} 
                   color="bg-orange-600"
                 />
                 <StatCard 
-                  title="Avg Request Size" 
+                  title={ui("Avg Request Size")}
                   value={`$${(reportData.fund_requests.total_amount / (reportData.fund_requests.total_requests || 1)).toFixed(2)}`} 
                   icon={TrendingUp} 
                   color="bg-purple-600"
@@ -365,7 +367,7 @@ export default function AnalyticsReport() {
               <div className="grid md:grid-cols-2 gap-6">
                 <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-lg">
                   <CardHeader>
-                    <CardTitle>Requests by Status</CardTitle>
+                    <CardTitle>{ui("Requests by Status")}</CardTitle>
                   </CardHeader>
                   <CardContent>
                     <ResponsiveContainer width="100%" height={300}>
@@ -392,7 +394,7 @@ export default function AnalyticsReport() {
 
                 <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-lg">
                   <CardHeader>
-                    <CardTitle>Requests by Method</CardTitle>
+                    <CardTitle>{ui("Requests by Method")}</CardTitle>
                   </CardHeader>
                   <CardContent>
                     <ResponsiveContainer width="100%" height={300}>
@@ -413,28 +415,28 @@ export default function AnalyticsReport() {
           {/* System Performance */}
           {(reportType === 'all' || reportType === 'system_performance') && reportData.system_performance && (
             <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
-              <h3 className="text-2xl font-bold text-slate-900 mb-4">System Performance</h3>
+              <h3 className="text-2xl font-bold text-slate-900 mb-4">{ui("System Performance")}</h3>
               <div className="grid md:grid-cols-4 gap-6 mb-6">
                 <StatCard 
-                  title="Avg Daily Volume" 
+                  title={ui("Avg Daily Volume")}
                   value={`$${reportData.system_performance.avg_daily_volume.toFixed(2)}`} 
                   icon={DollarSign} 
                   color="bg-blue-600"
                 />
                 <StatCard 
-                  title="Avg Daily Transactions" 
+                  title={ui("Avg Daily Transactions")}
                   value={reportData.system_performance.avg_daily_transactions.toFixed(1)} 
                   icon={Activity} 
                   color="bg-green-600"
                 />
                 <StatCard 
-                  title="Active Loans" 
+                  title={ui("Active Loans")}
                   value={reportData.system_performance.active_loans_count} 
                   icon={TrendingUp} 
                   color="bg-purple-600"
                 />
                 <StatCard 
-                  title="Total Collateral" 
+                  title={ui("Total Collateral")}
                   value={`$${reportData.system_performance.total_collateral_value.toFixed(2)}`} 
                   icon={Users} 
                   color="bg-orange-600"
@@ -443,7 +445,7 @@ export default function AnalyticsReport() {
 
               <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-lg">
                 <CardHeader>
-                  <CardTitle>Daily Performance Trend</CardTitle>
+                  <CardTitle>{ui("Daily Performance Trend")}</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <ResponsiveContainer width="100%" height={300}>

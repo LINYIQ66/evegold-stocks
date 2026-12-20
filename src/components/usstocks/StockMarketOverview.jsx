@@ -1,3 +1,4 @@
+import { useUi } from '@/components/common/LanguageProvider';
 import { AssetMark } from '@/components/common/MobileNav'
 import {kind} from '../../../base44/shared/statement.js'
 import React, { useState, useEffect, useRef } from "react";
@@ -39,6 +40,7 @@ const DEFAULT_STOCKS = [
 export { DEFAULT_STOCKS as US_STOCKS };
 
 export default function StockMarketOverview({ onStockClick, selectedSymbol, onAllPricesUpdate, user }) {
+  const ui = useUi();
   const [prices, setPrices] = useState({});
   const [mode, setMode] = useState(0);
   const [updated, setUpdated] = useState('');
@@ -152,11 +154,11 @@ export default function StockMarketOverview({ onStockClick, selectedSymbol, onAl
     <Card className="bg-white border-slate-200 shadow-sm h-full flex flex-col">
       <CardHeader className="p-4 pb-0 shrink-0">
         <CardTitle className="flex items-center gap-2 text-base">
-          美股行情
+          {ui("美股行情")}
           <span className="ml-auto text-xs font-normal text-slate-500" role="status">
-            {failed ? '刷新不完整，可能为旧报价' : updated || (loading ? '刷新中' : '—')}
+            {failed ? ui("刷新不完整，可能为旧报价") : updated || (loading ? ui("刷新中") : '—')}
           </span>
-          <button className="p-2 rounded-lg hover:bg-slate-100" aria-label="刷新行情" disabled={loading} onClick={loadPrices}>
+          <button className="p-2 rounded-lg hover:bg-slate-100" aria-label={ui("刷新行情")} disabled={loading} onClick={loadPrices}>
             <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
           </button>
         </CardTitle>
@@ -170,7 +172,7 @@ export default function StockMarketOverview({ onStockClick, selectedSymbol, onAl
       </CardHeader>
       <CardContent className="flex-1 overflow-y-auto px-3 py-2 min-h-0">
         <div className="mb-2">
-          {saveError&&<p role="alert" className="text-sm text-red-700">未能保存自选列表，请刷新核对。</p>}
+          {saveError&&<p role="alert" className="text-sm text-red-700">{ui("未能保存自选列表，请刷新核对。")}</p>}
           <StockSearch onAdd={handleAddStock} addedSymbols={allStocks.map((s) => s.symbol)} />
         </div>
         <div className="space-y-1">
@@ -194,7 +196,7 @@ export default function StockMarketOverview({ onStockClick, selectedSymbol, onAl
                   <AssetMark symbol={stock.symbol}/>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1">
-                      <button type="button" aria-label={stock.symbol+" 资产详情"} className={`font-semibold text-sm leading-tight ${isSelected ? "text-white" : "text-slate-900"}`}>
+                      <button type="button" aria-label={stock.symbol+(" " + ui("资产详情"))} className={`font-semibold text-sm leading-tight ${isSelected ? "text-white" : "text-slate-900"}`}>
                         {stock.symbol}
                       </button>
                       {isCustom &&
@@ -221,7 +223,7 @@ export default function StockMarketOverview({ onStockClick, selectedSymbol, onAl
                         </> :
 
                       <p className={`text-xs ${loading ? "text-slate-400 animate-pulse" : "text-slate-400"}`}>
-                          {loading ? "Loading..." : "—"}
+                          {loading ? ui("Loading...") : "—"}
                         </p>
                       }
                     </div>
@@ -231,7 +233,7 @@ export default function StockMarketOverview({ onStockClick, selectedSymbol, onAl
                       className={`p-1 rounded transition-colors ${
                       isSelected ? "text-white/70 hover:text-white hover:bg-white/20" : "text-slate-400 hover:text-red-500 hover:bg-red-50"}`
                       }
-                      title="移除">
+                      title={ui("移除")}>
                       
                         <X className="w-3.5 h-3.5" />
                       </button>

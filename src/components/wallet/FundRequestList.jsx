@@ -1,12 +1,13 @@
+import { useUi } from '@/components/common/LanguageProvider';
 import React from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { format } from "date-fns";
 import { Clock, CheckCircle, XCircle } from "lucide-react";
 import { motion } from "framer-motion";
 
 export default function FundRequestList({ requests, isLoading }) {
+  const ui = useUi();
   const getStatusIcon = (status) => {
     switch (status) {
       case 'pending':
@@ -37,7 +38,7 @@ export default function FundRequestList({ requests, isLoading }) {
     <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-lg">
       <CardHeader>
         <CardTitle className="flex items-center justify-between">
-          <span className="text-slate-900">Fund Requests</span>
+          <span className="text-slate-900">{ui("Fund Requests")}</span>
         </CardTitle>
       </CardHeader>
       <CardContent>
@@ -59,8 +60,8 @@ export default function FundRequestList({ requests, isLoading }) {
           ) : requests.length === 0 ? (
             <div className="text-center py-12">
               <Clock className="w-12 h-12 text-slate-400 mx-auto mb-4" />
-              <h3 className="text-lg font-semibold text-slate-900 mb-2">No fund requests yet</h3>
-              <p className="text-slate-600">Your deposit and withdrawal history will appear here</p>
+              <h3 className="text-lg font-semibold text-slate-900 mb-2">{ui("No fund requests yet")}</h3>
+              <p className="text-slate-600">{ui("Your deposit and withdrawal history will appear here")}</p>
             </div>
           ) : (
             requests.map((request, index) => (
@@ -76,10 +77,10 @@ export default function FundRequestList({ requests, isLoading }) {
                 </div>
                 <div className="flex-1">
                   <h4 className="font-semibold text-slate-900 capitalize">
-                    {request.request_type} - {request.asset}
+                    {ui.status(request.request_type)} - {request.asset}
                   </h4>
                   <p className="text-sm text-slate-600">
-                    {format(new Date(request.created_date), 'MMM d, yyyy • h:mm a')}
+                    {ui.date(request.created_date)}
                   </p>
                 </div>
                 <div className="text-right">
@@ -87,7 +88,7 @@ export default function FundRequestList({ requests, isLoading }) {
                     {request.amount.toFixed(2)} {request.asset}
                   </p>
                   <Badge className={`text-xs ${getStatusColor(request.status)}`}>
-                    {request.status}
+                    {ui.status(request.status)}
                   </Badge>
                 </div>
               </motion.div>

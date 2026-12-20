@@ -1,3 +1,4 @@
+import { useUi } from '@/components/common/LanguageProvider';
 
 import React, { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -8,6 +9,7 @@ import { PiggyBank, AlertCircle } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
 export default function StakeForm({ user, onStake, isLoading }) {
+  const ui = useUi();
   const [asset, setAsset] = useState("GOLD");
   const [amount, setAmount] = useState("");
   const [isStaking, setIsStaking] = useState(false);
@@ -46,15 +48,15 @@ export default function StakeForm({ user, onStake, isLoading }) {
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <PiggyBank className="w-6 h-6 text-blue-600" />
-          Create a New Stake
+          {ui("Create a New Stake")}
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-6">
         <div className="space-y-3">
           <div className="flex items-center justify-between">
-            <label className="text-sm font-medium text-slate-700">Asset to Stake</label>
+            <label className="text-sm font-medium text-slate-700">{ui("Asset to Stake")}</label>
             <span className="text-sm text-slate-500">
-              Balance: {balance.toFixed(2)}
+              {ui("Balance:")} {balance.toFixed(2)}
             </span>
           </div>
           <Select value={asset} onValueChange={setAsset}>
@@ -72,7 +74,7 @@ export default function StakeForm({ user, onStake, isLoading }) {
         </div>
 
         <div className="space-y-3">
-          <label className="text-sm font-medium text-slate-700">Amount</label>
+          <label className="text-sm font-medium text-slate-700">{ui("Amount")}</label>
           <Input
             type="number"
             placeholder="0.00"
@@ -96,7 +98,7 @@ export default function StakeForm({ user, onStake, isLoading }) {
               className="flex items-center gap-2 text-red-600 text-sm bg-red-50 p-3 rounded-lg"
             >
               <AlertCircle className="w-4 h-4" />
-              Insufficient {asset} balance
+              {ui("Insufficient")} {asset} {ui("balance")}
             </motion.div>
           )}
         </AnimatePresence>
@@ -109,9 +111,9 @@ export default function StakeForm({ user, onStake, isLoading }) {
           {isStaking ? (
             <div className="flex items-center gap-2">
               <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white" />
-              Staking...
+              {ui("Staking...")}
             </div>
-          ) : "Stake Now"}
+          ) : ui("Stake Now")}
         </Button>
       </CardContent>
     </Card>

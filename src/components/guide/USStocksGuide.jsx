@@ -1,3 +1,4 @@
+import { useUi } from '@/components/common/LanguageProvider';
 import React, { useState, useEffect, useRef } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -528,6 +529,7 @@ function AnimatedCounter({ value, suffix = "", prefix = "" }) {
 }
 
 function StockCard({ stock, onClick }) {
+  const ui = useUi();
   const riskColor = {
     "Low": "bg-green-100 text-green-700",
     "Low-Medium": "bg-green-100 text-green-600",
@@ -565,11 +567,11 @@ function StockCard({ stock, onClick }) {
         <CardContent className="p-3">
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-semibold text-slate-700" title={stock.marketCapAsOf ? `Polygon · ${stock.marketCapAsOf}` : undefined}>{stock.marketCap}</span>
-            <Badge className={`text-xs px-1.5 ${riskColor}`}>{stock.risk}</Badge>
+            <Badge className={`text-xs px-1.5 ${riskColor}`}>{ui(stock.risk)}</Badge>
           </div>
-          <p className="text-xs text-slate-500 line-clamp-2">{stock.description.slice(0, 100)}…</p>
+          <p className="text-xs text-slate-500 line-clamp-2">{ui(stock.description).slice(0, 100)}…</p>
           <Button variant="ghost" size="sm" className="w-full mt-2 h-7 text-xs text-blue-600 hover:text-blue-700 gap-1">
-            Learn More <ArrowRight className="w-3 h-3" />
+            {ui("Learn More")} <ArrowRight className="w-3 h-3" />
           </Button>
         </CardContent>
       </Card>
@@ -578,6 +580,7 @@ function StockCard({ stock, onClick }) {
 }
 
 function StockDetail({ stock, onClose }) {
+  const ui = useUi();
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
@@ -599,7 +602,7 @@ function StockDetail({ stock, onClose }) {
           <div className="absolute bottom-4 left-4">
             <div className="flex items-center gap-3 mb-1">
               <Badge className="bg-white/20 backdrop-blur-sm text-white border-0 font-bold">{stock.symbol}</Badge>
-              <Badge className={`text-xs ${stock.badge}`}>{stock.sector}</Badge>
+              <Badge className={`text-xs ${stock.badge}`}>{ui(stock.sector)}</Badge>
             </div>
             <h2 className="text-white font-bold text-2xl">{stock.name}</h2>
             <p className="text-white/80 text-sm">{stock.industry}</p>
@@ -610,10 +613,10 @@ function StockDetail({ stock, onClose }) {
           {/* Stats row */}
           <div className="grid grid-cols-4 gap-3">
             {[
-              { label: "Market Cap", value: stock.marketCap },
-              { label: "P/E Ratio", value: stock.peRatio },
-              { label: "Div. Yield", value: stock.divYield },
-              { label: "Risk Level", value: stock.risk },
+              { label: ui("Market Cap"), value: stock.marketCap },
+              { label: ui("P/E Ratio"), value: stock.peRatio },
+              { label: ui("Div. Yield"), value: stock.divYield },
+              { label: ui("Risk Level"), value: ui(stock.risk) },
             ].map((s, i) => (
               <div key={i} className="bg-slate-50 rounded-xl p-3 text-center">
                 <p className="text-xs text-slate-500 mb-1">{s.label}</p>
@@ -621,38 +624,38 @@ function StockDetail({ stock, onClose }) {
               </div>
             ))}
           </div>
-          {stock.marketCapAsOf && <p className="text-xs text-slate-500">市值来源：Polygon · 更新于 {stock.marketCapAsOf}（美元）</p>}
+          {stock.marketCapAsOf && <p className="text-xs text-slate-500">{ui("市值来源：Polygon · 更新于")} {stock.marketCapAsOf}{ui("（美元）")}</p>}
 
           {/* Description */}
           <div>
-            <h3 className="font-semibold text-slate-800 mb-2 flex items-center gap-2"><Info className="w-4 h-4 text-blue-500" /> About</h3>
-            <p className="text-slate-600 text-sm leading-relaxed">{stock.description}</p>
+            <h3 className="font-semibold text-slate-800 mb-2 flex items-center gap-2"><Info className="w-4 h-4 text-blue-500" /> {ui("About")}</h3>
+            <p className="text-slate-600 text-sm leading-relaxed">{ui(stock.description)}</p>
           </div>
 
           {/* Revenue */}
           <div className="bg-green-50 rounded-xl p-3">
-            <p className="text-xs text-green-600 font-medium mb-1">Annual Revenue</p>
+            <p className="text-xs text-green-600 font-medium mb-1">{ui("Annual Revenue")}</p>
             <p className="font-bold text-green-800">{stock.revenue}</p>
           </div>
 
           {/* Products */}
           <div>
-            <h3 className="font-semibold text-slate-800 mb-2 flex items-center gap-2"><Zap className="w-4 h-4 text-yellow-500" /> Key Products & Services</h3>
+            <h3 className="font-semibold text-slate-800 mb-2 flex items-center gap-2"><Zap className="w-4 h-4 text-yellow-500" /> {ui("Key Products & Services")}</h3>
             <div className="flex flex-wrap gap-2">
               {stock.products.map((p, i) => (
-                <span key={i} className="bg-slate-100 text-slate-700 text-xs px-2 py-1 rounded-lg">{p}</span>
+                <span key={i} className="bg-slate-100 text-slate-700 text-xs px-2 py-1 rounded-lg">{ui(p)}</span>
               ))}
             </div>
           </div>
 
           {/* Highlights */}
           <div>
-            <h3 className="font-semibold text-slate-800 mb-2 flex items-center gap-2"><Star className="w-4 h-4 text-amber-500" /> Key Highlights</h3>
+            <h3 className="font-semibold text-slate-800 mb-2 flex items-center gap-2"><Star className="w-4 h-4 text-amber-500" /> {ui("Key Highlights")}</h3>
             <div className="space-y-2">
               {stock.highlights.map((h, i) => (
                 <div key={i} className="flex items-start gap-2 text-sm text-slate-600">
                   <CheckCircle2 className="w-4 h-4 text-green-500 flex-shrink-0 mt-0.5" />
-                  {h}
+                  {ui(h)}
                 </div>
               ))}
             </div>
@@ -661,8 +664,8 @@ function StockDetail({ stock, onClose }) {
           {/* Meta info */}
           <div className="grid grid-cols-3 gap-3 text-xs text-center text-slate-500 border-t pt-4">
             <div><p className="font-medium text-slate-700">HQ</p><p>{stock.hq.split(",")[0]}</p></div>
-            <div><p className="font-medium text-slate-700">Founded</p><p>{stock.founded}</p></div>
-            <div><p className="font-medium text-slate-700">Employees</p><p>{stock.employees}</p></div>
+            <div><p className="font-medium text-slate-700">{ui("Founded")}</p><p>{stock.founded}</p></div>
+            <div><p className="font-medium text-slate-700">{ui("Employees")}</p><p>{stock.employees}</p></div>
           </div>
         </div>
       </motion.div>
@@ -671,6 +674,7 @@ function StockDetail({ stock, onClose }) {
 }
 
 function QASection() {
+  const ui = useUi();
   const [open, setOpen] = useState(null);
   return (
     <div className="space-y-2">
@@ -680,7 +684,7 @@ function QASection() {
             className="w-full flex items-center justify-between p-4 text-left hover:bg-slate-50 transition-colors"
             onClick={() => setOpen(open === i ? null : i)}
           >
-            <span className="font-medium text-slate-800 text-sm pr-4">{item.q}</span>
+            <span className="font-medium text-slate-800 text-sm pr-4">{ui(item.q)}</span>
             {open === i ? <ChevronUp className="w-4 h-4 text-slate-400 flex-shrink-0" /> : <ChevronDown className="w-4 h-4 text-slate-400 flex-shrink-0" />}
           </button>
           <AnimatePresence>
@@ -692,7 +696,7 @@ function QASection() {
                 transition={{ duration: 0.2 }}
               >
                 <div className="px-4 pb-4 text-sm text-slate-600 leading-relaxed border-t border-slate-100 pt-3">
-                  {item.a}
+                  {ui(item.a)}
                 </div>
               </motion.div>
             )}
@@ -705,6 +709,7 @@ function QASection() {
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 export default function USStocksGuide() {
+  const ui = useUi();
   const [activeTab, setActiveTab] = useState("intro");
   const [searchQ, setSearchQ] = useState("");
   const [selectedSector, setSelectedSector] = useState("All");
@@ -739,10 +744,10 @@ export default function USStocksGuide() {
   });
 
   const tabs = [
-    { id: "intro", label: "美股入门", icon: BookOpen },
-    { id: "stocks", label: "股票大全", icon: BarChart2 },
-    { id: "charts", label: "市场分析", icon: LineChart },
-    { id: "qa", label: "常见问题", icon: HelpCircle },
+    { id: "intro", label: ui("美股入门"), icon: BookOpen },
+    { id: "stocks", label: ui("股票大全"), icon: BarChart2 },
+    { id: "charts", label: ui("市场分析"), icon: LineChart },
+    { id: "qa", label: ui("常见问题"), icon: HelpCircle },
   ];
 
   return (
@@ -777,10 +782,10 @@ export default function USStocksGuide() {
             />
             <div className="absolute inset-0 bg-gradient-to-r from-slate-900/90 to-blue-900/60" />
             <div className="absolute inset-0 flex flex-col justify-center px-8">
-              <Badge className="bg-blue-500/80 text-white border-0 w-fit mb-3">EVE FINANCE · 美股交易</Badge>
-              <h2 className="text-3xl font-bold text-white mb-2">投资美国最优质企业</h2>
+              <Badge className="bg-blue-500/80 text-white border-0 w-fit mb-3">{ui("EVE FINANCE · 美股交易")}</Badge>
+              <h2 className="text-3xl font-bold text-white mb-2">{ui("投资美国最优质企业")}</h2>
               <p className="text-blue-100 max-w-lg text-sm">
-                探索 5000+ 只可交易美股，热门标的包括 Apple、NVIDIA、Tesla 等，最低$10 起投，全球随时随地交易。
+                {ui("探索 5000+ 只可交易美股，热门标的包括 Apple、NVIDIA、Tesla 等，最低$10 起投，全球随时随地交易。")}
               </p>
             </div>
           </div>
@@ -788,10 +793,10 @@ export default function USStocksGuide() {
           {/* Stats */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             {[
-              { label: "可交易股票", val: 5000, suffix: "+", icon: BarChart2, color: "from-blue-500 to-indigo-600" },
-              { label: "总市值", val: 18, suffix: "T+", prefix: "$", icon: DollarSign, color: "from-green-500 to-emerald-600" },
-              { label: "最低投资", val: 10, suffix: "", prefix: "$", icon: TrendingUp, color: "from-orange-400 to-red-500" },
-              { label: "交易费率", val: 0.1, suffix: "%", icon: Activity, color: "from-purple-500 to-violet-600" },
+              { label: ui("可交易股票"), val: 5000, suffix: "+", icon: BarChart2, color: "from-blue-500 to-indigo-600" },
+              { label: ui("总市值"), val: 18, suffix: "T+", prefix: "$", icon: DollarSign, color: "from-green-500 to-emerald-600" },
+              { label: ui("最低投资"), val: 10, suffix: "", prefix: "$", icon: TrendingUp, color: "from-orange-400 to-red-500" },
+              { label: ui("交易费率"), val: 0.1, suffix: "%", icon: Activity, color: "from-purple-500 to-violet-600" },
             ].map((stat, i) => (
               <motion.div key={i} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.1 }}>
                 <Card className={`bg-gradient-to-br ${stat.color} border-0 text-white`}>
@@ -811,20 +816,20 @@ export default function USStocksGuide() {
           <Card className="border-0 shadow-md">
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-lg">
-                <BookOpen className="w-5 h-5 text-blue-600" /> 什么是股票？
+                <BookOpen className="w-5 h-5 text-blue-600" /> {ui("什么是股票？")}
               </CardTitle>
             </CardHeader>
             <CardContent className="grid md:grid-cols-2 gap-6">
               <div className="space-y-4 text-sm text-slate-600 leading-relaxed">
-                <p><strong className="text-slate-800">股票</strong>（也称为<em>股份</em>或<em>股权</em>）代表公司所有权的一个单位。当您购买 Apple 股票时，您就成为 Apple Inc. 的部分所有者。</p>
-                <p>公司在<strong className="text-slate-800">证券交易所</strong>（如纽约证券交易所或纳斯达克）发行股票以筹集资金用于发展。作为回报，投资者通过<strong>股价上涨</strong>和有时<strong>股息分红</strong>分享公司利润。</p>
-                <p>在 EVE FINANCE，您交易的是<strong>通证化股票</strong>—— 数字化代表，追踪真实股票价格，让您无需美国券商账户即可 fully 参与市场。</p>
+                <p><strong className="text-slate-800">{ui("股票")}</strong>{ui("（也称为")}<em>{ui("股份")}</em>{ui("或")}<em>{ui("股权")}</em>{ui("）代表公司所有权的一个单位。当您购买 Apple 股票时，您就成为 Apple Inc. 的部分所有者。")}</p>
+                <p>{ui("公司在")}<strong className="text-slate-800">{ui("证券交易所")}</strong>{ui("（如纽约证券交易所或纳斯达克）发行股票以筹集资金用于发展。作为回报，投资者通过")}<strong>{ui("股价上涨")}</strong>{ui("和有时")}<strong>{ui("股息分红")}</strong>{ui("分享公司利润。")}</p>
+                <p>{ui("在 EVE FINANCE，您交易的是")}<strong>{ui("通证化股票")}</strong>{ui("—— 数字化代表，追踪真实股票价格，让您无需美国券商账户即可 fully 参与市场。")}</p>
               </div>
               <div>
                 <img
                   src="https://images.unsplash.com/photo-1611532736597-de2d4265fba3?w=600&q=80"
                   className="rounded-xl w-full h-48 object-cover"
-                  alt="Trading"
+                  alt={ui("Trading")}
                 />
               </div>
             </CardContent>
@@ -834,18 +839,18 @@ export default function USStocksGuide() {
           <Card className="border-0 shadow-md">
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-lg">
-                <Play className="w-5 h-5 text-green-600" /> 如何在 EVE FINANCE 交易美股
+                <Play className="w-5 h-5 text-green-600" /> {ui("如何在 EVE FINANCE 交易美股")}
               </CardTitle>
             </CardHeader>
             <CardContent>
               <div className="grid md:grid-cols-2 gap-6">
                 <div className="space-y-4">
                   {[
-                    { step: "1", title: "存入 USDT 或 USD", desc: "使用银行转账或 USDT（ERC20/TRC20/SOL）为钱包充值。最低存款$50。" },
-                    { step: "2", title: "进入美股页面", desc: "从侧边栏导航到美股页面。浏览实时价格。" },
-                    { step: "3", title: "选择股票和订单类型", desc: "选择市价单立即成交，或限价单设定目标价格。" },
-                    { step: "4", title: "输入金额并确认", desc: "输入要花费的 USDT 金额。查看手续费和预估股数。确认交易。" },
-                    { step: "5", title: "跟踪持仓", desc: "您的股份立即显示在持仓中。盈亏随实时价格更新。" },
+                    { step: "1", title: ui("存入 USDT 或 USD"), desc: ui("使用银行转账或 USDT（ERC20/TRC20/SOL）为钱包充值。最低存款$50。") },
+                    { step: "2", title: ui("进入美股页面"), desc: ui("从侧边栏导航到美股页面。浏览实时价格。") },
+                    { step: "3", title: ui("选择股票和订单类型"), desc: ui("选择市价单立即成交，或限价单设定目标价格。") },
+                    { step: "4", title: ui("输入金额并确认"), desc: ui("输入要花费的 USDT 金额。查看手续费和预估股数。确认交易。") },
+                    { step: "5", title: ui("跟踪持仓"), desc: ui("您的股份立即显示在持仓中。盈亏随实时价格更新。") },
                   ].map((s, i) => (
                     <div key={i} className="flex gap-3">
                       <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 text-white text-sm font-bold flex items-center justify-center flex-shrink-0">
@@ -862,17 +867,17 @@ export default function USStocksGuide() {
                   <img
                     src="https://images.unsplash.com/photo-1642790106117-e829e14a795f?w=600&q=80"
                     className="rounded-xl w-full h-40 object-cover"
-                    alt="Stock trading app"
+                    alt={ui("Stock trading app")}
                   />
                   {/* Order types */}
                   <div className="grid grid-cols-2 gap-2">
                     <div className="bg-green-50 border border-green-200 rounded-xl p-3">
-                      <p className="text-green-700 font-semibold text-xs mb-1">市价单</p>
-                      <p className="text-green-600 text-xs">按当前市价立即成交。适合快速建仓。</p>
+                      <p className="text-green-700 font-semibold text-xs mb-1">{ui("市价单")}</p>
+                      <p className="text-green-600 text-xs">{ui("按当前市价立即成交。适合快速建仓。")}</p>
                     </div>
                     <div className="bg-blue-50 border border-blue-200 rounded-xl p-3">
-                      <p className="text-blue-700 font-semibold text-xs mb-1">限价单</p>
-                      <p className="text-blue-600 text-xs">设定目标价格。资金冻结直至价格触达或取消。</p>
+                      <p className="text-blue-700 font-semibold text-xs mb-1">{ui("限价单")}</p>
+                      <p className="text-blue-600 text-xs">{ui("设定目标价格。资金冻结直至价格触达或取消。")}</p>
                     </div>
                   </div>
                 </div>
@@ -884,19 +889,19 @@ export default function USStocksGuide() {
           <Card className="border-0 shadow-md">
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-lg">
-                <PieChart className="w-5 h-5 text-purple-600" /> 可以投资哪些行业？
+                <PieChart className="w-5 h-5 text-purple-600" /> {ui("可以投资哪些行业？")}
               </CardTitle>
             </CardHeader>
             <CardContent>
               <div className="grid md:grid-cols-2 gap-6">
                 <div className="space-y-3">
                   {[
-                    { icon: Cpu, label: "科技", desc: "半导体、软件、云计算 — AAPL, MSFT, NVDA, AMD, INTC", color: "text-indigo-600 bg-indigo-50" },
-                    { icon: Globe, label: "通信服务", desc: "广告、社交、流媒体 — GOOGL, META, NFLX", color: "text-cyan-600 bg-cyan-50" },
-                    { icon: ShoppingBag, label: "消费/电商", desc: "零售与物流 — AMZN, BABA", color: "text-amber-600 bg-amber-50" },
-                    { icon: Building2, label: "金融科技与加密货币", desc: "券商、交易所 — HOOD, COIN, MSTR", color: "text-emerald-600 bg-emerald-50" },
-                    { icon: Zap, label: "AI 基础设施", desc: "纯 AI 公司 — OPENAI, CRWV, PLTR", color: "text-violet-600 bg-violet-50" },
-                    { icon: Car, label: "电动车与能源", desc: "电动汽车、自动驾驶 — TSLA", color: "text-red-600 bg-red-50" },
+                    { icon: Cpu, label: ui("科技"), desc: ui("半导体、软件、云计算 — AAPL, MSFT, NVDA, AMD, INTC"), color: "text-indigo-600 bg-indigo-50" },
+                    { icon: Globe, label: ui("通信服务"), desc: ui("广告、社交、流媒体 — GOOGL, META, NFLX"), color: "text-cyan-600 bg-cyan-50" },
+                    { icon: ShoppingBag, label: ui("消费/电商"), desc: ui("零售与物流 — AMZN, BABA"), color: "text-amber-600 bg-amber-50" },
+                    { icon: Building2, label: ui("金融科技与加密货币"), desc: ui("券商、交易所 — HOOD, COIN, MSTR"), color: "text-emerald-600 bg-emerald-50" },
+                    { icon: Zap, label: ui("AI 基础设施"), desc: ui("纯 AI 公司 — OPENAI, CRWV, PLTR"), color: "text-violet-600 bg-violet-50" },
+                    { icon: Car, label: ui("电动车与能源"), desc: ui("电动汽车、自动驾驶 — TSLA"), color: "text-red-600 bg-red-50" },
                   ].map((s, i) => (
                     <div key={i} className={`flex items-center gap-3 p-3 rounded-xl ${s.color}`}>
                       <s.icon className="w-5 h-5 flex-shrink-0" />
@@ -911,11 +916,11 @@ export default function USStocksGuide() {
                   <img
                     src="https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=600&q=80"
                     className="rounded-xl w-full h-48 object-cover mb-3"
-                    alt="Sectors"
+                    alt={ui("Sectors")}
                   />
                   <div className="bg-gradient-to-br from-slate-800 to-blue-900 rounded-xl p-4 text-white">
-                    <p className="text-sm font-semibold mb-1">💡 分散投资提示</p>
-                    <p className="text-xs text-blue-100">跨行业分散投资可降低风险。当科技股下跌时，消费股可能保持稳定。</p>
+                    <p className="text-sm font-semibold mb-1">{ui("💡 分散投资提示")}</p>
+                    <p className="text-xs text-blue-100">{ui("跨行业分散投资可降低风险。当科技股下跌时，消费股可能保持稳定。")}</p>
                   </div>
                 </div>
               </div>
@@ -926,18 +931,18 @@ export default function USStocksGuide() {
           <Card className="border-0 shadow-md">
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-lg">
-                <Shield className="w-5 h-5 text-orange-500" /> 理解风险等级
+                <Shield className="w-5 h-5 text-orange-500" /> {ui("理解风险等级")}
               </CardTitle>
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 {[
-                  { level: "低/中低", stocks: "AAPL, MSFT, AMZN, GOOGL", desc: "成熟盈利公司，收入多元化，数十年历史。适合长期持有。", color: "border-green-300 bg-green-50", badge: "bg-green-100 text-green-700" },
-                  { level: "中/中高", stocks: "META, INTC, MU, NFLX, ORCL, BABA, AMD", desc: "实力强劲公司，有真实收入但增长预期较高或周期性敞口。中等波动。", color: "border-yellow-300 bg-yellow-50", badge: "bg-yellow-100 text-yellow-700" },
-                  { level: "非常高", stocks: "NVDA, TSLA, MSTR, COIN, OPENAI, CRWV, PLTR", desc: "投机性或早期成长公司。上涨潜力大但下跌可能超 50%。", color: "border-red-300 bg-red-50", badge: "bg-red-100 text-red-700" },
+                  { level: "低/中低", stocks: "AAPL, MSFT, AMZN, GOOGL", desc: ui("成熟盈利公司，收入多元化，数十年历史。适合长期持有。"), color: "border-green-300 bg-green-50", badge: "bg-green-100 text-green-700" },
+                  { level: "中/中高", stocks: "META, INTC, MU, NFLX, ORCL, BABA, AMD", desc: ui("实力强劲公司，有真实收入但增长预期较高或周期性敞口。中等波动。"), color: "border-yellow-300 bg-yellow-50", badge: "bg-yellow-100 text-yellow-700" },
+                  { level: "非常高", stocks: "NVDA, TSLA, MSTR, COIN, OPENAI, CRWV, PLTR", desc: ui("投机性或早期成长公司。上涨潜力大但下跌可能超 50%。"), color: "border-red-300 bg-red-50", badge: "bg-red-100 text-red-700" },
                 ].map((r, i) => (
                   <div key={i} className={`border rounded-xl p-4 ${r.color}`}>
-                    <Badge className={`text-xs mb-2 ${r.badge}`}>{r.level} Risk</Badge>
+                    <Badge className={`text-xs mb-2 ${r.badge}`}>{ui(r.level)} {ui("Risk")}</Badge>
                     <p className="text-xs font-semibold text-slate-700 mb-1">{r.stocks}</p>
                     <p className="text-xs text-slate-600">{r.desc}</p>
                   </div>
@@ -945,7 +950,7 @@ export default function USStocksGuide() {
               </div>
               <div className="mt-4 flex items-start gap-2 bg-amber-50 border border-amber-200 rounded-xl p-3">
                 <AlertCircle className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
-                <p className="text-xs text-amber-700">过往表现不保证未来结果。所有投资均存在亏损风险。</p>
+                <p className="text-xs text-amber-700">{ui("过往表现不保证未来结果。所有投资均存在亏损风险。")}</p>
               </div>
             </CardContent>
           </Card>
@@ -961,7 +966,7 @@ export default function USStocksGuide() {
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
               <input
                 type="text"
-                placeholder="按名称、代码或行业搜索…"
+                placeholder={ui("按名称、代码或行业搜索…")}
                 value={searchQ}
                 onChange={e => setSearchQ(e.target.value)}
                 className="w-full pl-9 pr-4 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-300 bg-white"
@@ -979,12 +984,12 @@ export default function USStocksGuide() {
                   selectedSector === s ? "bg-blue-600 text-white border-blue-600" : "bg-white text-slate-600 border-slate-200 hover:border-blue-300"
                 }`}
               >
-                {s}
+                {ui(s)}
               </button>
             ))}
           </div>
 
-          <p className="text-xs text-slate-500">{filteredStocks.length} 只标的 · 市值来源：<a href="https://polygon.io/" target="_blank" rel="noopener noreferrer" className="underline">Polygon</a>，每周自动更新（非实时）；OPENAI 未上市，无公开股票市值。{capStatus === 'loading' ? ' 正在加载市值…' : capStatus === 'error' ? ' 市值数据暂不可用。' : ''}</p>
+          <p className="text-xs text-slate-500">{filteredStocks.length} {ui("只标的 · 市值来源：")}<a href="https://polygon.io/" target="_blank" rel="noopener noreferrer" className="underline">{ui("Polygon")}</a>{ui("，每周自动更新（非实时）；OPENAI 未上市，无公开股票市值。")}{capStatus === 'loading' ? (" " + ui("正在加载市值…")) : capStatus === 'error' ? (" " + ui("市值数据暂不可用。")) : ''}</p>
 
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
             {filteredStocks.map((stock, i) => (
@@ -1007,12 +1012,12 @@ export default function USStocksGuide() {
               <img
                 src="https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?w=1200&q=80"
                 className="w-full h-full object-cover"
-                alt="FAQ"
+                alt={ui("FAQ")}
               />
               <div className="absolute inset-0 bg-gradient-to-r from-indigo-900/90 to-blue-800/70 flex flex-col justify-center px-8">
                 <HelpCircle className="w-8 h-8 text-white mb-2 opacity-80" />
-                <h3 className="text-2xl font-bold text-white">常见问题解答</h3>
-                <p className="text-blue-100 text-sm">了解 EVE FINANCE 美股交易的一切</p>
+                <h3 className="text-2xl font-bold text-white">{ui("常见问题解答")}</h3>
+                <p className="text-blue-100 text-sm">{ui("了解 EVE FINANCE 美股交易的一切")}</p>
               </div>
             </div>
             <CardContent className="p-6">
@@ -1028,9 +1033,9 @@ export default function USStocksGuide() {
                   <AlertCircle className="w-5 h-5 text-red-400" />
                 </div>
                 <div>
-                  <h4 className="font-bold mb-2">投资风险披露</h4>
+                  <h4 className="font-bold mb-2">{ui("投资风险披露")}</h4>
                   <p className="text-slate-300 text-xs leading-relaxed">
-                    交易通证化股票涉及重大风险，包括可能损失全部投资。股价可能高度波动，受市场状况、公司业绩、经济因素和地缘政治事件影响。过往表现不代表未来结果。本指南仅供教育用途，不构成投资建议。请仅投资您能承受损失的资金，并考虑咨询持牌财务顾问。
+                    {ui("交易通证化股票涉及重大风险，包括可能损失全部投资。股价可能高度波动，受市场状况、公司业绩、经济因素和地缘政治事件影响。过往表现不代表未来结果。本指南仅供教育用途，不构成投资建议。请仅投资您能承受损失的资金，并考虑咨询持牌财务顾问。")}
                   </p>
                 </div>
               </div>

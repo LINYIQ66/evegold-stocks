@@ -1,3 +1,4 @@
+import { useUi } from '@/components/common/LanguageProvider';
 
 import { useLanguage } from "@/components/common/LanguageProvider";
 import {creditLabel, transactionAmount} from '../../../base44/shared/statement.js'
@@ -15,10 +16,10 @@ import {
   Award,
   Star // Added for EVE reward
 } from "lucide-react";
-import { format } from "date-fns";
 import { motion } from "framer-motion";
 
 export default function ActivityFeed({ transactions, isLoading }) {
+  const ui = useUi();
   const {copy} = useLanguage();
   const getTransactionIcon = (type) => {
     switch (type) {
@@ -64,10 +65,10 @@ export default function ActivityFeed({ transactions, isLoading }) {
   const getTransactionTitle = (tx) => {
     const credit = creditLabel(tx, copy);
     if (credit) return credit;
-    const type = tx.transaction_type.replace(/_/g, ' ');
+    const type = ui.status(tx.transaction_type);
 
     if (tx.transaction_type === 'eve_reward') {
-        return `EVE Token Reward`;
+        return ui('eve_reward');
     }
     if (tx.transaction_type === 'physical_redemption') {
         const goldCost = tx.total_cost_gold || 0;
@@ -97,9 +98,9 @@ export default function ActivityFeed({ transactions, isLoading }) {
     <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-lg">
       <CardHeader>
         <CardTitle className="flex items-center justify-between">
-          <span className="text-slate-900">Recent Activity</span>
+          <span className="text-slate-900">{ui("Recent Activity")}</span>
           <Badge variant="outline">
-            Last {transactions.length} transactions
+            {ui("Last")} {transactions.length} {ui("transactions")}
           </Badge>
         </CardTitle>
       </CardHeader>
@@ -122,8 +123,8 @@ export default function ActivityFeed({ transactions, isLoading }) {
           ) : transactions.length === 0 ? (
             <div className="text-center py-12">
               <Clock className="w-12 h-12 text-slate-400 mx-auto mb-4" />
-              <h3 className="text-lg font-semibold text-slate-900 mb-2">No transactions yet</h3>
-              <p className="text-slate-600">Your transaction history will appear here</p>
+              <h3 className="text-lg font-semibold text-slate-900 mb-2">{ui("No transactions yet")}</h3>
+              <p className="text-slate-600">{ui("Your transaction history will appear here")}</p>
             </div>
           ) : (
             transactions.map((transaction, index) => {
@@ -147,7 +148,7 @@ export default function ActivityFeed({ transactions, isLoading }) {
                       {getTransactionTitle(transaction)}
                     </h4>
                     <p className="text-sm text-slate-600">
-                      {format(new Date(transaction.created_date), 'MMM d, yyyy • h:mm a')}
+                      {ui.date(transaction.created_date)}
                     </p>
                   </div>
 
@@ -166,7 +167,7 @@ export default function ActivityFeed({ transactions, isLoading }) {
                         </p>
                     )}
                     <Badge className={`text-xs ${getStatusColor(transaction.status)}`}>
-                      {transaction.status}
+                      {ui.status(transaction.status)}
                     </Badge>
                   </div>
                 </motion.div>

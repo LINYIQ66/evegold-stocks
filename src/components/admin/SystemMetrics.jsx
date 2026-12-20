@@ -1,3 +1,4 @@
+import { useUi } from '@/components/common/LanguageProvider';
 
 import React from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -6,6 +7,7 @@ import { TrendingUp, DollarSign, Users, Activity } from "lucide-react";
 import { format, subDays } from "date-fns";
 
 export default function SystemMetrics({ transactions, loans, users, isLoading }) {
+  const ui = useUi();
   // Generate daily transaction volume data
   const generateVolumeData = () => {
     const data = [];
@@ -77,7 +79,7 @@ export default function SystemMetrics({ transactions, loans, users, isLoading })
           <CardContent className="p-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-blue-100 mb-2">Total Volume</p>
+                <p className="text-blue-100 mb-2">{ui("Total Volume")}</p>
                 <p className="text-2xl font-bold">${totalVolume.toFixed(0)}</p>
               </div>
               <DollarSign className="w-8 h-8 text-blue-200" />
@@ -89,7 +91,7 @@ export default function SystemMetrics({ transactions, loans, users, isLoading })
           <CardContent className="p-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-green-100 mb-2">Revenue (Fees)</p>
+                <p className="text-green-100 mb-2">{ui("Revenue (Fees)")}</p>
                 <p className="text-2xl font-bold">${totalFees.toFixed(2)}</p>
               </div>
               <TrendingUp className="w-8 h-8 text-green-200" />
@@ -101,7 +103,7 @@ export default function SystemMetrics({ transactions, loans, users, isLoading })
           <CardContent className="p-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-purple-100 mb-2">Active Users</p>
+                <p className="text-purple-100 mb-2">{ui("Active Users")}</p>
                 <p className="text-2xl font-bold">{activeUsers}</p>
               </div>
               <Users className="w-8 h-8 text-purple-200" />
@@ -113,7 +115,7 @@ export default function SystemMetrics({ transactions, loans, users, isLoading })
           <CardContent className="p-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-orange-100 mb-2">Loan Value</p>
+                <p className="text-orange-100 mb-2">{ui("Loan Value")}</p>
                 <p className="text-2xl font-bold">${activeLoanValue.toFixed(0)}</p>
               </div>
               <Activity className="w-8 h-8 text-orange-200" />
@@ -129,7 +131,7 @@ export default function SystemMetrics({ transactions, loans, users, isLoading })
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <TrendingUp className="w-5 h-5 text-blue-600" />
-              Daily Trading Volume (7 Days)
+              {ui("Daily Trading Volume (7 Days)")}
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -174,7 +176,7 @@ export default function SystemMetrics({ transactions, loans, users, isLoading })
         {/* Asset Distribution */}
         <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-lg">
           <CardHeader>
-            <CardTitle>Popular Trading Assets</CardTitle>
+            <CardTitle>{ui("Popular Trading Assets")}</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="h-64">
@@ -219,39 +221,39 @@ export default function SystemMetrics({ transactions, loans, users, isLoading })
           <div className="flex items-center gap-3">
             <img 
               src="https://qtrypzzcjebvfcihiynt.supabase.co/storage/v1/object/public/base44-prod/public/a0d6759fb_Screenshot2025-08-23105026.png" 
-              alt="EVE FINANCE Logo" 
+              alt={ui("EVE FINANCE Logo")}
               className="w-8 h-8 rounded-lg object-cover"
             />
-            <CardTitle>System Health & Performance</CardTitle>
+            <CardTitle>{ui("System Health & Performance")}</CardTitle>
           </div>
         </CardHeader>
         <CardContent>
           <div className="grid md:grid-cols-3 gap-6">
             <div className="p-4 bg-green-50 rounded-lg">
-              <h4 className="font-semibold text-green-900 mb-2">API Status</h4>
+              <h4 className="font-semibold text-green-900 mb-2">{ui("API Status")}</h4>
               <div className="flex items-center gap-2">
                 <div className="w-3 h-3 bg-green-500 rounded-full animate-pulse" />
-                <span className="text-green-700">Operational</span>
+                <span className="text-green-700">{ui("Operational")}</span>
               </div>
               <p className="text-sm text-green-600 mt-1">99.9% uptime</p>
             </div>
 
             <div className="p-4 bg-blue-50 rounded-lg">
-              <h4 className="font-semibold text-blue-900 mb-2">Trading Engine</h4>
+              <h4 className="font-semibold text-blue-900 mb-2">{ui("Trading Engine")}</h4>
               <div className="flex items-center gap-2">
                 <div className="w-3 h-3 bg-blue-500 rounded-full animate-pulse" />
-                <span className="text-blue-700">Active</span>
+                <span className="text-blue-700">{ui("Active")}</span>
               </div>
-              <p className="text-sm text-blue-600 mt-1">Avg response: 124ms</p>
+              <p className="text-sm text-blue-600 mt-1">{ui("Avg response: 124ms")}</p>
             </div>
 
             <div className="p-4 bg-purple-50 rounded-lg">
-              <h4 className="font-semibold text-purple-900 mb-2">Database</h4>
+              <h4 className="font-semibold text-purple-900 mb-2">{ui("Database")}</h4>
               <div className="flex items-center gap-2">
                 <div className="w-3 h-3 bg-purple-500 rounded-full animate-pulse" />
-                <span className="text-purple-700">Healthy</span>
+                <span className="text-purple-700">{ui("Healthy")}</span>
               </div>
-              <p className="text-sm text-purple-600 mt-1">Connection pool: 85%</p>
+              <p className="text-sm text-purple-600 mt-1">{ui("Connection pool: 85%")}</p>
             </div>
           </div>
         </CardContent>

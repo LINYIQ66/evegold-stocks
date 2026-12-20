@@ -1,3 +1,4 @@
+import { useUi } from '@/components/common/LanguageProvider';
 
 import React, { useState, useRef } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
@@ -8,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { UploadCloud, File, Copy, Check, AlertCircle } from "lucide-react";
 
 const CopyButton = ({ text }) => {
+  const ui = useUi();
     const [isCopied, setIsCopied] = useState(false);
     const copy = async () => {
         await navigator.clipboard.writeText(text);
@@ -17,12 +19,13 @@ const CopyButton = ({ text }) => {
     return (
         <Button variant="ghost" size="sm" onClick={copy} className="gap-1">
             {isCopied ? <Check className="w-4 h-4 text-green-500" /> : <Copy className="w-4 h-4" />}
-            {isCopied ? "Copied!" : "Copy"}
+            {isCopied ? ui("Copied!") : ui("Copy")}
         </Button>
     );
 };
 
 export default function DepositModal({ isOpen, onClose, onSubmit, settings }) {
+  const ui = useUi();
   const [method, setMethod] = useState("usdt");
   const [asset, setAsset] = useState("USDT");
   const [amount, setAmount] = useState("");
@@ -81,16 +84,16 @@ export default function DepositModal({ isOpen, onClose, onSubmit, settings }) {
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="sm:max-w-[480px] max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Deposit Funds</DialogTitle>
+          <DialogTitle>{ui("Deposit Funds")}</DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4 py-4">
           <div>
-            <Label>Deposit Method</Label>
+            <Label>{ui("Deposit Method")}</Label>
             <Select value={method} onValueChange={handleMethodChange}>
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="usdt">USDT</SelectItem>
-                <SelectItem value="bank_transfer">Bank Transfer</SelectItem>
+                <SelectItem value="bank_transfer">{ui("Bank Transfer")}</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -98,7 +101,7 @@ export default function DepositModal({ isOpen, onClose, onSubmit, settings }) {
           {method === 'bank_transfer' && (
             <div className="space-y-4">
               <div>
-                <Label>Currency</Label>
+                <Label>{ui("Currency")}</Label>
                 <Select value={asset} onValueChange={setAsset}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
@@ -110,10 +113,10 @@ export default function DepositModal({ isOpen, onClose, onSubmit, settings }) {
               </div>
 
               <div className="p-4 bg-slate-100 rounded-lg space-y-2">
-                  <h4 className="font-semibold">Bank Transfer Details ({asset})</h4>
-                  <p><strong>Bank:</strong> {bankDetails?.name || "Not configured"}</p>
-                  <p><strong>Account Number:</strong> {bankDetails?.number || "Not configured"}</p>
-                  <p><strong>Beneficiary:</strong> {bankDetails?.beneficiary || "Not configured"}</p>
+                  <h4 className="font-semibold">{ui("Bank Transfer Details (")}{asset})</h4>
+                  <p><strong>{ui("Bank:")}</strong> {bankDetails?.name || ui("Not configured")}</p>
+                  <p><strong>{ui("Account Number:")}</strong> {bankDetails?.number || ui("Not configured")}</p>
+                  <p><strong>{ui("Beneficiary:")}</strong> {bankDetails?.beneficiary || ui("Not configured")}</p>
               </div>
             </div>
           )}
@@ -121,23 +124,23 @@ export default function DepositModal({ isOpen, onClose, onSubmit, settings }) {
           {method === 'usdt' && (
             <div className="space-y-4">
               <div>
-                <Label>Network</Label>
+                <Label>{ui("Network")}</Label>
                 <Select value={usdtNetwork} onValueChange={setUsdtNetwork}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="erc20">ERC-20 (Ethereum)</SelectItem>
+                    <SelectItem value="erc20">{ui("ERC-20 (Ethereum)")}</SelectItem>
                     <SelectItem value="trc20">TRC-20 (TRON)</SelectItem>
-                    <SelectItem value="sol">Solana</SelectItem>
+                    <SelectItem value="sol">{ui("Solana")}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
               <div className="p-4 bg-slate-100 rounded-lg space-y-3 text-center">
-                  <h4 className="font-semibold">Deposit USDT ({usdtNetwork.toUpperCase()})</h4>
+                  <h4 className="font-semibold">{ui("Deposit USDT (")}{usdtNetwork.toUpperCase()})</h4>
                   <div className="flex justify-center bg-white p-4 rounded-lg">
                     {selectedUsdtAddress !== "Not configured" ? (
-                      <img src={`https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${selectedUsdtAddress}`} alt="USDT Deposit QR Code" />
+                      <img src={`https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${selectedUsdtAddress}`} alt={ui("USDT Deposit QR Code")} />
                     ) : (
-                      <div className="w-40 h-40 flex items-center justify-center bg-gray-200 text-gray-500 text-sm">QR Not Available</div>
+                      <div className="w-40 h-40 flex items-center justify-center bg-gray-200 text-gray-500 text-sm">{ui("QR Not Available")}</div>
                     )}
                   </div>
                   <div className="flex items-center justify-between bg-white p-2 rounded-md">
@@ -146,19 +149,19 @@ export default function DepositModal({ isOpen, onClose, onSubmit, settings }) {
                   </div>
                   <p className="text-xs text-red-600 bg-red-50 p-2 rounded-md flex items-center gap-2">
                     <AlertCircle className="w-6 h-6 flex-shrink-0" />
-                    <span>{networkAlerts[usdtNetwork]} Sending other assets or using the wrong network will result in permanent loss.</span>
+                    <span>{networkAlerts[usdtNetwork]} {ui("Sending other assets or using the wrong network will result in permanent loss.")}</span>
                   </p>
               </div>
             </div>
           )}
 
           <div>
-            <Label htmlFor="amount">Amount ({asset})</Label>
+            <Label htmlFor="amount">{ui("Amount (")}{asset})</Label>
             <Input id="amount" type="number" value={amount} onChange={(e) => setAmount(e.target.value)} required />
           </div>
 
           <div>
-            <Label>Proof of Payment</Label>
+            <Label>{ui("Proof of Payment")}</Label>
             <div 
               onClick={handleUploadAreaClick}
               className="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-dashed rounded-md border-slate-300 cursor-pointer hover:border-blue-500 hover:bg-blue-50 transition-colors"
@@ -167,9 +170,9 @@ export default function DepositModal({ isOpen, onClose, onSubmit, settings }) {
                 <UploadCloud className="mx-auto h-12 w-12 text-slate-400" />
                 <div className="flex text-sm text-slate-600">
                   <span className="relative bg-white rounded-md font-medium text-blue-600 hover:text-blue-500 focus-within:outline-none">
-                    <span>Upload a file</span>
+                    <span>{ui("Upload a file")}</span>
                   </span>
-                  <p className="pl-1">or click to browse</p>
+                  <p className="pl-1">{ui("or click to browse")}</p>
                   <input 
                     ref={fileInputRef}
                     id="file-upload" 
@@ -180,7 +183,7 @@ export default function DepositModal({ isOpen, onClose, onSubmit, settings }) {
                     accept="image/png, image/jpeg, application/pdf"
                   />
                 </div>
-                <p className="text-xs text-slate-500">PNG, JPG, PDF up to 10MB</p>
+                <p className="text-xs text-slate-500">{ui("PNG, JPG, PDF up to 10MB")}</p>
               </div>
             </div>
             {proofOfPayment && (
@@ -192,9 +195,9 @@ export default function DepositModal({ isOpen, onClose, onSubmit, settings }) {
           </div>
 
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
+            <Button type="button" variant="outline" onClick={onClose}>{ui("Cancel")}</Button>
             <Button type="submit" disabled={!proofOfPayment || isSubmitting}>
-              {isSubmitting ? "Submitting..." : "Submit Deposit Request"}
+              {isSubmitting ? ui("Submitting...") : ui("Submit Deposit Request")}
             </Button>
           </DialogFooter>
         </form>

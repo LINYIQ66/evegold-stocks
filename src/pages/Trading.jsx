@@ -1,3 +1,4 @@
+import { useUi } from '@/components/common/LanguageProvider';
 import {useNavigate, Link} from 'react-router-dom'
 import {assetUrl} from '@/lib/assetDesk'
 import AssetArt from '@/components/common/AssetArt';
@@ -18,6 +19,7 @@ import GoldBullionNews from "@/components/trading/GoldBullionNews";
 import CryptoMarket from "@/components/trading/CryptoMarket";
 
 export default function Trading() {
+  const ui = useUi();
   const [user, setUser] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [prices, setPrices] = useState({});
@@ -109,7 +111,7 @@ export default function Trading() {
       }
     } catch (error) {
       const rejected=error?.response?.status===400
-      return {success:false,review:!rejected,error:rejected?error.response.data.error:'兑换状态未确认，请核对账单，勿重复提交。'}
+      return {success:false,review:!rejected,error:rejected?error.response.data.error:ui("兑换状态未确认，请核对账单，勿重复提交。")}
     }
   };
 
@@ -129,20 +131,20 @@ export default function Trading() {
         >
           <div>
             <h1 className="eve-title text-3xl md:text-4xl font-bold bg-gradient-to-r from-slate-900 to-blue-900 bg-clip-text text-transparent"><AssetArt page="Trading" size={52}/>
-              交易中心
+              {ui("交易中心")}
             </h1>
-            <p className="text-slate-600 mt-2">贵金属、外汇与加密资产</p>
+            <p className="text-slate-600 mt-2">{ui("贵金属、外汇与加密资产")}</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            {quoteStatus === 'error' && <Badge role="status" className="bg-amber-100 text-amber-900">报价暂不可用</Badge>}
+            {quoteStatus === 'error' && <Badge role="status" className="bg-amber-100 text-amber-900">{ui("报价暂不可用")}</Badge>}
             <Badge className="bg-blue-100 text-blue-800">
-              贵金属及加密资产兑换费率 0.5%
+              {ui("贵金属及加密资产兑换费率 0.5%")}
             </Badge>
           </div>
         </motion.div>
 
         <div className="eve-pills eve-switch md:hidden">
-          {[['market','贵金属'],['crypto','加密货币'],['fx','外汇'],['swap','兑换'],['chart','金价走势']].map(([key,title])=>
+          {[['market',ui("贵金属")],['crypto',ui("加密货币")],['fx',ui("外汇")],['swap',ui("兑换")],['chart',ui("金价走势")]].map(([key,title])=>
             <button key={key} aria-pressed={panel===key} onClick={()=>setPanel(key)}>{title}</button>)}
         </div>
         {/* Keep the swap form mounted across switches so drafts and results persist. */}
@@ -174,7 +176,7 @@ export default function Trading() {
 
         <div className={panel==="fx"?"mb-4 md:hidden":"hidden"}>
           {quoteStatus === 'loading'
-            ? <div role="status" aria-label="加载外汇行情" className="h-40 rounded-xl bg-slate-200 motion-safe:animate-pulse" />
+            ? <div role="status" aria-label={ui("加载外汇行情")} className="h-40 rounded-xl bg-slate-200 motion-safe:animate-pulse" />
             : <MarketOverview fx prices={prices} priceChanges={priceChanges} onSymbolClick={handleSymbolClick}/>}
         </div>
         <div className={panel==="crypto"?"":"hidden md:block"}><CryptoMarket coins={cryptoCoins} loading={cryptoLoading} onSelect={handleSymbolClick} /></div>
@@ -210,27 +212,27 @@ export default function Trading() {
           >
             <Card className="bg-gradient-to-r from-slate-900 to-teal-900 text-white border-0 shadow-lg flex-1 flex flex-col">
               <CardContent className="p-6 flex-1 flex flex-col">
-                <h3 className="text-lg font-bold mb-4">交易提示</h3>
+                <h3 className="text-lg font-bold mb-4">{ui("交易提示")}</h3>
                 <div className="space-y-3 text-blue-100 flex-1">
                   <div className="flex items-start gap-2">
                     <div className="w-2 h-2 bg-teal-300 rounded-full mt-2 flex-shrink-0" />
-                    <p className="text-sm">所有贵金属价格按金衡盎司（31.1克）计价</p>
+                    <p className="text-sm">{ui("所有贵金属价格按金衡盎司（31.1克）计价")}</p>
                   </div>
                   <div className="flex items-start gap-2">
                     <div className="w-2 h-2 bg-blue-300 rounded-full mt-2 flex-shrink-0" />
-                    <p className="text-sm">点击资产查看独立行情、持仓和交易明细</p>
+                    <p className="text-sm">{ui("点击资产查看独立行情、持仓和交易明细")}</p>
                   </div>
                   <div className="flex items-start gap-2">
                     <div className="w-2 h-2 bg-blue-300 rounded-full mt-2 flex-shrink-0" />
-                    <p className="text-sm">大额交易前请先关注价格走势</p>
+                    <p className="text-sm">{ui("大额交易前请先关注价格走势")}</p>
                   </div>
                   <div className="flex items-start gap-2">
                     <div className="w-2 h-2 bg-blue-300 rounded-full mt-2 flex-shrink-0" />
-                    <p className="text-sm">使用百分比按钮快速分配余额</p>
+                    <p className="text-sm">{ui("使用百分比按钮快速分配余额")}</p>
                   </div>
                   <div className="flex items-start gap-2">
                     <div className="w-2 h-2 bg-blue-300 rounded-full mt-2 flex-shrink-0" />
-                    <p className="text-sm">贵金属、加密货币及外汇兑换均收取 0.5% 手续费；双向兑换均从到账资产中扣除</p>
+                    <p className="text-sm">{ui("贵金属、加密货币及外汇兑换均收取 0.5% 手续费；双向兑换均从到账资产中扣除")}</p>
                   </div>
                 </div>
               </CardContent>
@@ -249,10 +251,10 @@ export default function Trading() {
           <Card className="mb-8 bg-white border-0 shadow-lg">
           <CardContent className="p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
-              <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2"><Coins className="w-5 h-5" />以太坊 RWA 发币</h2>
-              <p className="text-sm text-slate-600 mt-1">填写项目介绍后，用自己的钱包在 Sepolia 部署 ERC-20 合约并铸造。支持贵金属、大宗商品、房地产、基金国债和自定义项目。当前不要求 KYC。</p>
+              <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2"><Coins className="w-5 h-5" />{ui("以太坊 RWA 发币")}</h2>
+              <p className="text-sm text-slate-600 mt-1">{ui("填写项目介绍后，用自己的钱包在 Sepolia 部署 ERC-20 合约并铸造。支持贵金属、大宗商品、房地产、基金国债和自定义项目。当前不要求 KYC。")}</p>
             </div>
-            <Link to="/RwaIssuance" className="inline-flex items-center justify-center rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800">进入发币</Link>
+            <Link to="/RwaIssuance" className="inline-flex items-center justify-center rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800">{ui("进入发币")}</Link>
           </CardContent>
         </Card>
         </motion.div>

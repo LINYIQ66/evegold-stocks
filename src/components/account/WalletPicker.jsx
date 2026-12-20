@@ -1,3 +1,4 @@
+import { useUi } from '@/components/common/LanguageProvider';
 import {useLanguage} from '@/components/common/LanguageProvider'
 import React, { useEffect, useState } from 'react'
 import { ArrowUpRight, Check, Copy, Smartphone, Wallet } from 'lucide-react'
@@ -7,6 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { walletDestination, watchWallets } from '@/lib/walletDiscovery'
 
 export default function WalletPicker({ children, onSelect, page = 'Account' }) {
+  const ui = useUi();
   const {copy}=useLanguage()
   const [open, setOpen] = useState(false)
   const [wallets, setWallets] = useState([])
@@ -48,7 +50,7 @@ export default function WalletPicker({ children, onSelect, page = 'Account' }) {
         </div>}
         <div className="space-y-3 rounded-xl border border-teal-100 bg-teal-50/60 p-3">
           <div className="hidden justify-center sm:flex">
-            <QRCodeSVG value={deepLink} size={148} marginSize={4} level="M" title="扫码在 MetaMask 打开 EVE 官网" />
+            <QRCodeSVG value={deepLink} size={148} marginSize={4} level="M" title={ui("扫码在 MetaMask 打开 EVE 官网")} />
           </div>
           <Button asChild className="h-11 w-full rounded-xl bg-teal-700 text-white hover:bg-teal-800">
             <a href={deepLink} referrerPolicy="no-referrer" rel="noopener noreferrer"><Smartphone aria-hidden="true" />{copy('在 MetaMask 中打开','Open in MetaMask','Buka di MetaMask','Mở trong MetaMask','เปิดใน MetaMask')}<ArrowUpRight aria-hidden="true" /></a>

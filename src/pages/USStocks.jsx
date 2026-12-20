@@ -1,3 +1,4 @@
+import { useUi } from '@/components/common/LanguageProvider';
 import StockPicker from '@/components/usstocks/StockPicker'
 import {useNavigate,useSearchParams} from 'react-router-dom'
 import {assetUrl,instrument} from '@/lib/assetDesk'
@@ -20,6 +21,7 @@ import UraniumHub from "@/components/usstocks/uranium/UraniumHub";
 import { getAlpacaPrices } from "@/functions/getAlpacaPrices";
 
 export default function USStocks() {
+  const ui = useUi();
   const [params]=useSearchParams()
   const initial=instrument(params.get('symbol'))
   const selectedSymbol=initial?.type==='stock'?initial.symbol:'AAPL'
@@ -87,12 +89,12 @@ export default function USStocks() {
         <header className="eve-stock-head engraving rounded-2xl p-5 sm:px-7 mb-4">
           <p className="text-xs tracking-widest text-amber-200">EVEGOLD　/　US MARKETS</p>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2 mt-2">
-            <h1 className="eve-title text-2xl font-semibold"><AssetArt page="USStocks" size={46}/>美股交易</h1>
-            <button aria-label={selectedSymbol+" 详情"} onClick={()=>openAsset(selectedSymbol)} className="text-xl font-bold underline underline-offset-4"><span className="hidden md:inline">{selectedSymbol}　</span>{livePrice ? '$' + livePrice.toFixed(2) : '—'}</button>
+            <h1 className="eve-title text-2xl font-semibold"><AssetArt page="USStocks" size={46}/>{ui("美股交易")}</h1>
+            <button aria-label={selectedSymbol+(" " + ui("详情"))} onClick={()=>openAsset(selectedSymbol)} className="text-xl font-bold underline underline-offset-4"><span className="hidden md:inline">{selectedSymbol}　</span>{livePrice ? '$' + livePrice.toFixed(2) : '—'}</button>
             <StockPicker user={user} symbol={selectedSymbol} overview/>
-            <button className="md:hidden ml-auto text-sm rounded-xl bg-white/15 px-3 py-2" aria-expanded={showChart} onClick={()=>setShowChart(!showChart)}>{showChart?"收起走势":"走势图"}</button>
+            <button className="md:hidden ml-auto text-sm rounded-xl bg-white/15 px-3 py-2" aria-expanded={showChart} onClick={()=>setShowChart(!showChart)}>{showChart?ui("收起走势"):ui("走势图")}</button>
           </div>
-          <p className="text-sm text-slate-200 mt-2">选择下方代码，查看资产介绍、持仓并交易 · 0.1% 手续费</p>
+          <p className="text-sm text-slate-200 mt-2">{ui("选择下方代码，查看资产介绍、持仓并交易 · 0.1% 手续费")}</p>
         </header>
 
         {/* Chart + Market List */}

@@ -37,7 +37,7 @@ const profiles={
   EVE:'平台交易奖励。可查看余额和奖励流水，暂不支持兑换。'
 }
 export const display=s=>s.replace(/^CRYPTO_/,'')
-export function instrument(raw){
+export function instrument(raw,ui=value=>value){
   const symbol=String(raw||'').toUpperCase()
   if(!/^(?:CRYPTO_[A-Z0-9]{2,15}|[A-Z][A-Z0-9.-]{0,14})$/.test(symbol)||['XAU','XAG','CHF','CNY','SKHYV','CRYPTO_USDT','CONSTRUCTOR'].includes(symbol))return null
   const type=kind(symbol)
@@ -48,7 +48,7 @@ export function instrument(raw){
   return {symbol,type,label,unit,art,key:symbol.toLowerCase(),name:names[symbol],intro:profiles[symbol]||({
     stock:'美国上市股票或交易所交易基金。下单前请核对证券代码与名称。',
     crypto:'数字资产以代币数量记账。留意流动性和价格波动，停牌或缺少报价时无法兑换。',
-    cash:(names[symbol]||symbol)+'以原币记账，折算美元用于比较市值。兑换按两种货币的美元价格换算。'+(symbol==='CNH'?'平台采用 CNY 参考汇率。':'')
+    cash:ui('以原币记账，折算美元用于比较市值。兑换按两种货币的美元价格换算。')+(symbol==='CNH'?' '+ui('平台采用 CNY 参考汇率。'):'')
   })[type]}
 }
 export const assetUrl=s=>'/Asset/'+encodeURIComponent(String(s).toUpperCase())

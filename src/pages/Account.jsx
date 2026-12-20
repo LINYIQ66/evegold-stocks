@@ -1,3 +1,4 @@
+import { useUi } from '@/components/common/LanguageProvider';
 import { walletOperation } from '@/lib/walletOperation';
 import React, { useState, useEffect } from "react";
 import { getUserTransactions } from "@/functions/getUserTransactions";
@@ -27,6 +28,7 @@ import CryptoCollateralDashboard from '@/components/account/CryptoCollateralDash
 import { useLanguage } from "@/components/common/LanguageProvider";
 
 export default function Account() {
+  const ui = useUi();
   const [user, setUser] = useState(null);
   const [transactions, setTransactions] = useState([]);
   const [physicalRedemptions, setPhysicalRedemptions] = useState([]);
@@ -263,7 +265,7 @@ export default function Account() {
           
           <Tabs defaultValue="kyc" className="space-y-0">
             <TabsList onFocus={e=>e.target.scrollIntoView({inline:"nearest",block:"nearest"})} className="eve-sections inline-flex flex-wrap gap-2 bg-white w-full p-4 rounded-xl border border-slate-200 shadow-sm mb-12 md:mb-8">
-                <TabsTrigger value="kyc" className="data-[state=active]:bg-blue-100 data-[state=active]:text-blue-700 data-[state=inactive]:bg-slate-100 data-[state=inactive]:text-slate-600 text-xs md:text-sm px-3 md:px-4 py-2 rounded-lg transition-all hover:bg-blue-50"><UserCheck className="w-3 h-3 md:w-4 md:h-4 mr-1" />KYC</TabsTrigger>
+                <TabsTrigger value="kyc" className="data-[state=active]:bg-blue-100 data-[state=active]:text-blue-700 data-[state=inactive]:bg-slate-100 data-[state=inactive]:text-slate-600 text-xs md:text-sm px-3 md:px-4 py-2 rounded-lg transition-all hover:bg-blue-50"><UserCheck className="w-3 h-3 md:w-4 md:h-4 mr-1" />{ui("KYC")}</TabsTrigger>
                 <TabsTrigger value="inventory" className="data-[state=active]:bg-green-100 data-[state=active]:text-green-700 data-[state=inactive]:bg-slate-100 data-[state=inactive]:text-slate-600 text-xs md:text-sm px-3 md:px-4 py-2 rounded-lg transition-all hover:bg-green-50"><Package className="w-3 h-3 md:w-4 md:h-4 mr-1" />{copy('实物库存','Inventory','Inventaris','Kho','สินค้าคงคลัง')}</TabsTrigger>
                 <TabsTrigger value="funds" className="data-[state=active]:bg-purple-100 data-[state=active]:text-purple-700 data-[state=inactive]:bg-slate-100 data-[state=inactive]:text-slate-600 text-xs md:text-sm px-3 md:px-4 py-2 rounded-lg transition-all hover:bg-purple-50"><UserIcon className="w-3 h-3 md:w-4 md:h-4 mr-1" />{copy('资金','Funds','Dana','Vốn','เงินทุน')}</TabsTrigger>
                 <TabsTrigger value="activity" className="data-[state=active]:bg-orange-100 data-[state=active]:text-orange-700 data-[state=inactive]:bg-slate-100 data-[state=inactive]:text-slate-600 text-xs md:text-sm px-3 md:px-4 py-2 rounded-lg transition-all hover:bg-orange-50"><Activity className="w-3 h-3 md:w-4 md:h-4 mr-1" />{copy('活动记录','Activity','Aktivitas','Hoạt động','กิจกรรม')}</TabsTrigger>

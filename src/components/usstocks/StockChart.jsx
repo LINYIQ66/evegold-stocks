@@ -1,3 +1,4 @@
+import { useUi } from '@/components/common/LanguageProvider';
 import React, { useEffect, useRef, memo } from "react";
 import { Card } from "@/components/ui/card";
 
@@ -33,6 +34,7 @@ const STOCK_TV_MAP = {
 };
 
 function StockChart({ symbol = "AAPL" }) {
+  const ui = useUi();
   const container = useRef();
   const ticker = chartTicker(symbol);
 
@@ -60,7 +62,7 @@ function StockChart({ symbol = "AAPL" }) {
       hide_volume: false,
       hotlist: false,
       interval: "D",
-      locale: "en",
+      locale: ui.chartLocale,
       save_image: true,
       style: "1",
       symbol: tvSymbol,
@@ -78,9 +80,9 @@ function StockChart({ symbol = "AAPL" }) {
     if (container.current) {
       container.current.appendChild(script);
     }
-  }, [ticker]);
+  }, [ticker,ui]);
 
-  if (!ticker) return <p role="status">Chart unavailable · 无法加载图表</p>;
+  if (!ticker) return <p role="status">{ui("Chart unavailable · 无法加载图表")}</p>;
 
   return (
     <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-lg p-2 h-full">
@@ -95,7 +97,7 @@ function StockChart({ symbol = "AAPL" }) {
         />
         <div className="tradingview-widget-copyright" style={{ zIndex: 10, position: "relative" }}>
           <a href="https://www.tradingview.com/" rel="noopener nofollow" target="_blank">
-            <span className="blue-text">Track all markets on TradingView</span>
+            <span className="blue-text">{ui("Track all markets on TradingView")}</span>
           </a>
         </div>
       </div>

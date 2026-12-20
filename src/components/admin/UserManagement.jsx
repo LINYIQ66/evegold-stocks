@@ -1,3 +1,4 @@
+import { useUi } from '@/components/common/LanguageProvider';
 import {positions} from '../../../base44/shared/statement.js';
 import React, { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -10,6 +11,7 @@ import { motion } from "framer-motion";
 import SendPasswordReset from "@/components/admin/SendPasswordReset";
 
 export default function UserManagement({ users, isLoading }) {
+  const ui = useUi();
   const [searchTerm, setSearchTerm] = useState("");
 
   const filteredUsers = users.filter(user => 
@@ -63,13 +65,13 @@ export default function UserManagement({ users, isLoading }) {
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <CardTitle className="flex items-center gap-2">
             <Users className="w-5 h-5 text-blue-600" />
-            User Management ({filteredUsers.length})
+            {ui("User Management (")}{filteredUsers.length})
           </CardTitle>
           
           <div className="relative">
             <Search className="w-4 h-4 absolute left-3 top-3 text-slate-400" />
             <Input
-              placeholder="Search users..."
+              placeholder={ui("Search users...")}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="pl-9 w-64"
@@ -82,13 +84,13 @@ export default function UserManagement({ users, isLoading }) {
           <Table>
             <TableHeader>
               <TableRow className="bg-slate-50">
-                <TableHead>User</TableHead>
-                <TableHead>Role</TableHead>
-                <TableHead>KYC Status</TableHead>
-                <TableHead>持仓种类</TableHead>
-                <TableHead>Registration Date</TableHead>
-                <TableHead>Last Active</TableHead>
-                <TableHead>密码</TableHead>
+                <TableHead>{ui("User")}</TableHead>
+                <TableHead>{ui("Role")}</TableHead>
+                <TableHead>{ui("KYC Status")}</TableHead>
+                <TableHead>{ui("持仓种类")}</TableHead>
+                <TableHead>{ui("Registration Date")}</TableHead>
+                <TableHead>{ui("Last Active")}</TableHead>
+                <TableHead>{ui("密码")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -121,13 +123,13 @@ export default function UserManagement({ users, isLoading }) {
                       ) : (
                         <User className="w-3 h-3" />
                       )}
-                      {user.role || 'user'}
+                      {user.role || ui("user")}
                     </Badge>
                   </TableCell>
                   
                   <TableCell>
                     <Badge className={`${getKYCStatusColor(user.kyc_status)} border capitalize`}>
-                      {user.kyc_status || 'not_started'}
+                      {ui.status(user.kyc_status || 'not_started')}
                     </Badge>
                   </TableCell>
                   
@@ -136,7 +138,7 @@ export default function UserManagement({ users, isLoading }) {
                   </TableCell>
                   
                   <TableCell className="font-mono text-sm">
-                    {format(new Date(user.created_date), 'MMM d, yyyy')}
+                    {ui.date(user.created_date,true)}
                   </TableCell>
                   
                   <TableCell className="font-mono text-sm text-slate-600">
@@ -155,8 +157,8 @@ export default function UserManagement({ users, isLoading }) {
         {filteredUsers.length === 0 && (
           <div className="text-center py-12">
             <Users className="w-12 h-12 text-slate-400 mx-auto mb-4" />
-            <h3 className="text-lg font-semibold text-slate-900 mb-2">No Users Found</h3>
-            <p className="text-slate-600">Try adjusting your search terms.</p>
+            <h3 className="text-lg font-semibold text-slate-900 mb-2">{ui("No Users Found")}</h3>
+            <p className="text-slate-600">{ui("Try adjusting your search terms.")}</p>
           </div>
         )}
       </CardContent>
