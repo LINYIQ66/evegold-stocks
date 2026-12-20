@@ -54,6 +54,7 @@ export function canAccessPage(role, pageName) {
   if (!role) return false;
   const access = ROLE_PAGE_ACCESS[role];
   if (!access) return false;
+  if (pageName==='PrivateMarkets') return true;
   if (access.includes('*')) return true;
   return access.includes(pageName);
 }

@@ -1,0 +1,72 @@
+{
+  "name": "FinanceApplication",
+  "type": "object",
+  "properties": {
+    "owner_id": {
+      "type": "string"
+    },
+    "contact": {
+      "type": "string"
+    },
+    "request_key": {
+      "type": "string"
+    },
+    "stage": {
+      "type": "string"
+    },
+    "revision": {
+      "type": "integer"
+    },
+    "title": {
+      "type": "string"
+    },
+    "sector": {
+      "type": "string"
+    },
+    "region": {
+      "type": "string"
+    },
+    "currency": {
+      "type": "string"
+    },
+    "amount": {
+      "type": "number"
+    },
+    "payload": {
+      "type": "object"
+    },
+    "valuation": {
+      "type": "object"
+    },
+    "analysis": {
+      "type": "object"
+    },
+    "attachments": {
+      "type": "object"
+    },
+    "events": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "ai_count": {
+      "type": "integer"
+    },
+    "upload_count": {
+      "type": "integer"
+    }
+  },
+  "required": [
+    "owner_id",
+    "request_key",
+    "revision",
+    "stage"
+  ],
+  "rls": {
+    "create": false,
+    "read": false,
+    "update": false,
+    "delete": false
+  }
+}

@@ -1,3 +1,4 @@
+import {lazy,Suspense} from 'react'
 import AssetDetail from '@/pages/AssetDetail';
 import GuestAccountGate from '@/components/account/GuestAccountGate';
 import { Toaster } from "@/components/ui/toaster"
@@ -14,6 +15,7 @@ import AboutUs from '@/pages/AboutUs';
 import Privacy from '@/pages/Privacy';
 import Terms from '@/pages/Terms';
 
+const PrivateMarkets=lazy(()=>import('@/components/private/PrivateMarkets'))
 const { Pages, Layout, mainPage } = pagesConfig;
 const mainPageKey = mainPage ?? Object.keys(Pages)[0];
 const MainPage = mainPageKey ? Pages[mainPageKey] : <></>;
@@ -57,13 +59,14 @@ const AuthenticatedApp = () => {
   }
 
   // Keep the public Home and guides accessible outside the wallet.
-  if (!isAuthenticated && (/^\/Asset\//i.test(pathname) || ['/', '/wallet', '/account', '/rwaissuance'].includes(pathname.toLowerCase().replace(/\/$/, '') || '/'))) {
+  if (!isAuthenticated && (/^\/Asset\//i.test(pathname) || ['/', '/wallet', '/account', '/rwaissuance','/privatemarkets'].includes(pathname.toLowerCase().replace(/\/$/, '') || '/'))) {
     return <GuestAccountGate onLogin={navigateToLogin} />
   }
 
   // Render the main app
   return (
     <Routes>
+      <Route path="/PrivateMarkets" element={<LayoutWrapper currentPageName="PrivateMarkets"><Suspense fallback={<div className="p-6" role="status">EVE · Private Markets …</div>}><PrivateMarkets /></Suspense></LayoutWrapper>} />
       <Route path="/Asset/:symbol" element={<LayoutWrapper currentPageName="AssetDetail"><AssetDetail /></LayoutWrapper>} />
       <Route path="/" element={
         <LayoutWrapper currentPageName={mainPageKey}>

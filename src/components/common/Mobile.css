@@ -149,3 +149,5 @@
  .eve-quote em{min-width:55px;font-size:11px}
  .eve-stock-head button.underline{font-size:14px}
 }
+
+@media(max-width:767px){.eve-dock a{min-width:0;overflow-wrap:anywhere}.eve-dock a[data-route="PrivateMarkets"]{font-size:11px}}

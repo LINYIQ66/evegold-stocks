@@ -1,3 +1,4 @@
+import {Link as MarketLink} from 'react-router-dom'
 import { walletOperation } from '@/lib/walletOperation';
 import React, { useState, useEffect } from "react";
 import { User, Transaction, Loan, AuditLog, FundRequest, SystemSetting, PhysicalProduct, PhysicalRedemption, SupportTicket } from "@/entities/all"; // Added SupportTicket
@@ -251,6 +252,7 @@ export default function Admin() {
           <div>
             <h1 className="text-3xl md:text-4xl font-bold bg-gradient-to-r from-slate-900 to-blue-900 bg-clip-text text-transparent">Admin Dashboard</h1>
             <p className="text-slate-600 mt-2">Monitor and manage platform operations</p>
+            <MarketLink className="inline-flex px-4 py-2 mt-3 rounded-xl bg-teal-800 text-white" to="/PrivateMarkets?tab=review">私人市场 · 融资审核 / Review →</MarketLink>
           </div>
           <div className="flex items-center gap-3">
             <Badge className="bg-blue-100 text-blue-800">{metrics.totalUsers} Users</Badge>

@@ -21,6 +21,7 @@ import {
   BarChart2,
   Code2,
   Building2,
+  Globe2,
   Coins
 } from "lucide-react";
 import {
@@ -177,6 +178,7 @@ const AppLayout = ({ children, page }) => {
     { title: t('sidebar.home'), url: createPageUrl("Home"), icon: Home, page: 'Home' },
     { title: t('sidebar.wallet'), url: createPageUrl("Wallet"), icon: Wallet, page: 'Wallet' },
     { title: t('sidebar.trading'), url: createPageUrl("Trading"), icon: ArrowLeftRight, page: 'Trading' },
+    { title: language==='zh'?'私人市场':'Private Markets', url:'/PrivateMarkets', icon:Globe2, page:'PrivateMarkets' },
     { title: t('sidebar.rwa_issuance'), url: createPageUrl("RwaIssuance"), icon: Coins, page: 'RwaIssuance' },
     { title: t('sidebar.physical'), url: createPageUrl("Physical"), icon: Package, page: 'Physical' },
     { title: t('sidebar.loan'), url: createPageUrl("Lending"), icon: Banknote, page: 'Lending' },

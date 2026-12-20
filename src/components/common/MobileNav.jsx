@@ -1,13 +1,13 @@
 import React, { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { ArrowUpRight, Search, Headphones, ChartNoAxesCombined, Wallet, ArrowLeftRight, Landmark, CircleUserRound, House } from 'lucide-react'
+import { ArrowUpRight, Search, Globe2, Headphones, ChartNoAxesCombined, Wallet, ArrowLeftRight, Landmark, CircleUserRound, House } from 'lucide-react'
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { SidebarTrigger } from '@/components/ui/sidebar'
 import { assetUrl, instrument, display, stockList } from '@/lib/assetDesk'
 import { useLanguage } from './LanguageProvider'
 import './Mobile.css'
 
-const icons = { Home: House, Wallet, Trading: ArrowLeftRight, USStocks: ChartNoAxesCombined, Lending: Landmark, Account: CircleUserRound }
+const icons = { PrivateMarkets:Globe2, Home: House, Wallet, Trading: ArrowLeftRight, USStocks: ChartNoAxesCombined, Lending: Landmark, Account: CircleUserRound }
 const assets = ['GOLD','CRYPTO_BTC','CRYPTO_ETH','USDT','SILVER','PLATINUM','PALLADIUM','USD','SGD','EUR','HKD','JPY','GBP','AUD','CAD','CNH','EVE']
 const equities = ['NVDA','AAPL','TSLA','MSFT','AMZN','META','GOOGL','PLTR','INTC','HOOD','CRWV','SPY','QQQ'].map(symbol=>({symbol}))
 const letters = { BTC:'₿', ETH:'♦', GOLD:'Au', SILVER:'Ag', PLATINUM:'Pt', PALLADIUM:'Pd', USD:'$', USDT:'₮', EUR:'€', GBP:'£', JPY:'¥' }
@@ -57,14 +57,14 @@ export function MobileHeader({ user, onSupport }) {
 export function MobileNav({items,page,user}) {
   const {pathname} = useLocation()
   const current = page==='AssetDetail' ? (instrument(pathname.split('/').pop())?.type==='stock'?'USStocks':'Trading') : page
-  const routes = [user?'Wallet':'Home','USStocks','Trading','Lending','Account']
+  const routes = [user?'Wallet':'Home','USStocks','Trading','PrivateMarkets','Lending','Account']
   return <nav aria-label="EVE Finance" className="eve-dock md:hidden">
     {routes.map(route=>{
       const item = items.find(i=>i.page===route)
       const Icon = icons[route]
       return item && <Link key={route} to={item.url} aria-current={current===route?'page':undefined} data-route={route}
         onClick={()=>{window.scrollTo(0,0);document.querySelector(".eve-page")?.scrollTo(0,0)}}>
-        <span><Icon size={22} strokeWidth={current===route?2.45:1.85}/></span>{item.title}
+        <span><Icon size={22} strokeWidth={current===route?2.45:1.85}/></span>{route==="PrivateMarkets"&&item.title==="Private Markets"?"Private":item.title}
       </Link>
     })}
   </nav>
