@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, memo } from "react";
 import { Card } from "@/components/ui/card";
 
+import { chartTicker } from "./chartTicker";
+
 const STOCK_TV_MAP = {
   AAPL:   "NASDAQ:AAPL",
   MSFT:   "NASDAQ:MSFT",
@@ -32,9 +34,11 @@ const STOCK_TV_MAP = {
 
 function StockChart({ symbol = "AAPL" }) {
   const container = useRef();
+  const ticker = chartTicker(symbol);
 
   useEffect(() => {
-    const tvSymbol = STOCK_TV_MAP[symbol] || symbol;
+    if (!ticker) return;
+    const tvSymbol = Object.hasOwn(STOCK_TV_MAP, ticker) ? STOCK_TV_MAP[ticker] : ticker;
 
     if (container.current) {
       while (container.current.firstChild) {
@@ -46,7 +50,7 @@ function StockChart({ symbol = "AAPL" }) {
     script.src = "https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js";
     script.type = "text/javascript";
     script.async = true;
-    script.innerHTML = JSON.stringify({
+    script.textContent = JSON.stringify({
       allow_symbol_change: false,
       calendar: false,
       details: false,
@@ -74,7 +78,9 @@ function StockChart({ symbol = "AAPL" }) {
     if (container.current) {
       container.current.appendChild(script);
     }
-  }, [symbol]);
+  }, [ticker]);
+
+  if (!ticker) return <p role="status">Chart unavailable · 无法加载图表</p>;
 
   return (
     <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-lg p-2 h-full">

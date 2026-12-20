@@ -12,7 +12,7 @@ function TradingViewChart({ symbol = "OANDA:XAUUSD" }) {
       "PLATINUM": "TVC:PLATINUM",
       "PALLADIUM": "TVC:PALLADIUM"
     };
-    return symbolMap[symbol] || "OANDA:XAUUSD";
+    return Object.hasOwn(symbolMap, symbol) ? symbolMap[symbol] : "OANDA:XAUUSD";
   };
 
   useEffect(() => {
@@ -20,7 +20,7 @@ function TradingViewChart({ symbol = "OANDA:XAUUSD" }) {
     script.src = "https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js";
     script.type = "text/javascript";
     script.async = true;
-    script.innerHTML = JSON.stringify({
+    script.textContent = JSON.stringify({
       "allow_symbol_change": false,
       "calendar": false,
       "details": false,
