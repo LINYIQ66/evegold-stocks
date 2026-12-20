@@ -1,3 +1,4 @@
+import { useLanguage } from '@/components/common/LanguageProvider'
 import {Link as MarketLink} from 'react-router-dom'
 import { walletOperation } from '@/lib/walletOperation';
 import React, { useState, useEffect } from "react";
@@ -25,6 +26,7 @@ import RecruitmentApplications from '@/components/admin/RecruitmentApplications'
 import ComputeInquiries from '@/components/admin/ComputeInquiries';
 
 export default function Admin() {
+  const {copy}=useLanguage()
   const [adminUser, setAdminUser] = useState(null);
   const [users, setUsers] = useState([]);
   const [transactions, setTransactions] = useState([]);
@@ -250,39 +252,39 @@ export default function Admin() {
       <div className="max-w-7xl mx-auto">
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }} className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
           <div>
-            <h1 className="text-3xl md:text-4xl font-bold bg-gradient-to-r from-slate-900 to-blue-900 bg-clip-text text-transparent">Admin Dashboard</h1>
-            <p className="text-slate-600 mt-2">Monitor and manage platform operations</p>
-            <MarketLink className="inline-flex px-4 py-2 mt-3 rounded-xl bg-teal-800 text-white" to="/PrivateMarkets?tab=review">私人市场 · 项目与发布管理 / Issuer admin →</MarketLink>
+            <h1 className="text-3xl md:text-4xl font-bold bg-gradient-to-r from-slate-900 to-blue-900 bg-clip-text text-transparent">{copy("管理后台","Admin Dashboard","Dasbor admin","Bảng quản trị","แผงผู้ดูแล")}</h1>
+            <p className="text-slate-600 mt-2">{copy("监控和管理平台业务","Monitor and manage platform operations","Pantau dan kelola operasional","Theo dõi và quản lý hoạt động","ติดตามและจัดการระบบ")}</p>
+            <MarketLink className="inline-flex px-4 py-2 mt-3 rounded-xl bg-teal-800 text-white" to="/PrivateMarkets?tab=review">{copy("项目与发布管理","Issuer admin","Pengelolaan proyek","Quản lý dự án","จัดการโครงการ")} →</MarketLink>
           </div>
           <div className="flex items-center gap-3">
-            <Badge className="bg-blue-100 text-blue-800">{metrics.totalUsers} Users</Badge>
-            <Badge className="bg-green-100 text-green-800">${metrics.totalVolume.toFixed(0)} Volume</Badge>
+            <Badge className="bg-blue-100 text-blue-800">{metrics.totalUsers} <span>{copy("用户","Users","Pengguna","Người dùng","ผู้ใช้")}</span></Badge>
+            <Badge className="bg-green-100 text-green-800">${metrics.totalVolume.toFixed(0)} <span>{copy("成交额","Volume","Volume","Giá trị","มูลค่า")}</span></Badge>
           </div>
         </motion.div>
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.1 }} className="grid md:grid-cols-5 gap-6 mb-8">
-          <Card className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white border-0 shadow-lg"><CardContent className="p-6"><div className="flex items-center justify-between"><div><p className="text-blue-100 mb-2">Total Users</p><p className="text-3xl font-bold">{metrics.totalUsers}</p></div><Users className="w-8 h-8 text-blue-200" /></div></CardContent></Card>
-          <Card className="bg-gradient-to-r from-yellow-600 to-orange-600 text-white border-0 shadow-lg"><CardContent className="p-6"><div className="flex items-center justify-between"><div><p className="text-yellow-100 mb-2">Pending KYC</p><p className="text-3xl font-bold">{metrics.pendingKYC}</p></div><AlertTriangle className="w-8 h-8 text-yellow-200" /></div></CardContent></Card>
-          <Card className="bg-gradient-to-r from-green-600 to-emerald-600 text-white border-0 shadow-lg"><CardContent className="p-6"><div className="flex items-center justify-between"><div><p className="text-green-100 mb-2">Total Volume</p><p className="text-2xl font-bold">${metrics.totalVolume.toFixed(0)}</p></div><TrendingUp className="w-8 h-8 text-green-200" /></div></CardContent></Card>
-          <Card className="bg-gradient-to-r from-purple-600 to-violet-600 text-white border-0 shadow-lg"><CardContent className="p-6"><div className="flex items-center justify-between"><div><p className="text-purple-100 mb-2">Total Fees</p><p className="text-2xl font-bold">${metrics.totalFees.toFixed(2)}</p></div><FileText className="w-8 h-8 text-purple-200" /></div></CardContent></Card>
-          <Card className="bg-gradient-to-r from-red-600 to-pink-600 text-white border-0 shadow-lg"><CardContent className="p-6"><div className="flex items-center justify-between"><div><p className="text-red-100 mb-2">Active Loans</p><p className="text-3xl font-bold">{metrics.activeLoans}</p></div><Settings className="w-8 h-8 text-red-200" /></div></CardContent></Card>
-          <Card className="bg-gradient-to-r from-cyan-600 to-sky-600 text-white border-0 shadow-lg"><CardContent className="p-6"><div className="flex items-center justify-between"><div><p className="text-cyan-100 mb-2">Pending Deposits</p><p className="text-3xl font-bold">{metrics.pendingDeposits}</p></div><Landmark className="w-8 h-8 text-cyan-200" /></div></CardContent></Card>
+          <Card className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white border-0 shadow-lg"><CardContent className="p-6"><div className="flex items-center justify-between"><div><p className="text-blue-100 mb-2">{copy("用户总数","Total Users","Total pengguna","Tổng người dùng","ผู้ใช้ทั้งหมด")}</p><p className="text-3xl font-bold">{metrics.totalUsers}</p></div><Users className="w-8 h-8 text-blue-200" /></div></CardContent></Card>
+          <Card className="bg-gradient-to-r from-yellow-600 to-orange-600 text-white border-0 shadow-lg"><CardContent className="p-6"><div className="flex items-center justify-between"><div><p className="text-yellow-100 mb-2">{copy("待审核身份","Pending KYC","KYC tertunda","KYC chờ duyệt","รอยืนยันตัวตน")}</p><p className="text-3xl font-bold">{metrics.pendingKYC}</p></div><AlertTriangle className="w-8 h-8 text-yellow-200" /></div></CardContent></Card>
+          <Card className="bg-gradient-to-r from-green-600 to-emerald-600 text-white border-0 shadow-lg"><CardContent className="p-6"><div className="flex items-center justify-between"><div><p className="text-green-100 mb-2">{copy("总成交额","Total Volume","Total transaksi","Tổng giá trị giao dịch","ยอดซื้อขายรวม")}</p><p className="text-2xl font-bold">${metrics.totalVolume.toFixed(0)}</p></div><TrendingUp className="w-8 h-8 text-green-200" /></div></CardContent></Card>
+          <Card className="bg-gradient-to-r from-purple-600 to-violet-600 text-white border-0 shadow-lg"><CardContent className="p-6"><div className="flex items-center justify-between"><div><p className="text-purple-100 mb-2">{copy("手续费总额","Total Fees","Total biaya","Tổng phí","ค่าธรรมเนียมรวม")}</p><p className="text-2xl font-bold">${metrics.totalFees.toFixed(2)}</p></div><FileText className="w-8 h-8 text-purple-200" /></div></CardContent></Card>
+          <Card className="bg-gradient-to-r from-red-600 to-pink-600 text-white border-0 shadow-lg"><CardContent className="p-6"><div className="flex items-center justify-between"><div><p className="text-red-100 mb-2">{copy("活跃贷款","Active Loans","Pinjaman aktif","Khoản vay đang hoạt động","สินเชื่อคงค้าง")}</p><p className="text-3xl font-bold">{metrics.activeLoans}</p></div><Settings className="w-8 h-8 text-red-200" /></div></CardContent></Card>
+          <Card className="bg-gradient-to-r from-cyan-600 to-sky-600 text-white border-0 shadow-lg"><CardContent className="p-6"><div className="flex items-center justify-between"><div><p className="text-cyan-100 mb-2">{copy("待处理入金","Pending Deposits","Setoran tertunda","Tiền nạp chờ xử lý","รอฝากเงิน")}</p><p className="text-3xl font-bold">{metrics.pendingDeposits}</p></div><Landmark className="w-8 h-8 text-cyan-200" /></div></CardContent></Card>
         </motion.div>
         <Tabs defaultValue="kyc" className="space-y-8">
           <TabsList className="flex h-auto w-full flex-wrap bg-white shadow-lg">
             <TabsTrigger value="kyc" className="data-[state=active]:bg-blue-600 data-[state=active]:text-white"><FileText className="w-4 h-4 mr-2" />KYC</TabsTrigger>
-            <TabsTrigger value="funds" className="data-[state=active]:bg-blue-600 data-[state=active]:text-white"><Landmark className="w-4 h-4 mr-2" />Funds</TabsTrigger>
-            <TabsTrigger value="tickets" className="data-[state=active]:bg-blue-600 data-[state=active]:text-white"><MessageSquare className="w-4 h-4 mr-2" />Tickets</TabsTrigger>
-            <TabsTrigger value="deliveries" className="data-[state=active]:bg-blue-600 data-[state=active]:text-white"><Truck className="w-4 h-4 mr-2" />Deliveries</TabsTrigger>
-            <TabsTrigger value="manage" className="data-[state=active]:bg-blue-600 data-[state=active]:text-white"><DollarSign className="w-4 h-4 mr-2" />Manage</TabsTrigger>
-            <TabsTrigger value="physical" className="data-[state=active]:bg-blue-600 data-[state=active]:text-white"><Package className="w-4 h-4 mr-2" />Inventory</TabsTrigger>
-            <TabsTrigger value="activity" className="data-[state=active]:bg-blue-600 data-[state=active]:text-white"><TrendingUp className="w-4 h-4 mr-2" />Logs</TabsTrigger>
-            <TabsTrigger value="reports" className="data-[state=active]:bg-blue-600 data-[state=active]:text-white"><TrendingUp className="w-4 h-4 mr-2" />Reports</TabsTrigger>
-            <TabsTrigger value="statements" className="data-[state=active]:bg-blue-600 data-[state=active]:text-white"><FileText className="w-4 h-4 mr-2" />账单审计</TabsTrigger>
-            <TabsTrigger value="users" className="data-[state=active]:bg-blue-600 data-[state=active]:text-white"><Users className="w-4 h-4 mr-2" />Users</TabsTrigger>
-            <TabsTrigger value="system" className="data-[state=active]:bg-blue-600 data-[state=active]:text-white"><Settings className="w-4 h-4 mr-2" />System</TabsTrigger>
-            <TabsTrigger value="recruitment" className="data-[state=active]:bg-blue-600 data-[state=active]:text-white"><Users className="w-4 h-4 mr-2" />招聘申请</TabsTrigger>
-            <TabsTrigger value="compute-inquiries" className="data-[state=active]:bg-blue-600 data-[state=active]:text-white"><MessageSquare className="w-4 h-4 mr-2" />算力询价</TabsTrigger>
-            <TabsTrigger value="token-listing" className="data-[state=active]:bg-blue-600 data-[state=active]:text-white"><Coins className="w-4 h-4 mr-2" />代币上架</TabsTrigger>
+            <TabsTrigger value="funds" className="data-[state=active]:bg-blue-600 data-[state=active]:text-white"><Landmark className="w-4 h-4 mr-2" />{copy("资金","Funds","Dana","Vốn","เงินทุน")}</TabsTrigger>
+            <TabsTrigger value="tickets" className="data-[state=active]:bg-blue-600 data-[state=active]:text-white"><MessageSquare className="w-4 h-4 mr-2" />{copy("客服工单","Tickets","Tiket","Yêu cầu","คำร้อง")}</TabsTrigger>
+            <TabsTrigger value="deliveries" className="data-[state=active]:bg-blue-600 data-[state=active]:text-white"><Truck className="w-4 h-4 mr-2" />{copy("配送","Deliveries","Pengiriman","Giao hàng","จัดส่ง")}</TabsTrigger>
+            <TabsTrigger value="manage" className="data-[state=active]:bg-blue-600 data-[state=active]:text-white"><DollarSign className="w-4 h-4 mr-2" />{copy("管理","Manage","Kelola","Quản lý","จัดการ")}</TabsTrigger>
+            <TabsTrigger value="physical" className="data-[state=active]:bg-blue-600 data-[state=active]:text-white"><Package className="w-4 h-4 mr-2" />{copy("库存","Inventory","Persediaan","Kho","สินค้าคงคลัง")}</TabsTrigger>
+            <TabsTrigger value="activity" className="data-[state=active]:bg-blue-600 data-[state=active]:text-white"><TrendingUp className="w-4 h-4 mr-2" />{copy("日志","Logs","Log","Nhật ký","บันทึก")}</TabsTrigger>
+            <TabsTrigger value="reports" className="data-[state=active]:bg-blue-600 data-[state=active]:text-white"><TrendingUp className="w-4 h-4 mr-2" />{copy("报表","Reports","Laporan","Báo cáo","รายงาน")}</TabsTrigger>
+            <TabsTrigger value="statements" className="data-[state=active]:bg-blue-600 data-[state=active]:text-white"><FileText className="w-4 h-4 mr-2" />{copy("账单审计","Statement audit","Audit laporan","Kiểm toán sao kê","ตรวจสอบรายการ")}</TabsTrigger>
+            <TabsTrigger value="users" className="data-[state=active]:bg-blue-600 data-[state=active]:text-white"><Users className="w-4 h-4 mr-2" />{copy("用户","Users","Pengguna","Người dùng","ผู้ใช้")}</TabsTrigger>
+            <TabsTrigger value="system" className="data-[state=active]:bg-blue-600 data-[state=active]:text-white"><Settings className="w-4 h-4 mr-2" />{copy("系统","System","Sistem","Hệ thống","ระบบ")}</TabsTrigger>
+            <TabsTrigger value="recruitment" className="data-[state=active]:bg-blue-600 data-[state=active]:text-white"><Users className="w-4 h-4 mr-2" />{copy("招聘申请","Job applications","Lamaran","Hồ sơ ứng tuyển","สมัครงาน")}</TabsTrigger>
+            <TabsTrigger value="compute-inquiries" className="data-[state=active]:bg-blue-600 data-[state=active]:text-white"><MessageSquare className="w-4 h-4 mr-2" />{copy("算力询价","Compute inquiries","Permintaan komputasi","Hỏi giá điện toán","สอบถามการประมวลผล")}</TabsTrigger>
+            <TabsTrigger value="token-listing" className="data-[state=active]:bg-blue-600 data-[state=active]:text-white"><Coins className="w-4 h-4 mr-2" />{copy("代币上架","Token listings","Daftar token","Niêm yết token","รายการโทเคน")}</TabsTrigger>
           </TabsList>
           <TabsContent value="kyc"><KYCReview users={users.filter(u => u.kyc_status === "pending")} onUpdateKYC={updateKYCStatus} isLoading={isLoading} /></TabsContent>
           <TabsContent value="funds"><FundRequests requests={fundRequests} onUpdateRequest={updateFundRequestStatus} isLoading={isLoading} /></TabsContent>
@@ -290,7 +292,7 @@ export default function Admin() {
           <TabsContent value="deliveries"><DeliveryRequests redemptions={physicalRedemptions} onUpdateStatus={handleRedemptionStatusUpdate} isLoading={isLoading} /></TabsContent>
           <TabsContent value="manage"><FundManagement users={users} onAddFunds={addFundsToUser} onDeductFunds={deductFundsFromUser} isLoading={isLoading} /></TabsContent>
           <TabsContent value="physical"><PhysicalInventory products={physicalProducts} onUpdate={handleProductUpdate} onDelete={handleProductDelete} isLoading={isLoading} /></TabsContent>
-          <TabsContent value="activity"><p className="mb-3 text-sm text-slate-600">此处为最近 2,000 条记录的快速预览。完整期间、资金和审计记录请在账单审计中按客户查询。</p><TransactionLogs transactions={transactions} isLoading={isLoading} /></TabsContent>
+          <TabsContent value="activity"><p className="mb-3 text-sm text-slate-600">{copy("此处为最近 2,000 条记录的快速预览。完整期间、资金和审计记录请在账单审计中按客户查询。","Latest 2,000 records. See Statement audit for full periods, funds and customer history.","2.000 data terakhir. Lihat audit laporan untuk riwayat tiap pelanggan.","2.000 bản ghi gần nhất. Xem kiểm toán sao kê để tra cứu đầy đủ theo khách hàng.","แสดง 2,000 รายการล่าสุด ดูข้อมูลครบตามลูกค้าในหน้าตรวจสอบรายการ")}</p><TransactionLogs transactions={transactions} isLoading={isLoading} /></TabsContent>
           <TabsContent value="reports"><AnalyticsReport /></TabsContent>
           <TabsContent value="statements"><StatementGenerator users={users} /></TabsContent>
           <TabsContent value="users"><UserManagement users={users} isLoading={isLoading} /></TabsContent>

@@ -17,9 +17,10 @@ const palette=[
 export const visibilityLabel=(key,t)=>({visible:t('已展示','Visible'),paused:t('已下架','Paused'),requested:t('待发布审核','Awaiting publication')})[key]||t('仅预审','Private')
 const chapters=t=>[t('项目模板','Template'),t('融资条款','Terms'),t('还本付息','Cash flow'),t('估值区间','Valuation'),t('私密材料','Files'),t('授权展示','Release')]
 export function Guide(){
-  const {t}=usePM(),video=useRef(null)
+  const {t,language}=usePM(),video=useRef(null)
   const [open,toggle]=useState(false),[url,setUrl]=useState(''),[chapter,seek]=useState(0),[failed,fail]=useState(false)
   async function show(){
+    if(!open)seek(0)
     if(!open&&!url){fail(false);import('./studioFilm').then(m=>setUrl(m.default)).catch(()=>fail(true))}
     toggle(!open)
   }
@@ -27,6 +28,14 @@ export function Guide(){
     <button className="ps-play" onClick={show} aria-expanded={open}>{open?<X size={18}/>:<CirclePlay size={19}/>}{t('发布教程','Studio guide')} · 00:24</button>
     {open&&<div className="ps-video">
       {failed?<p role="alert">{t('视频暂不可用，请重新打开。','Close and reopen to reload.')}</p>:url?<video controls playsInline preload="metadata" ref={video} src={url} onError={()=>{fail(true);setUrl('')}} onTimeUpdate={e=>seek(Math.min(5,Math.floor(e.currentTarget.currentTime/4)))} aria-label={t('中英双语项目发布教程','Bilingual studio tour')}/>:<span role="status">•••</span>}
+      {url&&<p className="ps-caption" lang={language}>{[
+        t('选择适合资金用途的模板。','Choose a template for the project.','Pilih templat sesuai tujuan dana.','Chọn mẫu theo mục đích dùng vốn.','เลือกแม่แบบตามวัตถุประสงค์'),
+        t('示例 · 100 万新元，12 个月，年利率 6%。','Example · SGD 1 million, 12 months, 6% p.a.','Contoh · SGD 1 juta, 12 bulan, 6% per tahun.','Ví dụ · 1 triệu SGD, 12 tháng, 6%/năm.','ตัวอย่าง · 1 ล้าน SGD 12 เดือน 6% ต่อปี'),
+        t('每季付息 15,000 新元，到期还本。','SGD 15,000 each quarter. Principal at maturity.','Bunga SGD 15.000 tiap triwulan. Pokok saat jatuh tempo.','Lãi 15.000 SGD mỗi quý. Trả gốc cuối kỳ.','ดอกเบี้ย 15,000 SGD ต่อไตรมาส คืนต้นเมื่อครบกำหนด'),
+        t('对比经营收益变化时的估值。','Compare values as income changes.','Bandingkan nilai saat pendapatan berubah.','So sánh giá trị khi thu nhập thay đổi.','เปรียบเทียบมูลค่าเมื่อรายได้เปลี่ยน'),
+        t('上传注册文件、财报和适用的产权证明。','Attach registration, accounts and any title evidence.','Unggah registrasi, laporan dan bukti hak bila perlu.','Tải đăng ký, báo cáo và giấy tờ sở hữu nếu cần.','อัปโหลดทะเบียน งบและหลักฐานกรรมสิทธิ์หากเกี่ยวข้อง'),
+        t('双人复核后仅展示授权简介。','Two reviewers. Only the authorized profile is shared.','Dua pemeriksa. Hanya profil yang diizinkan terbit.','Hai người duyệt. Chỉ hiển thị hồ sơ được phép.','ผู้ดูแลสองคนตรวจ แสดงเฉพาะข้อมูลที่อนุญาต')
+      ][chapter]}</p>}
       <div>{chapters(t).map((name,i)=><button key={i} disabled={!url} aria-pressed={chapter===i} onClick={()=>{video.current.currentTime=i*4;video.current.play().catch(()=>{})}}><b>0{i+1}</b> {name}</button>)}</div>
     </div>}
   </div>
@@ -44,7 +53,7 @@ export function Templates({form,choose,locked,busy}){
   </>
 }
 export function Terms({form,update,busy,editing}){
-  const {t,amount}=usePM()
+  const {t,amount,fixed}=usePM()
   const plan=cashPlan(form)
   const label={1:t('每月','Monthly'),3:t('每季','Quarterly'),6:t('每半年','Semiannual'),12:t('每年','Annual'),end:t('到期一次','At maturity')}
   const money=n=>amount(n/100,form.currency)
@@ -57,7 +66,7 @@ export function Terms({form,update,busy,editing}){
       <label>{t('拟议年利率 %','Annual rate %')}<input type="number" inputMode="decimal" disabled={busy} min="0" max="100" step="0.01" placeholder="0.00" value={form.rate??''} onChange={e=>update('rate',e.target.value)}/></label>
       <label>{t('付息频率','Interest frequency')}<select disabled={busy} value={form.cycle} onChange={e=>{update('cycle',e.target.value);if(e.target.value==='end')update('amort','bullet')}}>{cycles.map(k=><option value={k} key={k}>{label[k]}</option>)}</select></label>
       <label className="pm-full">{t('本金偿还方式','Principal repayment')}<select disabled={busy||form.cycle==='end'} value={form.amort} onChange={e=>update('amort',e.target.value)}><option value="bullet">{t('到期还本','Bullet')}</option><option value="equal">{t('等额本金','Equal principal')}</option></select></label>
-    </div>:<b>{form.rate}% · {label[form.cycle]} · {amort}</b>}
+    </div>:<b>{fixed(+form.rate)}% · {label[form.cycle]} · {amort}</b>}
     {!plan?<p className="pm-note">{t('填写正数金额、1–360 个整月和 0–100% 年利率，金额与利率最多两位小数。','Enter a positive amount, 1–360 whole months and 0–100% p.a. Up to two decimals.')}</p>:<>
       <div className="ps-plan">
         <small>{t('预计总利息','Total interest')} · {plan.rows.length} {t('期','payments')}</small><strong>{money(plan.interest)}</strong>
@@ -66,7 +75,7 @@ export function Terms({form,update,busy,editing}){
       </div>
       <details><summary>{t('还本付息明细','Payment schedule')} · {form.currency}</summary>
         <div className="ps-scroll"><table><thead><tr>{[t('月末','Month'),t('本金','Principal'),t('利息','Interest'),t('应付','Due'),t('余额','Balance')].map(n=><th key={n}>{n}</th>)}</tr></thead>
-        <tbody>{plan.rows.map(r=><tr key={r.month}><td>{r.month}</td>{[r.principal,r.interest,r.due,r.balance].map((n,i)=><td key={i}>{(n/100).toFixed(2)}</td>)}</tr>)}</tbody></table></div>
+        <tbody>{plan.rows.map(r=><tr key={r.month}><td>{r.month}</td>{[r.principal,r.interest,r.due,r.balance].map((n,i)=><td key={i}>{fixed(n/100)}</td>)}</tr>)}</tbody></table></div>
       </details><small>{t('按月计单利，30/360，末期结清尾差，不含税费。仅供内部预审。','Monthly simple interest, 30/360. Final balance settled at maturity. Excludes tax and fees. Internal review only.')}</small>
     </>}
   </section>

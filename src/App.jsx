@@ -1,3 +1,4 @@
+import { LanguageProvider } from '@/components/common/LanguageProvider'
 import {lazy,Suspense} from 'react'
 import AssetDetail from '@/pages/AssetDetail';
 import GuestAccountGate from '@/components/account/GuestAccountGate';
@@ -97,14 +98,14 @@ const AuthenticatedApp = () => {
 function App() {
 
   return (
-    <AuthProvider>
+    <LanguageProvider><AuthProvider>
       <QueryClientProvider client={queryClientInstance}>
         <Router>
           <AuthenticatedApp />
         </Router>
         <Toaster />
       </QueryClientProvider>
-    </AuthProvider>
+    </AuthProvider></LanguageProvider>
   )
 }
 

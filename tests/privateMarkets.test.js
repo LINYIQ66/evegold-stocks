@@ -174,3 +174,15 @@ test('publication is separate, opt-in, moderated, revocable and excludes confide
   assert.equal((await change(admin,'paused')).row.visibility,'paused')
   assert.deepEqual((await gallery()).rows,[])
 })
+
+test('AI notes accept only supported languages and retain their language tag',async()=>{
+ for(const [lang,name] of Object.entries({id:'Indonesian',vi:'Vietnamese',th:'Thai'})){
+   const {create,call,prompts}=fixture()
+   const {row}=await create()
+   const request={id:row.id,revision:1,action:'analyze',consent:true}
+   assert.equal((await call(alice,{...request,lang:'constructor'})).status,400)
+   assert.equal(prompts.length,0)
+   assert.equal((await call(alice,{...request,lang})).row.analysis.lang,lang)
+   assert.ok(prompts[0].startsWith('Write in '+name+'.'))
+ }
+})

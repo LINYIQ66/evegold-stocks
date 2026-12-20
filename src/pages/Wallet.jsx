@@ -40,7 +40,7 @@ export default function Wallet() {
   const [isLoading, setIsLoading] = useState(true);
   const [isDepositModalOpen, setDepositModalOpen] = useState(false);
   const [isEveInfoModalOpen, setEveInfoModalOpen] = useState(false);
-  const { t } = useLanguage();
+  const { t,copy,locale } = useLanguage();
 
   useEffect(() => {
     loadWalletData();
@@ -147,7 +147,7 @@ export default function Wallet() {
 
   const { total, positions, missing } = portfolio(user, prices, stockPrices);
   const value=equity({total,missing},debts,prices)
-  const money=n=>!user||!Number.isFinite(n)?'—':n.toLocaleString('en-US',{style:'currency',currency:'USD'})
+  const money=n=>!user||!Number.isFinite(n)?'—':n.toLocaleString(locale,{style:'currency',currency:'USD'})
   const allocation = positions.filter(row => row.value > 0).slice(0, 3);
   const isKYCApproved = user?.kyc_status === 'approved';
 
@@ -166,7 +166,7 @@ export default function Wallet() {
       />
       <div className="desk min-h-screen p-3 md:p-6">
         <div className="max-w-7xl mx-auto">
-          {error && <p role="alert" className="mb-3 text-sm text-red-700">钱包刷新失败，{user ? '当前显示上次数据。' : '请重试。'}</p>}
+          {error && <p role="alert" className="mb-3 text-sm text-red-700">{copy('钱包刷新失败，请重试。','Refresh failed. Retry.','Gagal memuat. Coba lagi.','Lỗi tải dữ liệu. Thử lại.','โหลดไม่สำเร็จ ลองอีกครั้ง')}{user&&copy('当前显示上次数据。',' Showing previous data.',' Data sebelumnya ditampilkan.',' Đang hiện dữ liệu cũ.',' แสดงข้อมูลเดิม')}</p>}
           <EquityHeader user={user} value={value} total={total} money={money} updated={updated} allocation={allocation} missing={missing} count={positions.length} loading={isLoading} refresh={loadWalletData} deposit={()=>setDepositModalOpen(true)} approved={isKYCApproved}/>
           <div className="grid lg:grid-cols-3 gap-5">
             {/* Balance Cards */}
@@ -200,7 +200,7 @@ export default function Wallet() {
                 <TabsList className="grid h-auto w-full grid-cols-2 sm:grid-cols-4 bg-white shadow-sm">
                     <TabsTrigger value="transactions">{t('wallet.transaction_history')}</TabsTrigger>
                     <TabsTrigger value="pending" className="relative">
-                      挂单
+                      {copy('挂单','Orders','Pesanan','Lệnh','คำสั่ง')}
                       {transactions.filter(t => t.status === "pending" && t.transaction_type === "swap").length > 0 && (
                         <span className="ml-1.5 inline-flex items-center justify-center w-4 h-4 text-xs font-bold bg-yellow-500 text-white rounded-full">
                           {transactions.filter(t => t.status === "pending" && t.transaction_type === "swap").length}
@@ -208,7 +208,7 @@ export default function Wallet() {
                       )}
                     </TabsTrigger>
                     <TabsTrigger value="requests">{t('wallet.requests_title')}</TabsTrigger>
-                    <TabsTrigger value="interest">利息记录</TabsTrigger>
+                    <TabsTrigger value="interest">{copy('利息记录','Interest','Bunga','Tiền lãi','ดอกเบี้ย')}</TabsTrigger>
                 </TabsList>
                 <TabsContent value="transactions">
                     <TransactionHistory transactions={transactions} isLoading={isLoading} />
@@ -227,10 +227,10 @@ export default function Wallet() {
 
           <div className="mt-8 rounded-xl border bg-white/80 p-5 shadow-lg flex flex-col md:flex-row md:items-center justify-between gap-3">
             <div>
-              <h2 className="font-semibold text-slate-900">以太坊 RWA 发币</h2>
-              <p className="text-sm text-slate-600 mt-1">在加密货币区定义项目合约，并由已连接钱包在 Sepolia 完成真实铸造。</p>
+              <h2 className="font-semibold text-slate-900">{t('sidebar.rwa_issuance')}</h2>
+              <p className="text-sm text-slate-600 mt-1">{copy('在加密货币区定义项目合约，并由已连接钱包在 Sepolia 完成真实铸造。','Define a contract and mint on Sepolia with your connected wallet.','Buat kontrak dan cetak di Sepolia dengan dompet Anda.','Tạo hợp đồng và đúc trên Sepolia bằng ví đã kết nối.','สร้างสัญญาและออกโทเคนบน Sepolia ด้วยกระเป๋าที่เชื่อมต่อ')}</p>
             </div>
-            <Link to="/RwaIssuance" className="inline-flex items-center justify-center rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800">打开发币页</Link>
+            <Link to="/RwaIssuance" className="inline-flex items-center justify-center rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800">{t('sidebar.rwa_issuance')}</Link>
           </div>
 
           <AveTokenExplorer />

@@ -204,8 +204,7 @@ export default function BalanceCards({ user, isLoading, prices, priceChanges, cr
     return list;
   }, [allAssets, search, sortByValue, heldOnly]);
 
-  const {language} = useLanguage()
-  const label=(cn,en)=>language==='zh'?cn:en
+  const {copy:label} = useLanguage()
   const [group,setGroup]=useState('all')
   const [finding,setFinding]=useState(false)
   const rows=filteredAssets.filter(a=>group==='all'||kind(a.symbol)===group)

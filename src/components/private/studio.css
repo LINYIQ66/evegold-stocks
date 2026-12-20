@@ -63,3 +63,22 @@
  .ps-video button{font-size:11px}
  .ps-video button b{display:none}
 }
+
+.ps-caption{padding:9px 4px 4px;font-size:13px;line-height:1.55;color:#d9fff3;min-height:3.5em}
+.ps-flow button,.ps-designs button,.pm .pm-steps button{min-width:0;overflow-wrap:anywhere}
+.pm .pm-steps b{flex:none}
+.pm .pm-tabs button{min-width:0}
+@media(max-width:660px){
+ .pm .pm-tabs button{line-height:1.3}
+ .pm .pm-cats{flex-wrap:wrap}
+ .pm .pm-cats small{margin-left:0}
+ .pm .pm-controls{flex-wrap:wrap}
+ .pm .ps-flow button{line-height:1.35}
+ .pm .ps-flow svg{display:none}
+ .pm .ps-designs button{padding:10px 6px;gap:4px}
+ .pm .pm-steps b{display:none}
+ .pm .pm-panel dd{flex:1}
+ .pm .pm-panel dt{max-width:48%}
+ .pm .pm-row{flex-wrap:wrap}
+ .pm .pm-track span{font-size:10px}
+}

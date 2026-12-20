@@ -11,7 +11,7 @@ function useLabels(){
   return {issue:t('模拟认购','Subscribe'),buy:t('模拟买入','Buy'),sell:t('模拟卖出','Sell'),coupon:t('派息','Coupon'),redeem:t('还本','Principal')}
 }
 function Card({bond:b}){
-  const {t,go,amount,tab,book}=usePM()
+  const {t,go,amount,locale,fixed,tab,book}=usePM()
   const primary=tab==='market'
   const Icon=b.sector==='property'?Building2:Boxes
   const closed=primary?book.period>0:book.period*3>=b.months
@@ -19,16 +19,16 @@ function Card({bond:b}){
     <div className="pm-line"><span className="pm-brand"><Icon size={21}/></span>
       <div className="pm-grow"><b>{t(b.cn,b.en)}</b><small>{b.id}　·　{b.currency}　·　{b.region}</small></div><ArrowUpRight size={18}/></div>
     <div className="pm-facts">
-      <div><strong>{(b.bps/100).toFixed(2)}%</strong><small>{t('年票息','Coupon p.a.')}</small></div>
+      <div><strong>{fixed(b.bps/100)}%</strong><small>{t('年票息','Coupon p.a.')}</small></div>
       <div><b>{primary?b.months:Math.max(0,b.months-book.period*3)} {t('个月','mo')}</b><small>{primary?t('期限','Tenor'):t('剩余期','Remaining')}</small></div>
-      <div><b>{primary?(b.min*b.lot).toLocaleString('en-US'):(b.ask/100).toFixed(2)}</b><small>{primary?t('最低认购','Minimum'):t('卖方净价','Ask / 100')}</small></div>
+      <div><b>{primary?(b.min*b.lot).toLocaleString(locale):fixed(b.ask/100)}</b><small>{primary?t('最低认购','Minimum'):t('卖方净价','Ask / 100')}</small></div>
     </div>
-    <footer>{closed?t('已关闭','Closed'):primary?t('演练发行额 ','Illustrative size ')+amount(b.lot*b.units,b.currency):t('买方净价 ','Bid / 100 ')+(b.bid/100).toFixed(2)}<span>{t('详情','Details')} →</span></footer>
+    <footer>{closed?t('已关闭','Closed'):primary?t('演练发行额 ','Illustrative size ')+amount(b.lot*b.units,b.currency):t('买方净价 ','Bid / 100 ')+fixed(b.bid/100)}<span>{t('详情','Details')} →</span></footer>
   </button>
 }
 
 function Instrument({b}){
-  const {t,go,amount,tab,book,setBook}=usePM()
+  const {t,go,amount,fixed,tab,book,setBook}=usePM()
   const labels=useLabels()
   const primary=tab==='market'
   const [side,setSide]=useState(primary?'issue':tab==='portfolio'?'sell':'buy')
@@ -40,7 +40,7 @@ function Instrument({b}){
   const cash=n=>amount(n,currency)
   return <>
     <Back onClick={()=>go(tab)}>{t('返回列表','Back')}</Back>
-    <header className="pm-hero pm-small"><Skyline city={b.sector==='company'?1:2}/><div><span className="pm-kicker">{b.id}　/　{currency}　/　{t('模拟','DEMO')}</span><h1>{t(b.cn,b.en)}</h1><p>{(b.bps/100).toFixed(2)}% {t('年票息','coupon')} · {b.months} {t('个月','months')}</p></div></header>
+    <header className="pm-hero pm-small"><Skyline city={b.sector==='company'?1:2}/><div><span className="pm-kicker">{b.id}　/　{currency}　/　{t('模拟','DEMO')}</span><h1>{t(b.cn,b.en)}</h1><p>{fixed(b.bps/100)}% {t('年票息','coupon')} · {b.months} {t('个月','months')}</p></div></header>
     {disclaimer(t)}
     <div className="pm-split">
       <section className="pm-panel">
@@ -55,9 +55,9 @@ function Instrument({b}){
         <div className="pm-line"><h2>{t('模拟委托','Practice ticket')}</h2><small>Q{book.period} · {t('持有','Units')} {held}</small></div>
         <small>{t('不扣款 · 刷新重置','No charge · Resets on refresh')}</small>
         {closed?<p>{t('此阶段已结束，可在我的债券重置演练。','Closed. Reset in Portfolio.')}</p>:<>
-          {!primary&&<div className="pm-options">{['buy','sell'].map(s=><button key={s} aria-pressed={side===s} onClick={()=>{setSide(s);setDone('')}}>{labels[s]} · {((s==='buy'?b.ask:b.bid)/100).toFixed(2)}</button>)}</div>}
+          {!primary&&<div className="pm-options">{['buy','sell'].map(s=><button key={s} aria-pressed={side===s} onClick={()=>{setSide(s);setDone('')}}>{labels[s]} · {fixed((s==='buy'?b.ask:b.bid)/100)}</button>)}</div>}
           <label>{t('份数 · 整数','Whole units')}<input inputMode="numeric" type="number" min={primary?b.min:1} step="1" value={qty} onChange={e=>{setQty(e.target.value);setDone('')}}/></label>
-          {q?<dl><div><dt>{t('面值','Face')}</dt><dd>{cash(q.face)}</dd></div><div><dt>{t('每季票息','Quarterly coupon')}</dt><dd>{cash(q.coupon/100)}</dd></div><div><dt>{t('年化到期收益率','Nominal YTM')}</dt><dd>{q.ytm.toFixed(2)}%</dd></div><div><dt>{t('模拟资金变动','Cash flow')}</dt><dd>{cash(q.cents/100)}</dd></div></dl>:<p className="pm-warn">{t('检查整数份数、最低认购和可用数量。','Check lots, minimum and available units.')}</p>}
+          {q?<dl><div><dt>{t('面值','Face')}</dt><dd>{cash(q.face)}</dd></div><div><dt>{t('每季票息','Quarterly coupon')}</dt><dd>{cash(q.coupon/100)}</dd></div><div><dt>{t('年化到期收益率','Nominal YTM')}</dt><dd>{fixed(q.ytm)}%</dd></div><div><dt>{t('模拟资金变动','Cash flow')}</dt><dd>{cash(q.cents/100)}</dd></div></dl>:<p className="pm-warn">{t('检查整数份数、最低认购和可用数量。','Check lots, minimum and available units.')}</p>}
           <p className="pm-note">{t('演练假设付息后成交，30/360，零应计、零费用，固定示例报价且无违约。到期收益率按季度内部收益率乘 4 计算。','Illustrative fixed quotes, post-coupon dates, 30/360, zero accrual, fees and defaults. YTM = quarterly IRR × 4.')}</p>
           <button className="pm-primary pm-wide" disabled={!q} onClick={()=>{setBook(prev=>transact(prev,b,qty,side));setDone(labels[side]+' · '+qty+' '+b.id)}}>{labels[side]}</button>
         </>}

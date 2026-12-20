@@ -35,7 +35,7 @@ export default function Account() {
   const [isDepositModalOpen, setDepositModalOpen] = useState(false);
   const [isWithdrawalModalOpen, setWithdrawalModalOpen] = useState(false);
 
-  const { t } = useLanguage();
+  const { t,copy } = useLanguage();
 
   useEffect(() => {
     loadUserData();
@@ -200,7 +200,7 @@ export default function Account() {
     }
   };
   
-  if (!user && isLoading) return <div className="min-h-screen flex items-center justify-center bg-background text-muted-foreground" role="status">正在加载账户…</div>;
+  if (!user && isLoading) return <div className="min-h-screen flex items-center justify-center bg-background text-muted-foreground" role="status">{copy('正在加载账户…','Loading account…','Memuat akun…','Đang tải…','กำลังโหลด…')}</div>;
   if (!user) return <GuestAccountGate onLogin={handleLogin} />;
 
   return (
@@ -232,20 +232,20 @@ export default function Account() {
           >
             <div className="flex-1">
               <h1 className="text-3xl md:text-4xl font-bold bg-gradient-to-r from-slate-900 to-blue-900 bg-clip-text text-transparent mb-4">
-                我的账户
+                {copy('我的账户','My account','Akun saya','Tài khoản của tôi','บัญชีของฉัน')}
               </h1>
               <p className="text-xl text-slate-600 max-w-2xl">
-                管理您的个人信息、身份验证和账户活动。
+                {copy('管理您的个人信息、身份验证和账户活动。','Manage your profile, verification and activity.','Kelola profil, verifikasi dan aktivitas.','Quản lý hồ sơ, xác minh và hoạt động.','จัดการโปรไฟล์ การยืนยันและกิจกรรม')}
               </p>
             </div>
             
             <div className="ml-6 flex flex-col items-end gap-2">
               {user && (
                 <div className="text-right mb-2">
-                  <p className="font-semibold text-slate-900">{user.full_name || "用户"}</p>
+                  <p className="font-semibold text-slate-900">{user.full_name || copy('用户','User','Pengguna','Người dùng','ผู้ใช้')}</p>
                   <p className="text-sm text-slate-600">{user.email}</p>
                   {user.wallet_address && (
-                    <p className="text-xs font-mono text-slate-500 break-all">钱包 {user.wallet_address}</p>
+                    <p className="text-xs font-mono text-slate-500 break-all">{t('sidebar.wallet')} {user.wallet_address}</p>
                   )}
                 </div>
               )}
@@ -255,7 +255,7 @@ export default function Account() {
                 className="border-red-300 text-red-600 hover:bg-red-50"
               >
                 <LogOut className="w-4 h-4 mr-2" />
-                退出登录
+                {copy('退出登录','Sign out','Keluar','Đăng xuất','ออกจากระบบ')}
               </Button>
             </div>
           </motion.div>
@@ -263,13 +263,13 @@ export default function Account() {
           <Tabs defaultValue="kyc" className="space-y-0">
             <TabsList onFocus={e=>e.target.scrollIntoView({inline:"nearest",block:"nearest"})} className="eve-sections inline-flex flex-wrap gap-2 bg-white w-full p-4 rounded-xl border border-slate-200 shadow-sm mb-12 md:mb-8">
                 <TabsTrigger value="kyc" className="data-[state=active]:bg-blue-100 data-[state=active]:text-blue-700 data-[state=inactive]:bg-slate-100 data-[state=inactive]:text-slate-600 text-xs md:text-sm px-3 md:px-4 py-2 rounded-lg transition-all hover:bg-blue-50"><UserCheck className="w-3 h-3 md:w-4 md:h-4 mr-1" />KYC</TabsTrigger>
-                <TabsTrigger value="inventory" className="data-[state=active]:bg-green-100 data-[state=active]:text-green-700 data-[state=inactive]:bg-slate-100 data-[state=inactive]:text-slate-600 text-xs md:text-sm px-3 md:px-4 py-2 rounded-lg transition-all hover:bg-green-50"><Package className="w-3 h-3 md:w-4 md:h-4 mr-1" />实物库存</TabsTrigger>
-                <TabsTrigger value="funds" className="data-[state=active]:bg-purple-100 data-[state=active]:text-purple-700 data-[state=inactive]:bg-slate-100 data-[state=inactive]:text-slate-600 text-xs md:text-sm px-3 md:px-4 py-2 rounded-lg transition-all hover:bg-purple-50"><UserIcon className="w-3 h-3 md:w-4 md:h-4 mr-1" />资金</TabsTrigger>
-                <TabsTrigger value="activity" className="data-[state=active]:bg-orange-100 data-[state=active]:text-orange-700 data-[state=inactive]:bg-slate-100 data-[state=inactive]:text-slate-600 text-xs md:text-sm px-3 md:px-4 py-2 rounded-lg transition-all hover:bg-orange-50"><Activity className="w-3 h-3 md:w-4 md:h-4 mr-1" />活动记录</TabsTrigger>
-                <TabsTrigger value="statements" className="data-[state=active]:bg-amber-100 data-[state=active]:text-amber-700 data-[state=inactive]:bg-slate-100 data-[state=inactive]:text-slate-600 text-xs md:text-sm px-3 md:px-4 py-2 rounded-lg transition-all hover:bg-amber-50"><FileText className="w-3 h-3 md:w-4 md:h-4 mr-1" />账单</TabsTrigger>
-                <TabsTrigger value="interest" className="data-[state=active]:bg-amber-100 data-[state=active]:text-amber-700 data-[state=inactive]:bg-slate-100 data-[state=inactive]:text-slate-600 text-xs md:text-sm px-3 md:px-4 py-2 rounded-lg transition-all hover:bg-amber-50"><TrendingUp className="w-3 h-3 md:w-4 md:h-4 mr-1" />利息记录</TabsTrigger>
-                <TabsTrigger value="crypto-loans" className="data-[state=active]:bg-blue-100 data-[state=active]:text-blue-700 data-[state=inactive]:bg-slate-100 data-[state=inactive]:text-slate-600 text-xs md:text-sm px-3 md:px-4 py-2 rounded-lg transition-all hover:bg-blue-50"><TrendingUp className="w-3 h-3 md:w-4 md:h-4 mr-1" />质押贷款</TabsTrigger>
-                <TabsTrigger value="support" className="data-[state=active]:bg-red-100 data-[state=active]:text-red-700 data-[state=inactive]:bg-slate-100 data-[state=inactive]:text-slate-600 text-xs md:text-sm px-3 md:px-4 py-2 rounded-lg transition-all hover:bg-red-50"><LifeBuoy className="w-3 h-3 md:w-4 md:h-4 mr-1" />客服支持</TabsTrigger>
+                <TabsTrigger value="inventory" className="data-[state=active]:bg-green-100 data-[state=active]:text-green-700 data-[state=inactive]:bg-slate-100 data-[state=inactive]:text-slate-600 text-xs md:text-sm px-3 md:px-4 py-2 rounded-lg transition-all hover:bg-green-50"><Package className="w-3 h-3 md:w-4 md:h-4 mr-1" />{copy('实物库存','Inventory','Inventaris','Kho','สินค้าคงคลัง')}</TabsTrigger>
+                <TabsTrigger value="funds" className="data-[state=active]:bg-purple-100 data-[state=active]:text-purple-700 data-[state=inactive]:bg-slate-100 data-[state=inactive]:text-slate-600 text-xs md:text-sm px-3 md:px-4 py-2 rounded-lg transition-all hover:bg-purple-50"><UserIcon className="w-3 h-3 md:w-4 md:h-4 mr-1" />{copy('资金','Funds','Dana','Vốn','เงินทุน')}</TabsTrigger>
+                <TabsTrigger value="activity" className="data-[state=active]:bg-orange-100 data-[state=active]:text-orange-700 data-[state=inactive]:bg-slate-100 data-[state=inactive]:text-slate-600 text-xs md:text-sm px-3 md:px-4 py-2 rounded-lg transition-all hover:bg-orange-50"><Activity className="w-3 h-3 md:w-4 md:h-4 mr-1" />{copy('活动记录','Activity','Aktivitas','Hoạt động','กิจกรรม')}</TabsTrigger>
+                <TabsTrigger value="statements" className="data-[state=active]:bg-amber-100 data-[state=active]:text-amber-700 data-[state=inactive]:bg-slate-100 data-[state=inactive]:text-slate-600 text-xs md:text-sm px-3 md:px-4 py-2 rounded-lg transition-all hover:bg-amber-50"><FileText className="w-3 h-3 md:w-4 md:h-4 mr-1" />{t('sidebar.statement')}</TabsTrigger>
+                <TabsTrigger value="interest" className="data-[state=active]:bg-amber-100 data-[state=active]:text-amber-700 data-[state=inactive]:bg-slate-100 data-[state=inactive]:text-slate-600 text-xs md:text-sm px-3 md:px-4 py-2 rounded-lg transition-all hover:bg-amber-50"><TrendingUp className="w-3 h-3 md:w-4 md:h-4 mr-1" />{copy('利息记录','Interest','Bunga','Tiền lãi','ดอกเบี้ย')}</TabsTrigger>
+                <TabsTrigger value="crypto-loans" className="data-[state=active]:bg-blue-100 data-[state=active]:text-blue-700 data-[state=inactive]:bg-slate-100 data-[state=inactive]:text-slate-600 text-xs md:text-sm px-3 md:px-4 py-2 rounded-lg transition-all hover:bg-blue-50"><TrendingUp className="w-3 h-3 md:w-4 md:h-4 mr-1" />{t('sidebar.loan')}</TabsTrigger>
+                <TabsTrigger value="support" className="data-[state=active]:bg-red-100 data-[state=active]:text-red-700 data-[state=inactive]:bg-slate-100 data-[state=inactive]:text-slate-600 text-xs md:text-sm px-3 md:px-4 py-2 rounded-lg transition-all hover:bg-red-50"><LifeBuoy className="w-3 h-3 md:w-4 md:h-4 mr-1" />{copy('联系客服','Support')}</TabsTrigger>
             </TabsList>
 
             <TabsContent value="kyc">

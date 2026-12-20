@@ -49,17 +49,17 @@ export function Skyline({city=0}){
 
 export default function PrivateMarkets(){
   const {user}=useAuth()
-  const {language}=useLanguage()
+  const {language,locale,copy:t}=useLanguage()
   const [params,setParams]=useSearchParams()
   const [book,setBook]=useState(emptyBook)
   const guard=React.useRef(null)
   const reduced=useReducedMotion()
-  const zh=language==='zh', t=(cn,en)=>zh?cn:en
+  const fixed=new Intl.NumberFormat(locale,{minimumFractionDigits:2,maximumFractionDigits:2}).format
   const admin=user?.role==='admin', apply=canApply(user?.role)
   const tabs=[['market',t('新发行','Issues'),Globe2],['secondary',t('二级市场','Resale'),Layers],['portfolio',t('我的债券','Portfolio'),Landmark],
     ...(apply?[['apply',t('企业发布台','Studio'),Building2],['gallery',t('项目展厅','Gallery'),Globe2]]:[]),...(admin?[['review',t('管理后台','Admin'),FileCheck2]]:[])]
   const tab=tabs.some(([key])=>key===params.get('tab'))?params.get('tab'):'market'
-  const amount=(value,currency='SGD')=>Number.isFinite(value)?new Intl.NumberFormat(zh?'zh-CN':'en-US',{style:'currency',currency,currencyDisplay:'code',maximumFractionDigits:2,minimumFractionDigits:0}).format(value):'—'
+  const amount=(value,currency='SGD')=>Number.isFinite(value)?new Intl.NumberFormat(locale,{style:'currency',currency,currencyDisplay:'code',maximumFractionDigits:2,minimumFractionDigits:0}).format(value):'—'
   const go=(next,extra={})=>{
     if(guard.current&&!guard.current())return
     setParams({tab:next,...extra})
@@ -68,7 +68,7 @@ export default function PrivateMarkets(){
   }
   const finance=['apply','review','gallery'].includes(tab)
   const detail=params.get('id')
-  return <Context.Provider value={{t,zh,user,admin,amount,tab,go,guard,detail,book,setBook}}>
+  return <Context.Provider value={{t,locale,language,fixed,user,admin,amount,tab,go,guard,detail,book,setBook}}>
     <div className="pm min-h-screen"><div className="pm-inner">
       <div className="pm-top"><span><Globe2 size={16}/> EVE　/　PRIVATE MARKETS</span><span className="pm-dot">{tab==='gallery'?t('项目简介','Profiles'):finance?t('申请管理','Applications'):t('演练环境','Simulation')}</span></div>
       {!detail&&tab==='market'&&<header className="pm-hero">

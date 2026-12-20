@@ -1,7 +1,8 @@
 import React from 'react';
+import LanguageSwitcher from '@/components/common/LanguageSwitcher'
 import { useLanguage } from '@/components/common/LanguageProvider';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { 
   BookOpen, 
@@ -11,7 +12,7 @@ import {
   Package,
   PiggyBank,
   UserCheck,
-  Languages,
+
   BarChart2
 } from "lucide-react";
 import { motion } from "framer-motion";
@@ -313,8 +314,8 @@ const content = {
 };
 
 export default function Guide() {
-  const { language: appLanguage, setLanguage } = useLanguage();
-  const language = appLanguage === 'en' ? 'en' : 'zh';
+  const { language: appLanguage,copy } = useLanguage();
+  const language = appLanguage === 'zh' ? 'zh' : 'en';
   const t = content[language];
 
   return (
@@ -334,26 +335,7 @@ export default function Guide() {
             <p className="text-slate-600 mt-2">{t.subtitle}</p>
           </div>
           
-          <div className="flex items-center gap-3">
-            <div className="flex items-center gap-2">
-              <Languages className="w-4 h-4 text-slate-600" />
-              <span className="text-sm text-slate-600">{t.language}:</span>
-            </div>
-            <Button
-              variant={language === 'en' ? 'default' : 'outline'}
-              onClick={() => setLanguage('en')}
-              size="sm"
-            >
-              English
-            </Button>
-            <Button
-              variant={language === 'zh' ? 'default' : 'outline'}
-              onClick={() => setLanguage('zh')}
-              size="sm"
-            >
-              中文
-            </Button>
-          </div>
+          <div><LanguageSwitcher/>{!['zh','en'].includes(appLanguage)&&<p className="mt-1 text-xs text-slate-500">{copy('','', 'Panduan lengkap tersedia dalam bahasa Inggris dan Mandarin.','Hướng dẫn đầy đủ có tiếng Anh và tiếng Trung.','คู่มือฉบับเต็มมีภาษาอังกฤษและจีน')}</p>}</div>
         </motion.div>
 
         {/* Welcome Section */}

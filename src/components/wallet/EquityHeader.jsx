@@ -6,8 +6,7 @@ import { assetUrl } from '@/lib/assetDesk'
 
 const colors = ['#52f2c3','#ffcf74','#a59bff']
 export default function EquityHeader({ user, value, total, money, updated, allocation, missing, count, loading, refresh, deposit, approved }) {
-  const {t, language} = useLanguage()
-  const label = (cn,en)=>language==='zh'?cn:en
+  const {t, copy:label} = useLanguage()
   let offset=0
   const stops=allocation.map((row,i)=>{
     const from=offset

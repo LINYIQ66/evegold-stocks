@@ -16,8 +16,6 @@ import {
   Package, 
   BookOpen,
   FileText,
-  Languages,
-  ChevronDown,
   BarChart2,
   Code2,
   Building2,
@@ -39,87 +37,12 @@ import {
 
   useSidebar,
 } from "@/components/ui/sidebar";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Button } from "@/components/ui/button";
-import { LanguageProvider, useLanguage } from "@/components/common/LanguageProvider";
+import { useLanguage } from "@/components/common/LanguageProvider";
 import ChatbotWidget from "@/components/chatbot/ChatbotWidget";
 import { canAccessPage } from "@/lib/accessControl";
 import { MotionConfig } from "framer-motion";
 
-const LanguageSwitcher = () => {
-    const { language, setLanguage } = useLanguage();
-    const [isMobile, setIsMobile] = useState(false);
-    
-    useEffect(() => {
-        const checkMobile = () => {
-            setIsMobile(window.innerWidth < 768);
-        };
-        
-        checkMobile();
-        window.addEventListener('resize', checkMobile);
-        return () => window.removeEventListener('resize', checkMobile);
-    }, []);
-
-    const languages = [
-        { code: 'en', name: 'English' },
-        { code: 'zh', name: '中文' },
-        { code: 'id', name: 'Bahasa Indonesia' },
-        { code: 'vi', name: 'Tiếng Việt' },
-        { code: 'th', name: 'ภาษาไทย' }
-    ];
-    const currentLanguage = languages.find(l => l.code === language);
-
-    // 移动端使用Select组件，桌面端使用Popover
-    if (isMobile) {
-        return (
-            <Select value={language} onValueChange={setLanguage}>
-                <SelectTrigger className="w-full">
-                    <SelectValue>
-                        <span className="flex items-center gap-2">
-                            <Languages className="w-4 h-4" />
-                            {currentLanguage.name}
-                        </span>
-                    </SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                    {languages.map(lang => (
-                        <SelectItem key={lang.code} value={lang.code}>
-                            {lang.name}
-                        </SelectItem>
-                    ))}
-                </SelectContent>
-            </Select>
-        );
-    }
-
-    // 桌面端使用Popover
-    return (
-        <Popover>
-            <PopoverTrigger asChild>
-                <Button variant="outline" className="w-full justify-between">
-                    <span className="flex items-center gap-2">
-                        <Languages className="w-4 h-4" />
-                        {currentLanguage.name}
-                    </span>
-                    <ChevronDown className="w-4 h-4" />
-                </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-48 p-2">
-                {languages.map(lang => (
-                    <Button
-                        key={lang.code}
-                        variant={language === lang.code ? 'secondary' : 'ghost'}
-                        className="w-full justify-start"
-                        onClick={() => setLanguage(lang.code)}
-                    >
-                        {lang.name}
-                    </Button>
-                ))}
-            </PopoverContent>
-        </Popover>
-    );
-};
+import LanguageSwitcher from '@/components/common/LanguageSwitcher'
 
 const SidebarMenuContent = ({ visibleNavItems, location, isGuest }) => {
   const { isMobile, setOpenMobile } = useSidebar();
@@ -160,7 +83,7 @@ const AppLayout = ({ children, page }) => {
   const location = useLocation();
   const [chatOpen,setChatOpen] = useState(false);
   const [user, setUser] = useState(null);
-  const { t, language } = useLanguage();
+  const { t, current, copy } = useLanguage();
 
   useEffect(() => {
     const fetchUser = async () => {
@@ -178,7 +101,7 @@ const AppLayout = ({ children, page }) => {
     { title: t('sidebar.home'), url: createPageUrl("Home"), icon: Home, page: 'Home' },
     { title: t('sidebar.wallet'), url: createPageUrl("Wallet"), icon: Wallet, page: 'Wallet' },
     { title: t('sidebar.trading'), url: createPageUrl("Trading"), icon: ArrowLeftRight, page: 'Trading' },
-    { title: language==='zh'?'私人市场':'Private Markets', url:'/PrivateMarkets', icon:Globe2, page:'PrivateMarkets' },
+    { title: copy('私人市场','Private Markets','Pasar privat','Thị trường tư nhân','ตลาดเอกชน'), url:'/PrivateMarkets', icon:Globe2, page:'PrivateMarkets' },
     { title: t('sidebar.rwa_issuance'), url: createPageUrl("RwaIssuance"), icon: Coins, page: 'RwaIssuance' },
     { title: t('sidebar.physical'), url: createPageUrl("Physical"), icon: Package, page: 'Physical' },
     { title: t('sidebar.loan'), url: createPageUrl("Lending"), icon: Banknote, page: 'Lending' },
@@ -189,7 +112,7 @@ const AppLayout = ({ children, page }) => {
     { title: t('sidebar.guide'), url: createPageUrl("Guide"), icon: BookOpen, page: 'Guide' },
     { title: t('sidebar.api_docs'), url: createPageUrl("ApiDocs"), icon: Code2, page: 'ApiDocs' },
     { title: t('sidebar.admin'), url: createPageUrl("Admin"), icon: Settings, page: 'Admin' },
-    { title: language === 'zh' ? '关于 EVE METAL' : 'About EVE METAL', url: '/AboutUs', icon: Building2, page: 'AboutUs' },
+    { title: copy('关于 EVE METAL','About EVE METAL','Tentang EVE METAL','Về EVE METAL','เกี่ยวกับ EVE METAL'), url: '/AboutUs', icon: Building2, page: 'AboutUs' },
   ];
 
   const visibleNavItems = navigationItems.filter(item => canAccessPage(user?.role, item.page));
@@ -211,7 +134,7 @@ const AppLayout = ({ children, page }) => {
                 <h2 className="font-bold text-xl bg-gradient-to-r from-slate-900 to-blue-900 bg-clip-text text-transparent">
                   EVE FINANCE
                 </h2>
-                <p className="text-xs text-slate-500 font-medium">一站式贵金属和美股交易平台</p>
+                <p className="text-xs text-slate-500 font-medium">{copy('贵金属与美股交易','Metals and US stocks','Logam dan saham AS','Kim loại và cổ phiếu Mỹ','โลหะมีค่าและหุ้นสหรัฐ')}</p>
               </div>
             </div>
           </SidebarHeader>
@@ -225,7 +148,7 @@ const AppLayout = ({ children, page }) => {
 
             <SidebarGroup className="mt-auto pt-4">
                <SidebarGroupLabel className="text-xs font-semibold text-slate-500 uppercase tracking-wider px-3 py-3">
-                 语言
+                 {current.label}
                </SidebarGroupLabel>
                <SidebarGroupContent className="px-3">
                  <LanguageSwitcher />
@@ -241,7 +164,7 @@ const AppLayout = ({ children, page }) => {
                   <div className="px-4 py-3 space-y-3">
                     <div className="flex items-center gap-3 text-sm">
                       <Shield className="w-4 h-4 text-green-500" />
-                      <span className="text-slate-600">银行级安全</span>
+                      <span className="text-slate-600">{t('sidebar.bank_grade_security')}</span>
                     </div>
                     <div className="text-xs text-slate-500">
                       {t('sidebar.security_desc')}
@@ -259,15 +182,15 @@ const AppLayout = ({ children, page }) => {
                   <span className="text-white font-semibold text-sm">{user.full_name?.[0]?.toUpperCase() || 'U'}</span>
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="font-semibold text-slate-900 text-sm truncate">{user.full_name || "Guest"}</p>
-                  <p className="text-xs text-slate-500 truncate">{user.kyc_status === 'approved' ? '已认证账户' : '未认证'}</p>
+                  <p className="font-semibold text-slate-900 text-sm truncate">{user.full_name || copy('访客','Guest','Tamu','Khách','ผู้เยี่ยมชม')}</p>
+                  <p className="text-xs text-slate-500 truncate">{user.kyc_status === 'approved' ? copy('已认证账户','Verified account','Akun terverifikasi','Đã xác minh','ยืนยันแล้ว') : copy('未认证','Unverified','Belum terverifikasi','Chưa xác minh','ยังไม่ยืนยัน')}</p>
                   {user.wallet_address && (
                     <p className="text-xs font-mono text-slate-500 truncate" title={user.wallet_address}>{user.wallet_address}</p>
                   )}
                 </div>
               </div>
               <div className="mt-3 pt-3 border-t border-slate-200/50 text-center">
-                <p className="text-xs text-slate-400">© 2004 EVE FINANCE. 保留所有权利。</p>
+                <p className="text-xs text-slate-400">© 2004 EVE FINANCE. {copy('保留所有权利。','All rights reserved.','Hak cipta dilindungi.','Bảo lưu mọi quyền.','สงวนลิขสิทธิ์')}</p>
               </div>
             </SidebarFooter>
           )}
@@ -290,10 +213,8 @@ const AppLayout = ({ children, page }) => {
 
 export default function Layout({ children, currentPageName }) {
     return (
-        <LanguageProvider>
             <AppLayout page={currentPageName}>
                 {children}
             </AppLayout>
-        </LanguageProvider>
     );
 }

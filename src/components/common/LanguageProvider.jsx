@@ -1,4 +1,7 @@
-import React, { createContext, useState, useContext, useEffect } from 'react';
+import React, { createContext, useContext, useEffect, useSyncExternalStore, useMemo } from 'react';
+
+import {createLanguageStore,languages} from '@/lib/languages'
+import {interfaceCopy} from './interfaceCopy'
 
 export const translations = {
   en: {
@@ -945,44 +948,17 @@ export const translations = {
 
 const LanguageContext = createContext();
 
-export const LanguageProvider = ({ children }) => {
-  // 从localStorage读取保存的语言设置，默认为中文
-  const [language, setLanguage] = useState(() => {
-    if (typeof window !== 'undefined') {
-      return localStorage.getItem('eve-finance-language') || 'zh';
-    }
-    return 'zh';
-  });
-
-  // 当语言改变时，保存到localStorage
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('eve-finance-language', language);
-    }
-  }, [language]);
-
-  const t = (key) => {
-    const keys = key.split('.');
-    let result = translations[language];
-    for (const k of keys) {
-      result = result?.[k];
-      if (result === undefined) {
-        // Fallback to English if translation is missing
-        let fallback = translations['en'];
-        for (const fk of keys) {
-          fallback = fallback?.[fk];
-        }
-        return fallback || key;
-      }
-    }
-    return result;
-  };
-
-  return (
-    <LanguageContext.Provider value={{ language, setLanguage, t }}>
-      {children}
-    </LanguageContext.Provider>
-  );
-};
-
-export const useLanguage = () => useContext(LanguageContext);
+const store=createLanguageStore(typeof window==='undefined'?null:window)
+export const LanguageProvider=({children})=>{
+  const language=useSyncExternalStore(store.subscribe,store.get,store.get)
+  const value=useMemo(()=>{
+    const current=languages.find(item=>item.code===language)
+    const lookup=(code,key)=>key.split('.').reduce((obj,k)=>Object.hasOwn(obj||{},k)?obj[k]:undefined,translations[code])
+    const t=key=>lookup(language,key)??lookup('en',key)??key
+    const copy=(cn,en,id,vi,th)=>({zh:cn,en,id,vi,th})[language]??interfaceCopy[cn]?.[language]??en??cn
+    return {language,locale:current.locale,current,setLanguage:store.set,t,copy}
+  },[language])
+  useEffect(()=>{document.documentElement.lang=value.locale},[value])
+  return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>
+}
+export const useLanguage=()=>useContext(LanguageContext)

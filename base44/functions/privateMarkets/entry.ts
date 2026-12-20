@@ -14,9 +14,10 @@ const project=(row,admin)=>{
     ...(admin?{contact:row.contact}:{})}
 }
 const validId=v=>typeof v==='string'&&/^[a-zA-Z0-9_-]{6,90}$/.test(v)
+const reportLanguages={zh:'Simplified Chinese',en:'English',id:'Indonesian',vi:'Vietnamese',th:'Thai'}
 async function analyze(core,metrics,lang){
   const result=await core.InvokeLLM({
-    prompt:'Write in '+(lang==='zh'?'Simplified Chinese':'English')+'. Explain one indicative valuation model. Use only these anonymized ratios. NOI_CAP factor is a cap rate in percent. EV_EBITDA factor is a multiple. postDebtPercent is pro forma debt to gross value. down20DebtPercent assumes income falls 20 percent. For a separate illustrative downside valuation, choose an income decline (dropPercent) of exactly 10, 15, 25 or 30 percent, explain the choice as a hypothetical in sensitivity. Do not predict the probability. Flag one assumption to verify, request a supporting document. No price targets, approvals, scoring, investment advice, links or invented facts. Each field up to 240 characters. '+JSON.stringify(metrics),
+    prompt:'Write in '+reportLanguages[lang]+'. Explain one indicative valuation model. Use only these anonymized ratios. NOI_CAP factor is a cap rate in percent. EV_EBITDA factor is a multiple. postDebtPercent is pro forma debt to gross value. down20DebtPercent assumes income falls 20 percent. For a separate illustrative downside valuation, choose an income decline (dropPercent) of exactly 10, 15, 25 or 30 percent, explain the choice as a hypothetical in sensitivity. Do not predict the probability. Flag one assumption to verify, request a supporting document. No price targets, approvals, scoring, investment advice, links or invented facts. Each field up to 240 characters. '+JSON.stringify(metrics),
     add_context_from_internet:false,
     response_json_schema:{type:'object',properties:{dropPercent:{type:'integer',enum:[10,15,25,30]},method:{type:'string'},sensitivity:{type:'string'},verify:{type:'string'}},required:['dropPercent','method','sensitivity','verify']}
   })
@@ -163,7 +164,7 @@ export default async function(req){
     const v=estimateProject(data)
     if(missingFields(data).length||!v)return fail('incomplete')
     if(action==='analyze'){
-      if(body.consent!==true||!['zh','en'].includes(body.lang))return fail('consent')
+      if(body.consent!==true||typeof body.lang!=='string'||!Object.hasOwn(reportLanguages,body.lang))return fail('consent')
       return await withVerificationGuard(db,'pm-analysis-'+me.id,async live=>{
         const [latest]=await table.filter({id,...owner},'-updated_date',1)
         if(latest?.revision!==row.revision)return fail('conflict',409)

@@ -22,7 +22,7 @@ const labels=(t,property)=>({
 })
 const stageLabel=(s,t)=>({draft:t('草稿','Draft'),submitted:t('待接收','Submitted'),changes:t('待补件','Changes requested'),review:t('初审中','Review'),diligence:t('尽调中','Due diligence'),ready:t('已完成预审','Pre-screened'),declined:t('已结案','Closed'),withdrawn:t('已撤回','Withdrawn')})[s]
 const docs=t=>({registration:t('公司注册文件','Company registration'),accounts:t('财务报表','Financial statements'),collateral:t('产权及估价证明','Title & appraisal'),other:t('补充说明','Supplementary file')})
-const date=(s,zh)=>new Date(s).toLocaleString(zh?'zh-CN':'en-GB',{dateStyle:'medium',timeStyle:'short'})
+const date=(s,locale)=>new Date(s).toLocaleString(locale,{dateStyle:'medium',timeStyle:'short'})
 const message=(key,t)=>({
   conflict:t('资料版本已变化，请刷新核对后再继续。','Record changed. Refresh and check its status.'),
   role:t('此账户无操作权限。','Access denied.'),transition:t('不能执行此操作，请检查角色和进度。','Check permissions and stage.'),
@@ -42,7 +42,7 @@ async function request(data){
 }
 
 function Timeline({row}){
-  const {t,zh}=usePM()
+  const {t,locale}=usePM()
   const track=['draft','submitted','review','diligence','ready']
   const index=Math.max(0,track.indexOf(row.stage==='changes'?'review':row.stage))
   return <section className="pm-panel">
@@ -52,7 +52,7 @@ function Timeline({row}){
       {track.map((k,i)=><span key={k} data-on={i<=index}><i/>{stageLabel(k,t)}</span>)}
     </div>}
     {row.stage==='ready'&&<p className="pm-note">{t('仅完成资料预审，尚未获批融资、发行或挂牌。','Documentation reviewed only. No financing, issuance or admission approved.')}</p>}
-    {[...row.events].reverse().map((e,i)=><div className="pm-event" key={i}><b>{e.visibility?visibilityLabel(e.visibility,t):stageLabel(e.stage,t)}</b> · {date(e.at,zh)}
+    {[...row.events].reverse().map((e,i)=><div className="pm-event" key={i}><b>{e.visibility?visibilityLabel(e.visibility,t):stageLabel(e.stage,t)}</b> · {date(e.at,locale)}
       {e.note&&<p>{e.note}</p>}
       {e.snapshot?.payload&&<details><summary>{t('查看提交快照','View submission')} · v{e.snapshot.revision}</summary><Summary data={e.snapshot.payload}/></details>}
     </div>)}
@@ -64,7 +64,7 @@ function Summary({data}){
 }
 
 function Estimate({data,row,run,busy,dirty,editing}){
-  const {t,amount,zh}=usePM()
+  const {t,amount,locale,language,fixed}=usePM()
   const [consent,agree]=useState(false)
   const v=estimateProject(data), analysis=row?.analysis
   const property=data.sector==='property'
@@ -77,20 +77,20 @@ function Estimate({data,row,run,busy,dirty,editing}){
       {[['low',t('下行','Down')],['base',t('基准','Base')],['high',t('上行','Up')]].map(([key,title])=>
         <div key={key} className="pm-range"><div className="pm-line"><small>{title}</small><b>{amount(v[key],data.currency)}</b></div><div><motion.i initial={{width:0}} animate={{width:v[key]/v.high*100+'%'}}/></div></div>)}
       <dl><div><dt>{property?t('当前净权益','Current equity'):t('股权价值估算','Indicative equity')}</dt><dd>{amount(v.equity,data.currency)}</dd></div>
-        <div><dt>{t('融资后总债务 / 估值','Pro forma debt / value')}</dt><dd>{v.ratio.toFixed(2)}%</dd></div>
-        <div><dt>{t('收入下降 20% 时','With 20% lower income')}</dt><dd>{v.stressRatio.toFixed(2)}%</dd></div></dl>
+        <div><dt>{t('融资后总债务 / 估值','Pro forma debt / value')}</dt><dd>{fixed(v.ratio)}%</dd></div>
+        <div><dt>{t('收入下降 20% 时','With 20% lower income')}</dt><dd>{fixed(v.stressRatio)}%</dd></div></dl>
       <p className="pm-note">{t('按输入的 EBITDA 或 NOI 上下浮动 20%，其他参数不变。假设全额新增债务。未经独立核验，不是授信额度或正式评估。','EBITDA or NOI varies ±20%, all else fixed. Assumes full additional borrowing. Unverified, not credit approval or a formal appraisal.')}</p>
-      {analysis?.method&&!dirty?<div className="pm-analysis"><b>{t('AI 估值解读','AI valuation notes')}</b>
-        {analysis.dropPercent&&<p>{t('AI 假设收入下降 ','AI scenario · income falls ')}{analysis.dropPercent}% · {t('对应估值 ','value ')}<strong>{amount(analysis.scenarioValue,data.currency)}</strong></p>}{['method','sensitivity','verify'].map(k=><p key={k}>{analysis[k]}</p>)}<small>{date(analysis.at,zh)} · {t('需人工核对','Verify independently')}</small></div>:
+      {analysis?.method&&!dirty&&(analysis.lang===language||!editing)?<div className="pm-analysis"><b lang={locale}>{t('AI 估值解读','AI valuation notes')}</b>
+        {analysis.dropPercent&&<p>{t('AI 假设收入下降 ','AI scenario · income falls ')}{analysis.dropPercent}% · {t('对应估值 ','value ')}<strong>{amount(analysis.scenarioValue,data.currency)}</strong></p>}{['method','sensitivity','verify'].map(k=><p key={k} lang={analysis.lang}>{analysis[k]}</p>)}<small>{date(analysis.at,locale)} · {t('需人工核对','Verify independently')}</small></div>:
       editing&&<><label className="pm-check"><input type="checkbox" checked={consent} onChange={e=>agree(e.target.checked)}/>{t('同意向 AI 服务发送行业模型、估值参数、期限及去标识比例，不发送公司名、金额原值或附件。','Share model, assumptions, term and anonymous ratios with AI. No name, raw amounts or documents.')}</label>
-        <button type="button" className="pm-secondary pm-wide" disabled={!consent||busy||dirty||!row||missingFields(data).length>0} onClick={()=>run({action:'analyze',lang:zh?'zh':'en',consent})}><Sparkles size={16}/>{t('生成 AI 解读','Generate AI notes')}</button>
+        <button type="button" className="pm-secondary pm-wide" disabled={!consent||busy||dirty||!row||missingFields(data).length>0} onClick={()=>run({action:'analyze',lang:language,consent})}><Sparkles size={16}/>{t('生成 AI 解读','Generate AI notes')}</button>
         <small>{t('先补齐并保存数据。AI 可选，不影响提交。','Complete and save first. AI is optional.')}</small></>}
     </>}
   </section>
 }
 
 function Application({initialRow,review}){
-  const {t,zh,user,go,guard}=usePM(),cache=useQueryClient()
+  const {t,locale,user,go,guard}=usePM(),cache=useQueryClient()
   const [row,setRow]=useState(initialRow)
   const [form,setForm]=useState(()=>initialRow?.payload&&!initialRow.payload.design&&!review&&editable(initialRow.stage)?{...initial,...initialRow.payload,design:initialRow.sector==='company'?'working':'office'}:initialRow?.payload||initial)
   const [step,setStep]=useState(0), [error,setError]=useState(''),[notice,setNotice]=useState('')
@@ -146,13 +146,14 @@ function Application({initialRow,review}){
     if(!payload.company||!payload.project){setError(t('请先填写公司及项目名称。','Add a company and project name.'));return false}
     return run({action:row?'save':'create',key:key.current,payload})
   }
+  const regionNames=React.useMemo(()=>new Intl.DisplayNames([locale],{type:'region'}),[locale])
   const field=k=>{
     const multi=['purpose','repayment','assumptions','teaser'].includes(k)
     const num=['amount','months','factor','revenue','income','cash','debt'].includes(k)
     const opts=k==='currency'?currencies:k==='region'?places:null
     const props={value:form[k]??'',onChange:e=>update(k,e.target.value),disabled:!!busy}
     return <label className={multi?'pm-full':''} key={k}>{names[k]}
-      {opts?<select {...props}>{opts.map(v=><option value={v} key={v}>{k==='region'?v+' · '+new Intl.DisplayNames([zh?'zh':'en'],{type:'region'}).of(v):v}</option>)}</select>:
+      {opts?<select {...props}>{opts.map(v=><option value={v} key={v}>{k==='region'?v+' · '+regionNames.of(v):v}</option>)}</select>:
       multi?<textarea rows={3} maxLength={textLimits[k]} {...props}/>:<input type={num?'number':k==='contact'?'email':'text'} maxLength={textLimits[k]} min={num?0:undefined} step={k==='months'?1:0.01} inputMode={num?'decimal':undefined} {...props}/>}
     </label>
   }
@@ -236,7 +237,7 @@ function Application({initialRow,review}){
 }
 
 export default function Applications(){
-  const {t,tab,user,go,detail,zh,amount}=usePM()
+  const {t,tab,user,go,detail,locale,amount}=usePM()
   const [offset,setOffset]=useState(0),[stage,setStage]=useState('')
   const [visibility,setVisibility]=useState('')
   const gallery=tab==='gallery'
@@ -276,7 +277,7 @@ export default function Applications(){
     </div>
     {!data.rows.length&&<div className="pm-loading"><FileText size={22}/>{t('暂无对应申请','No applications found')}</div>}
     {data.rows.map(r=><button className="pm-row" key={r.id} onClick={()=>go(tab,{id:r.id})}>
-      <span>{r.title}<small>{r.region} · {date(r.updated_date,zh)}</small></span><span>{amount(r.amount,r.currency)}<small>{r.visibility?visibilityLabel(r.visibility,t):stageLabel(r.stage,t)} →</small></span>
+      <span>{r.title}<small>{r.region} · {date(r.updated_date,locale)}</small></span><span>{amount(r.amount,r.currency)}<small>{r.visibility?visibilityLabel(r.visibility,t):stageLabel(r.stage,t)} →</small></span>
     </button>)}
     {(offset>0||data.more)&&<div className="pm-line"><button className="pm-link" disabled={!offset} onClick={()=>setOffset(offset-15)}>← {t('上一页','Prev')}</button>{1+offset/15}<button className="pm-link" disabled={!data.more} onClick={()=>setOffset(offset+15)}>{t('下一页','Next')} →</button></div>}
   </section>
