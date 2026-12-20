@@ -57,7 +57,7 @@ const AuthenticatedApp = () => {
   }
 
   // Keep the public Home and guides accessible outside the wallet.
-  if (!isAuthenticated && (/^\/Asset\//i.test(pathname) || ['/', '/wallet', '/account'].includes(pathname.toLowerCase().replace(/\/$/, '') || '/'))) {
+  if (!isAuthenticated && (/^\/Asset\//i.test(pathname) || ['/', '/wallet', '/account', '/rwaissuance'].includes(pathname.toLowerCase().replace(/\/$/, '') || '/'))) {
     return <GuestAccountGate onLogin={navigateToLogin} />
   }
 

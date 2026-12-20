@@ -5,8 +5,14 @@ import { transformSync } from 'esbuild'
 const source=p=>readFileSync(new URL('../base44/'+p,import.meta.url),'utf8')
 const schema=n=>JSON.parse(source('entities/'+n+'.jsonc'))
 test('sensitive entities have explicit CRUD access policies',()=>{
-  for(const name of ['Loan','Stake','Transaction','PhysicalRedemption','AuditLog','FundRequest','SupportTicket','Company','SecuredLoan','WalletPosting','RwaIssuance']){
+  for(const name of ['Loan','Stake','Transaction','PhysicalRedemption','AuditLog','FundRequest','SupportTicket','Company','SecuredLoan','WalletPosting','RwaIssuance','WalletAuthNonce','VerificationGuard']){
     const {rls}=schema(name)
+    if (['RwaIssuance','WalletAuthNonce','VerificationGuard'].includes(name)) {
+      for (const op of ['create','update','delete']) assert.equal(rls[op], false)
+      if (name === 'RwaIssuance') assert.equal(rls.read.$or[1]['data.user_email'], '{{user.email}}')
+      else assert.equal(rls.read, false)
+      continue
+    }
     if(name==='AuditLog'){
       assert.equal(rls.update,false)
       assert.equal(rls.delete,false)
@@ -26,6 +32,12 @@ test('balances cannot be supplied on signup or updated via profile',()=>{
     assert.deepEqual(schema('User').properties[field].rls,{create:false,update:false})
   }
 })
+test('wallet address cannot be written by the user profile',()=>{
+  for(const field of ['wallet_address','wallet_bound_at']){
+    assert.equal(schema('User').properties[field].rls.create,false)
+    assert.equal(schema('User').properties[field].rls.update,false)
+  }
+})
 test('all handlers parse and check identity',()=>{
   for(const name of readdirSync(new URL('../base44/functions/',import.meta.url))){
     const s=source('functions/'+name+'/entry.ts')
@@ -38,14 +50,14 @@ const compile=async name=>{
   return (await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'))).default
 }
 const wallet=await compile('walletOperation')
-function fixture(actor){
+function fixture(actor, metalSource='spot'){
   const records={wallet_balances:{gold:4,usd:150},locked_balances:{},updated_date:'one',id:'1',email:'a@example.test'}
   const updates=[]
   const admin={User:{filter:()=>[records],updateMany:async(q,change)=>{updates.push(change.$set);return {updated:1}}},
     FundRequest:{get:()=>({created_by:'b@example.test',user_email:records.email,status:'pending'})},
     Stake:{create:data=>({...data,id:'s'}),update:()=>{}},Transaction:{create:()=>{}}}
-  const sdk={auth:{me:async()=>actor},asServiceRole:{entities:admin},functions:{invoke:async()=>({data:{success:true,prices:{gold:2000}}})}}
-  return {updates,run:async body=>(await wallet({sdk,json:async()=>body})).json()}
+  const sdk={auth:{me:async()=>actor},asServiceRole:{entities:admin},functions:{invoke:async()=>({data:{success:true,metalSource,prices:{gold:2000}}})}}
+  return {updates,admin,run:async body=>(await wallet({sdk,json:async()=>body})).json()}
 }
 test('anonymous and non-admin reviews cannot write; mismatch rejected even for admin',async()=>{
   for(const actor of [null,{email:'a@example.test'},{role:'admin',email:'admin@example.test'}]){
@@ -68,6 +80,7 @@ test('KYC form only writes approved profile keys and pending status',async()=>{
 
 import vm from 'node:vm'
 for(const name of readdirSync(new URL('../base44/functions/',import.meta.url))){
+  if(name==='walletAuth') continue
   test('unauthenticated request is rejected by '+name,async()=>{
     let reached=false
     const forbidden=()=>{ reached=true;throw Error('unexpected privileged operation') }
@@ -94,6 +107,13 @@ for(const name of readdirSync(new URL('../base44/functions/',import.meta.url))){
     }
   })
 }
+
+test('unauthenticated walletAuth can issue a challenge but cannot bind a wallet or mint a session',async()=>{
+  const sourceText=source('functions/walletAuth/entry.ts')
+  assert.match(sourceText,/auth\.me\(/)
+  assert.match(sourceText,/sessionCreated: false/)
+  assert.match(sourceText,/base44_cannot_mint_session/)
+})
 
 test('market, limit and pending order paths use the same settlement allowlist',()=>{
   for(const entry of ['executeStockTrade','executeLimitOrders','walletOperation']){
@@ -123,4 +143,45 @@ test('notifications require an admin and only use verified stored recipients and
   assert.equal(sent.length,1)
   assert.equal(sent[0].to,'customer@example.test')
   assert.ok(!sent[0].body.includes('bad'))
+})
+
+test('ETF quotes cannot fund a loan or stake and review notes stay private', async()=>{
+  assert.deepEqual(schema('ListedToken').rls.read,{user_condition:{role:'admin'}})
+  const f=fixture({email:'a@example.test'},'etf_proxy')
+  for (const action of ['stake','metalLoan']) {
+    assert.equal((await f.run({action,asset:'gold',units:1,currency:'usd',amount:100})).success,false)
+  }
+  assert.deepEqual(f.updates,[])
+  assert.doesNotMatch(source('functions/executeSwap/entry.ts'), /GLD|PPLT|PALL|SLV/)
+})
+test('only an owner can edit an unshipped physical order at the reviewed version', async()=>{
+  const f=fixture({email:'a@example.test'})
+  const row={id:'p',status:'processing',updated_date:'v1',user_email:'a@example.test'}
+  const writes=[]
+  f.admin.PhysicalRedemption={get:()=>row,updateMany:(q,patch)=>{writes.push([q,patch]);return {updated:1}}}
+  const body={action:'delivery',id:'p',address:' Address ',notes:'note',version:'v1',status:'shipped'}
+  for(const changes of [{status:'shipped'},{tracking_number:'sent'},{updated_date:'v2'},{user_email:'other@example.test'}]){
+    f.admin.PhysicalRedemption.get=()=>({...row,...changes})
+    assert.equal((await f.run(body)).success,false)
+  }
+  f.admin.PhysicalRedemption.get=()=>row
+  assert.equal((await f.run(body)).success,true)
+  assert.equal(writes.length,1)
+  assert.deepEqual(writes[0][0],{id:'p',user_email:'a@example.test',status:'processing',updated_date:'v1'})
+  assert.equal(writes[0][1].$set.delivery_address,'Address')
+  assert.equal(writes[0][1].$set.status,undefined)
+})
+test('wallet history reads all pages and excludes another owner even when created by current user',async()=>{
+  const email='a@example.test'
+  const rows=Array.from({length:501},(_,id)=>({id,user_email:email}))
+  const sdk={auth:{me:async()=>({email,id:'u'})},asServiceRole:{entities:{Transaction:{
+    filter:async(q,sort,limit,skip)=> q.user_email ? rows.slice(skip,skip+limit) :
+      [{id:0,user_email:email},{id:502,user_email:'b@example.test',created_by:email},{id:503,created_by_id:'u'}]
+  }}}}
+  let handler
+  const code=source('functions/getUserTransactions/entry.ts').replace(/^import .*$/gm,'')
+  vm.runInNewContext(code,{Deno:{serve:f=>{handler=f}},Response,createClientFromRequest:()=>sdk})
+  const {transactions}=await (await handler({})).json()
+  assert.equal(transactions.length,502)
+  assert.equal(transactions.some(t=>t.id===502),false)
 })

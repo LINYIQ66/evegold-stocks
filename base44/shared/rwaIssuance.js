@@ -41,7 +41,7 @@ const SYMBOL_RE = /^[A-Z0-9]{2,11}$/
 const AMOUNT_RE = /^(?:0|[1-9]\d*)(?:\.\d+)?$/
 
 export function isAddress(value) {
-  return typeof value === 'string' && ADDRESS_RE.test(value)
+  return typeof value === 'string' && ADDRESS_RE.test(value) && !/^0x0{40}$/i.test(value)
 }
 
 export function isTxHash(value) {
@@ -66,12 +66,13 @@ export function parseTokenAmount(amount, decimals) {
   if (!Number.isInteger(places) || places < 0 || places > 18) {
     throw new Error('小数位数必须是 0 到 18 的整数')
   }
-  if (!AMOUNT_RE.test(text)) throw new Error('铸造数量格式不正确')
+  if (text.length > 98 || !AMOUNT_RE.test(text)) throw new Error('铸造数量格式不正确')
   const [whole, fraction = ''] = text.split('.')
   if (fraction.length > places) throw new Error('铸造数量的小数位超过代币精度')
   const padded = (fraction + '0'.repeat(places)).slice(0, places)
   const raw = BigInt(whole + padded)
   if (raw <= 0n) throw new Error('铸造数量必须大于 0')
+  if (raw >= (1n << 256n)) throw new Error('铸造数量超出合约上限')
   return raw
 }
 
@@ -84,7 +85,7 @@ export function validateIssuanceForm(input = {}) {
   const assetType = String(input.assetType ?? '').trim()
   const underlyingAsset = String(input.underlyingAsset ?? '').trim()
   const totalSupply = String(input.totalSupply ?? '').trim()
-  const decimals = Number(input.decimals)
+  const decimals = /^(0|[1-9]|1[0-8])$/.test(String(input.decimals)) ? Number(input.decimals) : NaN
   const recipient = String(input.recipient ?? '').trim()
   const network = String(input.network ?? DEFAULT_RWA_NETWORK).trim() || DEFAULT_RWA_NETWORK
 
@@ -96,7 +97,7 @@ export function validateIssuanceForm(input = {}) {
   if (underlyingAsset.length < 2 || underlyingAsset.length > 500) errors.underlyingAsset = '请填写底层资产说明'
   if (!Number.isInteger(decimals) || decimals < 0 || decimals > 18) errors.decimals = '小数位数必须是 0 到 18 的整数'
   if (!isAddress(recipient)) errors.recipient = '接收地址必须是 0x 开头的 40 位十六进制地址'
-  if (!getNetwork(network) || network === 'localhost') errors.network = '当前仅支持 Sepolia 测试网发行'
+  if (network !== 'sepolia') errors.network = '当前仅支持 Sepolia 测试网发行'
 
   try {
     parseTokenAmount(totalSupply, Number.isInteger(decimals) ? decimals : 18)
@@ -116,7 +117,7 @@ export function validateIssuanceForm(input = {}) {
       underlyingAsset,
       totalSupply,
       decimals,
-      recipient: normalizeAddress(recipient) || recipient,
+      recipient,
       network: 'sepolia'
     }
   }

@@ -122,6 +122,7 @@ Deno.serve(async (req) => {
     }
 
     // Try MetalPriceAPI first, fall back to Alpaca ETFs
+    let metalSource = 'spot';
     let metalPrices;
     let metalChanges = { gold: 0, silver: 0, platinum: 0, palladium: 0 };
 
@@ -131,6 +132,7 @@ Deno.serve(async (req) => {
     } catch (e) {
       console.log('MetalPriceAPI failed, trying Alpaca fallback:', e.message);
       const alpacaData = await getMetalPricesFromAlpaca();
+      metalSource = 'etf_proxy';
       metalPrices = alpacaData.prices;
       metalChanges = alpacaData.changes;
     }
@@ -152,6 +154,7 @@ Deno.serve(async (req) => {
 
     return Response.json({
       success: true,
+      metalSource,
       prices: currentPrices,
       changes: priceChanges,
       timestamp: new Date().toISOString(),

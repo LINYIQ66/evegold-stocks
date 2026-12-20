@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { canAccessPage } from '@/lib/accessControl'
 import { User } from '@/entities/all'
 import { base44 } from '@/api/base44Client'
-import { recordRwaIssuance } from '@/functions/recordRwaIssuance'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -10,7 +10,7 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Badge } from '@/components/ui/badge'
 import {
-  RWA_ASSET_TYPES,
+  RWA_ASSET_TYPES, getNetwork, isTxHash,
   issuanceRecordFromReceipt,
   validateIssuanceForm
 } from '../../base44/shared/rwaIssuance.js'
@@ -20,7 +20,7 @@ import {
   ensureNetwork,
   mintAdditionalRwaTokens
 } from '@/lib/rwa/wallet'
-import { Coins, ExternalLink, Loader2, ShieldAlert, Wallet } from 'lucide-react'
+import { Coins, Loader2, ShieldAlert, Wallet } from 'lucide-react'
 
 const EMPTY_FORM = {
   projectName: '',
@@ -53,6 +53,7 @@ export default function RwaIssuance() {
   const [result, setResult] = useState(null)
   const [records, setRecords] = useState([])
   const [recordsError, setRecordsError] = useState('')
+  const canIssue = Boolean(user?.email && canAccessPage(user.role, 'RwaIssuance') && user.account_status !== 'suspended' && user.wallet_address && user.wallet_bound_at)
   const [mintDrafts, setMintDrafts] = useState({})
 
   const assetLabel = useMemo(
@@ -62,9 +63,8 @@ export default function RwaIssuance() {
 
   const loadRecords = async (email) => {
     try {
-      const rows = email
-        ? await base44.entities.RwaIssuance.filter({ user_email: email }, '-created_date', 50)
-        : await base44.entities.RwaIssuance.list('-created_date', 50)
+      if (!email) return
+      const rows = await base44.entities.RwaIssuance.filter({ user_email: email }, '-created_date', 50)
       setRecords(firstRecords(rows))
       setRecordsError('')
     } catch {
@@ -76,10 +76,15 @@ export default function RwaIssuance() {
   useEffect(() => {
     User.me().then(current => {
       setUser(current)
-      loadRecords(current?.email)
+      if (!current?.email) return
+      loadRecords(current.email)
+      try {
+        const pending = JSON.parse(sessionStorage.getItem('rwa:' + current.id))
+        if (isTxHash(pending?.txHash)) setResult(pending)
+      } catch { /* storage may be unavailable */ }
     }).catch(() => {
       setUser(null)
-      loadRecords()
+
     })
   }, [])
 
@@ -109,34 +114,34 @@ export default function RwaIssuance() {
     }
   }
 
-  const persistRecord = async (receipt) => {
-    const payload = issuanceRecordFromReceipt({ ...receipt.form, userEmail: user.email }, receipt)
+  const remember = receipt => {
+    setResult(receipt)
     try {
-      const saved = await recordRwaIssuance(payload)
-      if (saved?.data?.success && saved.data.record) return { record: saved.data.record, verified: true }
-      throw new Error(saved?.data?.error || '服务端核验未完成')
+      if (receipt && !receipt.verified) sessionStorage.setItem('rwa:' + user.id, JSON.stringify(receipt))
+      else sessionStorage.removeItem('rwa:' + user.id)
+    } catch { /* the transaction hash stays visible */ }
+  }
+
+  const persistRecord = async receipt => {
+    setBusy('verify')
+    setError('')
+    try {
+      const payload = issuanceRecordFromReceipt({ ...receipt.form, userEmail: user.email }, receipt)
+      const saved = await base44.functions.invoke('recordRwaIssuance', payload)
+      if (!saved?.data?.success || !saved.data.record) throw new Error(saved?.data?.error || '服务端核验未完成')
+      remember({ ...receipt, verified: true })
+      setNotice('Sepolia 铸造回执已核验，记录已保存。')
+      await loadRecords(user.email)
     } catch (err) {
-      try {
-        const record = await base44.entities.RwaIssuance.create(payload)
-        return {
-          record,
-          verified: false,
-          warning: err?.response?.data?.error || err.message || '服务端核验暂不可用，已先保存本地可见记录。请用区块浏览器核对交易。'
-        }
-      } catch {
-        return {
-          record: payload,
-          verified: false,
-          warning: '链上铸造已确认，但发行记录未能写入数据库。请保存下方交易哈希和合约地址。'
-        }
-      }
-    }
+      setError(err?.response?.data?.error || err.message || '请重试核验，请勿再次部署。')
+    } finally { setBusy('') }
   }
 
   const submitIssuance = async (event) => {
     event.preventDefault()
     setError('')
     setNotice('')
+    if (busy || (result && !result.verified)) return
     setResult(null)
     const checked = validateIssuanceForm(form)
     setErrors(checked.errors)
@@ -144,20 +149,17 @@ export default function RwaIssuance() {
       setError('请先完整填写项目信息和合约参数。')
       return
     }
-    if (!user?.email) {
-      setError('请先登录后再发行。本功能当前不要求 KYC。')
+    if (!canIssue) {
+      setError('请先登录并在账户页绑定钱包。')
       return
     }
 
     setBusy('mint')
     try {
-      const receipt = await deployAndMintRwaToken(checked.value)
+      const receipt = await deployAndMintRwaToken(checked.value, user.wallet_address, remember)
       setWalletAddress(receipt.ownerAddress)
       setChainId(receipt.chainId)
-      const saved = await persistRecord(receipt)
-      setResult({ ...receipt, ...saved })
-      setNotice('已在 Sepolia 完成真实部署和铸造。请用交易哈希和合约地址到区块浏览器核对。')
-      await loadRecords(user.email)
+      await persistRecord(receipt)
     } catch (err) {
       setError(err.message || '发行失败，未记为成功。')
     } finally {
@@ -171,7 +173,9 @@ export default function RwaIssuance() {
     setNotice('')
     setBusy('more-' + record.id)
     try {
+      if (!canIssue || user.wallet_address !== record.owner_address || record.network !== 'sepolia' || record.status !== 'minted') throw new Error('请核对发行记录和绑定地址')
       const minted = await mintAdditionalRwaTokens({
+        boundAddress: user.wallet_address,
         contractAddress: record.contract_address,
         recipient: draft.recipient || record.recipient_address,
         amount: draft.amount,
@@ -194,7 +198,7 @@ export default function RwaIssuance() {
             <h1 className="text-3xl font-bold text-slate-900 mt-1">以太坊 RWA 发币</h1>
             <p className="text-slate-600 mt-2 max-w-3xl">
               填写项目介绍并定义 ERC-20 合约参数后，由你连接的钱包在 Sepolia 测试网部署合约并铸造代币。
-              成功结果必须包含可在区块浏览器核对的交易哈希和合约地址。当前不设置 KYC 门槛。
+              仅供测试，不代表真实资产权益。项目信息会永久公开，请勿填写隐私资料。
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -283,7 +287,7 @@ export default function RwaIssuance() {
                     {busy === 'connect' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Wallet className="w-4 h-4" />}
                     连接钱包
                   </Button>
-                  <Button type="submit" disabled={!!busy} className="gap-2 bg-slate-900 hover:bg-teal-800">
+                  <Button type="submit" disabled={!!busy || !canIssue || Boolean(result && !result.verified)} className="gap-2 bg-slate-900 hover:bg-teal-800">
                     {busy === 'mint' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Coins className="w-4 h-4" />}
                     部署合约并铸造
                   </Button>
@@ -299,7 +303,7 @@ export default function RwaIssuance() {
                 <p>地址：{walletAddress || '未连接'}</p>
                 <p>Chain ID：{chainId ?? '—'}</p>
                 <p>登录账户：{user?.email || '未登录'}</p>
-                <p className="text-slate-500">发行需要登录应用账户，但不检查 KYC 状态。</p>
+                <p className="text-slate-500">{canIssue ? "使用已绑定的钱包签名" : <Link className="underline" to="/Account">请先到账户页绑定钱包</Link>}</p>
               </CardContent>
             </Card>
 
@@ -310,12 +314,16 @@ export default function RwaIssuance() {
               <Card className="border-teal-200">
                 <CardHeader><CardTitle>链上结果</CardTitle></CardHeader>
                 <CardContent className="text-sm space-y-2 break-all">
-                  <p>状态：已铸造</p>
+                  <p>{result.verified ? '已铸造 · 核验通过' : '已提交 · 等待核验，请勿重复部署'}</p>
                   <p>合约：{result.contractAddress}</p>
                   <p>交易：{result.txHash}</p>
-                  {result.explorerTxUrl && <a className="text-teal-800 underline inline-flex items-center gap-1" href={result.explorerTxUrl} target="_blank" rel="noreferrer">查看交易 <ExternalLink className="w-3 h-3" /></a>}
-                  {result.explorerAddressUrl && <a className="text-teal-800 underline inline-flex items-center gap-1" href={result.explorerAddressUrl} target="_blank" rel="noreferrer">查看合约 <ExternalLink className="w-3 h-3" /></a>}
-                  {result.warning && <p className="text-amber-800">{result.warning}</p>}
+                  <a className="text-teal-800 underline" href={getNetwork('sepolia').explorerTx(result.txHash)} target="_blank" rel="noreferrer">查看交易</a>
+                  {!result.verified && <div className="flex flex-wrap gap-2">
+                    <Button type="button" disabled={!!busy || !canIssue} onClick={() => persistRecord(result)}>重试核验，不重新部署</Button>
+                    <Button type="button" variant="outline" disabled={!!busy} onClick={() => {
+                      if (window.confirm('请先在区块浏览器确认交易已失败。清除后不可恢复此核验提示，确认清除？')) remember(null)
+                    }}>清除提示</Button>
+                  </div>}
                 </CardContent>
               </Card>
             )}
@@ -338,7 +346,7 @@ export default function RwaIssuance() {
                 </div>
                 <p className="text-sm text-slate-600">{record.description}</p>
                 <p className="text-xs break-all text-slate-500">合约 {record.contract_address || '—'} · 交易 {record.tx_hash || '—'}</p>
-                {record.contract_address && (
+                {canIssue && record.status === 'minted' && record.owner_address === user.wallet_address && record.contract_address && (
                   <div className="grid md:grid-cols-3 gap-2 pt-2">
                     <Input
                       placeholder="追加数量"

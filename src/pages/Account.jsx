@@ -21,6 +21,7 @@ import MyPhysicalInventory from "../components/account/MyPhysicalInventory";
 import SupportTickets from "../components/account/SupportTickets"; // New Import
 import InterestHistory from "../components/wallet/InterestHistory";
 import GuestAccountGate from '@/components/account/GuestAccountGate';
+import WalletBindCard from '@/components/account/WalletBindCard';
 import CryptoCollateralDashboard from '@/components/account/CryptoCollateralDashboard';
 import { useLanguage } from "@/components/common/LanguageProvider";
 
@@ -168,11 +169,8 @@ export default function Account() {
 
   const handleDeliveryRequest = async (redemptionId, address, notes) => {
     try {
-      await PhysicalRedemption.update(redemptionId, {
-        delivery_address: address,
-        delivery_notes: notes,
-        delivery_requested_date: new Date().toISOString()
-      });
+      const version = physicalRedemptions.find(row => row.id === redemptionId)?.updated_date;
+      await walletOperation('delivery', {id: redemptionId, version, address, notes});
       loadUserData(); // Refresh to show updated status
       return { success: true };
     } catch (error) {
@@ -240,6 +238,9 @@ export default function Account() {
                 <div className="text-right mb-2">
                   <p className="font-semibold text-slate-900">{user.full_name || "用户"}</p>
                   <p className="text-sm text-slate-600">{user.email}</p>
+                  {user.wallet_address && (
+                    <p className="text-xs font-mono text-slate-500 break-all">钱包 {user.wallet_address}</p>
+                  )}
                 </div>
               )}
               <Button 
@@ -267,6 +268,7 @@ export default function Account() {
 
             <TabsContent value="kyc">
               <div className="space-y-8">
+                <WalletBindCard user={user} onBound={loadUserData} />
                 <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.1 }} className="mb-8">
                   <KYCStatus user={user} isLoading={isLoading} />
                 </motion.div>

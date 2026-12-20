@@ -19,14 +19,14 @@ Supported asset types:
 - Funds and treasuries
 - Custom projects
 
-KYC is not required for this feature.
+This sandbox has no KYC gate. Sign in and verify the deploying wallet under Account on https://app.evemetal.com first. Test tokens have no platform redemption rights. Project details are public on the test network.
 
 ## Networks
 
 - Default and supported issuance network: **Sepolia** (`chainId` 11155111).
 - Ethereum mainnet is not enabled.
 - No mainnet private key is stored in this repository.
-- The app does not hold a deployer key. If no server signer is configured, the connected wallet signs deployment and mint.
+- The app does not hold a deployer key. The connected wallet signs deployment and mint.
 
 ## What must be available
 
@@ -35,7 +35,7 @@ KYC is not required for this feature.
 - Base44 `RwaIssuance` entity synced from `base44/entities/RwaIssuance.jsonc`
 - Base44 function `recordRwaIssuance` for server-side receipt checks
 
-If the Base44 function is not published yet, the page still requires a real wallet receipt. It will not invent a transaction hash.
+Only the server writes records. It verifies the Sepolia transaction, bound deployer, compiled creation code, constructor arguments and original mint event. Retry verification with the saved transaction if confirmation is delayed. Never redeploy to retry saving.
 
 ## Local verification
 
@@ -45,4 +45,4 @@ npm run compile:rwa
 npm test
 ```
 
-`tests/rwaIssuance.test.js` compiles the contract and deploys plus mints on a local Ganache chain.
+`tests/rwaIssuance.test.js` compiles the contract and deploys plus mints in an isolated EthereumJS VM.

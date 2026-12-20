@@ -1,0 +1,23 @@
+{
+  "name": "VerificationGuard",
+  "type": "object",
+  "properties": {
+    "resource": {
+      "type": "string"
+    },
+    "expires_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "resource",
+    "expires_at"
+  ],
+  "rls": {
+    "create": false,
+    "read": false,
+    "update": false,
+    "delete": false
+  }
+}

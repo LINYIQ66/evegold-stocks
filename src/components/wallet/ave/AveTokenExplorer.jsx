@@ -3,7 +3,6 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { getAveTokens } from '@/functions/getAveTokens';
 import AveTokenFilters from '@/components/wallet/ave/AveTokenFilters';
 import AveTokenTable from '@/components/wallet/ave/AveTokenTable';
-import { base44 } from '@/api/base44Client';
 import { requestTokenListing } from '@/functions/requestTokenListing';
 
 const PIX_ID = '0xab787774bdf01fc22410165ffabf76e0e0ebc94f-polygon';
@@ -24,8 +23,9 @@ export default function AveTokenExplorer() {
   const [notice, setNotice] = useState('');
 
   useEffect(() => {
-    base44.entities.ListedToken.list('-created_date', 500)
-      .then(res => setListed(Object.fromEntries((Array.isArray(res) ? res : res.items || []).map(r => [r.token_id, r.status]))));
+    requestTokenListing({action: 'statuses'})
+      .then(({data}) => setListed(Object.fromEntries(data.records.map(r => [r.token_id, r.status]))))
+      .catch(() => setNotice('暂时无法加载上架状态'));
   }, []);
 
   const tokenKey = t => `${/^0x[0-9a-fA-F]{40}$/.test(t.token) ? t.token.toLowerCase() : t.token}-${t.chain}`;

@@ -7,7 +7,7 @@ const METALS = new Set(['gold', 'silver', 'platinum', 'palladium']);
 const METAL_FEE_RATE = 0.005;
 const CURRENCY_FEE_RATE = 0.005;
 
-// Fetch metal prices from MetalPriceAPI (with Alpaca fallback)
+// Fetch metal prices from MetalPriceAPI for settlement only
 async function fetchMetalPrices() {
   const metalApiKey = Deno.env.get('METALPRICEAPI_KEY');
   
@@ -24,29 +24,9 @@ async function fetchMetalPrices() {
       platinum: 1 / data.rates.XPT,
       palladium: 1 / data.rates.XPD,
     };
-  } catch (e) {
-    // Fallback: Alpaca ETF proxies
-    const METAL_ETFS = {
-      gold:     { symbol: 'GLD',  multiplier: 10  },
-      silver:   { symbol: 'SLV',  multiplier: 1   },
-      platinum: { symbol: 'PPLT', multiplier: 100 },
-      palladium:{ symbol: 'PALL', multiplier: 100 },
-    };
-    const apiKey = Deno.env.get('ALPACA_API_KEY');
-    const secretKey = Deno.env.get('ALPACA_SECRET_KEY');
-    const etfSymbols = Object.values(METAL_ETFS).map(m => m.symbol).join(',');
-    const tradeRes = await fetch(
-      `https://data.alpaca.markets/v2/stocks/trades/latest?symbols=${encodeURIComponent(etfSymbols)}`,
-      { headers: { 'APCA-API-KEY-ID': apiKey, 'APCA-API-SECRET-KEY': secretKey } }
-    );
-    if (!tradeRes.ok) throw new Error('Alpaca trades error');
-    const tradeData = await tradeRes.json();
-    const prices = {};
-    for (const [metal, cfg] of Object.entries(METAL_ETFS)) {
-      const trade = tradeData.trades?.[cfg.symbol];
-      if (trade?.p) prices[metal] = trade.p * cfg.multiplier;
-    }
-    return prices;
+  } catch {
+    // ETF share prices cannot settle units of physical metal.
+    return {};
   }
 }
 

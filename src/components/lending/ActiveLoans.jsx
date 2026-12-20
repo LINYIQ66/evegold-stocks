@@ -262,8 +262,6 @@ export default function ActiveLoans({ loans, prices, onRepayLoan, isLoading, use
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="USD">USD</SelectItem>
-                    <SelectItem value="SGD">SGD</SelectItem>
-                    <SelectItem value="CNH">CNH</SelectItem>
                     <SelectItem value="USDT">USDT</SelectItem>
                   </SelectContent>
                 </Select>

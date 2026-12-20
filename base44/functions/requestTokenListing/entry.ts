@@ -10,7 +10,11 @@ export default async function(req) {
     useAveBudget(base44);
     const user = await base44.auth.me().catch(e => (e.status === 401 ? null : Promise.reject(e)));
     if (!user) return Response.json({ error: '请先登录' }, { status: 401 });
-    const { chain, address } = await req.json().catch(() => ({}));
+    const { chain, address, action } = await req.json().catch(() => ({}));
+    if (action === 'statuses') {
+      const rows = first(await base44.asServiceRole.entities.ListedToken.filter({status:'approved'}, '-created_date', 500))
+      return Response.json({records: rows.map(({token_id}) => ({token_id, status:'approved'}))})
+    }
     const ref = normalizeTokenRef(chain, address);
     if (!ref) return Response.json({ error: '链或合约地址格式不正确' }, { status: 400 });
 

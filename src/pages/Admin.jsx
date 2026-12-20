@@ -52,11 +52,22 @@ export default function Admin() {
     checkAdmin();
   }, []);
 
+  const loadAllUsers = async () => {
+    const users = new Map();
+    for (let offset = 0; ; offset += 100) {
+      const rows = await User.list('-created_date', 100, offset);
+      const previous = users.size;
+      for (const row of rows) users.set(row.id, row);
+      if (rows.length < 100) return [...users.values()];
+      if (users.size === previous) throw new Error('无法加载下一页用户');
+    }
+  };
+
   const loadAdminData = async () => {
     setIsLoading(true);
     try {
       const [usersData, transactionsData, loansData, fundRequestsData, settingsData, productsData, redemptionsData, ticketsData] = await Promise.all([
-        User.list("-created_date", 100),
+        loadAllUsers(),
         Transaction.list("-created_date", 2000),
         Loan.list("-created_date", 100),
         FundRequest.list("-created_date", 100),

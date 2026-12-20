@@ -39,6 +39,8 @@
 }
 .eve-login button{color:#271b08;background:linear-gradient(108deg,#f1b65c,#ffedae 60%,#f6c97e)}
 .eve-login button:hover{filter:brightness(1.08)}
+.eve-login button.eve-wallet-login{color:#f4efe2;background:transparent;border:1px solid #f1b65c99}
+.eve-login button.eve-wallet-login:hover{filter:none;background:#f1b65c22}
 .eve-login nav{justify-content:center;font-size:11px;margin-top:22px;gap:12px;color:#c0cfe6}
 .eve-login nav a{text-decoration:none}
 .eve-orbit{display:grid;place-items:center;position:relative;height:clamp(132px,30svh,248px);perspective:580px;background:radial-gradient(ellipse,#3b79a476,transparent 66%)}

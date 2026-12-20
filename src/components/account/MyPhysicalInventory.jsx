@@ -19,12 +19,14 @@ export default function MyPhysicalInventory({ redemptions, onDeliveryRequest, is
     const [selectedRedemption, setSelectedRedemption] = useState(null);
     const [address, setAddress] = useState("");
     const [notes, setNotes] = useState("");
+    const [error, setError] = useState('');
     const [isProcessing, setIsProcessing] = useState(false);
 
     const handleOpenModal = (redemption) => {
         setSelectedRedemption(redemption);
         setAddress(redemption.delivery_address || "");
-        setNotes("");
+        setError('');
+        setNotes(redemption.delivery_notes || '');
     };
 
     const handleCloseModal = () => {
@@ -34,8 +36,9 @@ export default function MyPhysicalInventory({ redemptions, onDeliveryRequest, is
     const handleSubmit = async () => {
         if (!selectedRedemption) return;
         setIsProcessing(true);
-        await onDeliveryRequest(selectedRedemption.id, address, notes);
+        const response = await onDeliveryRequest(selectedRedemption.id, address, notes);
         setIsProcessing(false);
+        if (!response?.success) return setError('无法更新，请确认订单尚未发货，刷新后再试。');
         handleCloseModal();
     };
     
@@ -81,6 +84,7 @@ export default function MyPhysicalInventory({ redemptions, onDeliveryRequest, is
                                                 </div>
                                                 <Badge className={r.status === 'shipped' ? 'bg-blue-100 text-blue-800' : 'bg-green-100 text-green-800'}>{r.status}</Badge>
                                             </div>
+                                            {r.status === 'processing' && !r.tracking_number && <Button variant="outline" size="sm" onClick={() => handleOpenModal(r)}>Edit address</Button>}
                                             {r.tracking_number && <p className="text-xs mt-1">Tracking: {r.tracking_number}</p>}
                                         </div>
                                     ))}
@@ -108,6 +112,7 @@ export default function MyPhysicalInventory({ redemptions, onDeliveryRequest, is
                             <Textarea id="notes" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="e.g., Leave with concierge" />
                         </div>
                     </div>
+                    {error && <p role="alert">{error}</p>}
                     <DialogFooter>
                         <Button variant="outline" onClick={handleCloseModal} disabled={isProcessing}>Cancel</Button>
                         <Button onClick={handleSubmit} disabled={isProcessing}>

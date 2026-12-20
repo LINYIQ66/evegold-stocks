@@ -69,7 +69,7 @@ function walletError(error, fallback) {
   return fallback
 }
 
-export async function deployAndMintRwaToken(formInput) {
+export async function deployAndMintRwaToken(formInput, boundAddress, onSubmitted) {
   const checked = validateIssuanceForm(formInput)
   if (!checked.ok) {
     const first = Object.values(checked.errors)[0]
@@ -78,7 +78,8 @@ export async function deployAndMintRwaToken(formInput) {
 
   const form = checked.value
   const network = await ensureNetwork('sepolia')
-  const { signer, address } = await connectInjectedWallet()
+  const { signer, address, chainId } = await connectInjectedWallet()
+  if (chainId !== network.chainId || address.toLowerCase() !== boundAddress?.toLowerCase()) throw new Error('请切换至已绑定的钱包及 Sepolia 测试网')
   const supply = parseTokenAmount(form.totalSupply, form.decimals)
 
   let contract
@@ -93,7 +94,8 @@ export async function deployAndMintRwaToken(formInput) {
       form.projectName,
       form.description,
       form.assetType,
-      form.underlyingAsset
+      form.underlyingAsset,
+      { chainId: network.chainId }
     )
   } catch (error) {
     throw new Error(walletError(error, '部署交易未能提交'))
@@ -102,54 +104,28 @@ export async function deployAndMintRwaToken(formInput) {
   const tx = contract.deploymentTransaction()
   if (!tx?.hash) throw new Error('钱包未返回部署交易哈希')
 
-  const receipt = await tx.wait()
-  if (!receipt || receipt.status !== 1) {
-    throw new Error('部署交易失败，未完成铸造。交易哈希：' + tx.hash)
+  const pending = {
+    form, ownerAddress: address.toLowerCase(), contractAddress: (await contract.getAddress()).toLowerCase(),
+    txHash: tx.hash, network: network.id, chainId: network.chainId
   }
-
-  const contractAddress = await contract.getAddress()
-  const [onchainName, onchainSymbol, onchainDecimals, onchainSupply, recipientBalance] = await Promise.all([
-    contract.name(),
-    contract.symbol(),
-    contract.decimals(),
-    contract.totalSupply(),
-    contract.balanceOf(getAddress(form.recipient))
-  ])
-
-  if (onchainName !== form.tokenName || onchainSymbol !== form.symbol) {
-    throw new Error('链上代币名称或符号与提交参数不一致')
-  }
-  if (Number(onchainDecimals) !== form.decimals) {
-    throw new Error('链上小数位数与提交参数不一致')
-  }
-  if (onchainSupply !== supply || recipientBalance !== supply) {
-    throw new Error('链上铸造数量与提交参数不一致')
-  }
-
-  return {
-    form,
-    ownerAddress: address.toLowerCase(),
-    contractAddress: contractAddress.toLowerCase(),
-    txHash: receipt.hash,
-    blockNumber: receipt.blockNumber,
-    network: network.id,
-    chainId: network.chainId,
-    explorerTxUrl: network.explorerTx(receipt.hash),
-    explorerAddressUrl: network.explorerAddress(contractAddress)
-  }
+  onSubmitted(pending)
+  const receipt = await tx.wait(1, 90000)
+  if (!receipt || receipt.status !== 1) throw new Error('部署未成功，请核对交易哈希')
+  return pending
 }
 
-export async function mintAdditionalRwaTokens({ contractAddress, recipient, amount, decimals }) {
+export async function mintAdditionalRwaTokens({ contractAddress, recipient, amount, decimals, boundAddress }) {
   if (!/^0x[0-9a-fA-F]{40}$/.test(contractAddress || '')) throw new Error('合约地址无效')
   if (!/^0x[0-9a-fA-F]{40}$/.test(recipient || '')) throw new Error('接收地址无效')
   const supply = parseTokenAmount(amount, decimals)
   await ensureNetwork('sepolia')
-  const { signer } = await connectInjectedWallet()
+  const { signer, address, chainId } = await connectInjectedWallet()
+  if (chainId !== getNetwork('sepolia').chainId || address.toLowerCase() !== boundAddress?.toLowerCase()) throw new Error('请使用已绑定的合约所有者钱包和 Sepolia 测试网')
   const contract = new Contract(getAddress(contractAddress), artifact.abi, signer)
 
   let tx
   try {
-    tx = await contract.mint(getAddress(recipient), supply)
+    tx = await contract.mint(getAddress(recipient), supply, {chainId})
   } catch (error) {
     throw new Error(walletError(error, '追加铸造未能提交'))
   }

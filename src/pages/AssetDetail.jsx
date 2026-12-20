@@ -33,7 +33,7 @@ async function getQuote({type,key,symbol}){
   }else{
     const {data}=await getMetalPrices()
     const updated=Date.parse(data.forexUpdatedAt)
-    if(!data.success||data.fallback||type==='cash'&&(!Number.isFinite(updated)||Date.now()-updated>4*86400000))return null
+    if(!data.success||data.fallback||(type!=='cash'&&data.metalSource!=='spot')||type==='cash'&&(!Number.isFinite(updated)||Date.now()-updated>4*86400000))return null
     q={price:data.prices[key]}
   }
   return Number.isFinite(q?.price)&&q.price>0?{...q,time}:null

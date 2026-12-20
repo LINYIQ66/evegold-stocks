@@ -257,6 +257,9 @@ const AppLayout = ({ children, page }) => {
                 <div className="flex-1 min-w-0">
                   <p className="font-semibold text-slate-900 text-sm truncate">{user.full_name || "Guest"}</p>
                   <p className="text-xs text-slate-500 truncate">{user.kyc_status === 'approved' ? '已认证账户' : '未认证'}</p>
+                  {user.wallet_address && (
+                    <p className="text-xs font-mono text-slate-500 truncate" title={user.wallet_address}>{user.wallet_address}</p>
+                  )}
                 </div>
               </div>
               <div className="mt-3 pt-3 border-t border-slate-200/50 text-center">

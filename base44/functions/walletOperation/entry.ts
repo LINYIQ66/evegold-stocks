@@ -56,6 +56,19 @@ export default async function(req) {
     }
     const [account] = await db.User.filter({email})
     check(account?.updated_date && account.email === email,'请刷新账户')
+    if (action === 'delivery') {
+      check(typeof id==='string' && id.length > 0 && typeof body.version==='string' && !!body.version)
+      const address = typeof body.address==='string' ? body.address.trim() : ''
+      const notes = typeof body.notes==='string' ? body.notes.trim() : ''
+      check(address.length > 0 && address.length <= 1000 && notes.length <= 500)
+      const order = await db.PhysicalRedemption.get(id)
+      check(order?.user_email === actor.email && order.status === 'processing' && !order.tracking_number && order.updated_date === body.version)
+      const result = await db.PhysicalRedemption.updateMany({
+        id, user_email: actor.email, status:'processing', updated_date:body.version
+      },{$set:{delivery_address:address, delivery_notes:notes, delivery_requested_date:order.delivery_requested_date || new Date().toISOString()}})
+      check(result?.updated===1)
+      return ok()
+    }
     if(action==='kyc'){
       check(account.kyc_status!=='approved')
       const patch:Record<string,unknown>={}
@@ -97,7 +110,7 @@ export default async function(req) {
     })
     const prices = async () => {
       const {data} = await client.functions.invoke('getMetalPrices',{})
-      check(data?.success && !data.fallback,'报价不可用')
+      check(data?.success && !data.fallback && data.metalSource==='spot','报价不可用')
       return data.prices
     }
     if(adjustment){

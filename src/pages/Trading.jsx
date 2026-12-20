@@ -73,6 +73,9 @@ export default function Trading() {
       const forexStale = !Number.isFinite(updated) || Date.now() - updated > 4 * 24 * 60 * 60 * 1000;
       if (priceData.data.success && !priceData.data.fallback && !forexStale) {
         const combined = { ...priceData.data.prices, ...(cryptoResult?.data?.prices || {}) };
+        if (priceData.data.metalSource !== 'spot') {
+          for (const asset of ['gold','silver','platinum','palladium']) delete combined[asset];
+        }
         setPrices(combined);
         setPriceChanges({ ...priceData.data.changes, ...(cryptoResult?.data?.changes || {}) });
         setQuote({ ...priceData.data, prices: combined });

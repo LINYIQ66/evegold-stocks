@@ -2,8 +2,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
-import ganache from 'ganache'
-import { BrowserProvider, Contract, ContractFactory } from 'ethers'
+import { createVM } from '@ethereumjs/vm'
+import { createAddressFromString } from '@ethereumjs/util'
+import { ContractFactory, getBytes, hexlify } from 'ethers'
 import {
   RWA_ASSET_TYPES,
   parseTokenAmount,
@@ -70,17 +71,15 @@ test('issuance form accepts every common RWA asset model and rejects incomplete 
   assert.throws(() => parseTokenAmount('1.123', 2))
 })
 
-test('deploys and mints RwaToken on a local chain with a real receipt', async () => {
+test('deploys and mints RwaToken inside an isolated Ethereum VM', async () => {
   const artifact = JSON.parse(readFileSync(new URL('../contracts/RwaToken.json', import.meta.url), 'utf8'))
-  const chain = ganache.provider({ logging: { quiet: true }, wallet: { totalAccounts: 2 } })
-  const provider = new BrowserProvider(chain)
-  const accounts = await chain.request({ method: 'eth_accounts', params: [] })
-  const owner = await provider.getSigner(accounts[0])
-  const recipient = accounts[1]
+  const vm = await createVM()
+  const owner = createAddressFromString('0x' + '11'.repeat(20))
+  const recipient = '0x' + '22'.repeat(20)
   const supply = parseTokenAmount('2500.25', 2)
 
-  const factory = new ContractFactory(artifact.abi, artifact.bytecode, owner)
-  const contract = await factory.deploy(
+  const factory = new ContractFactory(artifact.abi, artifact.bytecode)
+  const deploy = await factory.getDeployTransaction(
     'Harbor Gold',
     'HGOLD',
     2,
@@ -91,26 +90,26 @@ test('deploys and mints RwaToken on a local chain with a real receipt', async ()
     'gold_precious_metals',
     'LBMA bars, vault receipt HW-2026-01'
   )
-  const deployTx = contract.deploymentTransaction()
-  const receipt = await deployTx.wait()
-
-  assert.equal(receipt.status, 1)
-  assert.ok(receipt.hash)
-  assert.ok(receipt.contractAddress)
-  assert.equal(await contract.name(), 'Harbor Gold')
-  assert.equal(await contract.symbol(), 'HGOLD')
-  assert.equal(Number(await contract.decimals()), 2)
-  assert.equal(await contract.totalSupply(), supply)
-  assert.equal(await contract.balanceOf(recipient), supply)
-  assert.equal(await contract.projectName(), 'Harbor Warehouse Gold')
-  assert.equal(await contract.assetType(), 'gold_precious_metals')
-  assert.equal((await contract.owner()).toLowerCase(), owner.address.toLowerCase())
-
-  const token = new Contract(receipt.contractAddress, artifact.abi, owner)
-  const extra = await token.mint(recipient, 100n)
-  const extraReceipt = await extra.wait()
-  assert.equal(extraReceipt.status, 1)
-  assert.equal(await token.totalSupply(), supply + 100n)
-
-  await chain.disconnect()
+  const receipt = await vm.evm.runCall({caller: owner, data: getBytes(deploy.data), gasLimit: 6000000n})
+  assert.equal(receipt.execResult.exceptionError, undefined)
+  assert.ok(receipt.createdAddress)
+  assert.ok(receipt.execResult.logs.length >= 2)
+  const call = async (method, args = [], caller = owner) => {
+    const data = getBytes(factory.interface.encodeFunctionData(method, args))
+    const {execResult} = await vm.evm.runCall({caller, to:receipt.createdAddress, data, gasLimit: 500000n})
+    if (execResult.exceptionError) throw Error(execResult.exceptionError.error)
+    if (!execResult.returnValue.length) return
+    return factory.interface.decodeFunctionResult(method, hexlify(execResult.returnValue))[0]
+  }
+  assert.equal(await call('name'), 'Harbor Gold')
+  assert.equal(await call('symbol'), 'HGOLD')
+  assert.equal(await call('decimals'), 2n)
+  assert.equal(await call('totalSupply'), supply)
+  assert.equal(await call('balanceOf', [recipient]), supply)
+  assert.equal(await call('projectName'), 'Harbor Warehouse Gold')
+  assert.equal(await call('assetType'), 'gold_precious_metals')
+  assert.equal(await call('owner'), owner.toString())
+  await assert.rejects(call('mint', [recipient, 100n], createAddressFromString(recipient)), /revert/)
+  await call('mint', [recipient, 100n])
+  assert.equal(await call('totalSupply'), supply + 100n)
 })

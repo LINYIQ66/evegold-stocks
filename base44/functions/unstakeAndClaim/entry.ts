@@ -23,7 +23,7 @@ export default async function(req) {
     if(!Number.isFinite(rewards) || rewards<0 || stake.apr!==4.5) return fail('质押信息待核对')
     const {data}=await client.functions.invoke('getMetalPrices',{})
     const price=data?.prices?.[key]
-    if(!Number.isFinite(price)||price<=0||data.fallback) return fail('暂无报价')
+    if(!Number.isFinite(price)||price<=0||!data.success||data.fallback||data.metalSource!=='spot') return fail('暂无报价')
     locked[key]-=amount
     wallet[key]=(wallet[key]||0)+amount+rewards
     const claimed=await db.Stake.updateMany({id:stakeId,user_email:user.email,status:'active',updated_date:stake.updated_date,ledger_verified:true},

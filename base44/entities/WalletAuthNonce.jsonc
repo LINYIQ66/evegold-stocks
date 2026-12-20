@@ -1,0 +1,56 @@
+{
+  "name": "WalletAuthNonce",
+  "type": "object",
+  "properties": {
+    "nonce": {
+      "type": "string"
+    },
+    "address": {
+      "type": "string"
+    },
+    "message": {
+      "type": "string"
+    },
+    "domain": {
+      "type": "string"
+    },
+    "uri": {
+      "type": "string"
+    },
+    "chain_id": {
+      "type": "number"
+    },
+    "expires_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "used": {
+      "type": "boolean",
+      "default": false
+    },
+    "used_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "actor_id": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "nonce",
+    "address",
+    "message",
+    "domain",
+    "uri",
+    "chain_id",
+    "expires_at",
+    "used",
+    "actor_id"
+  ],
+  "rls": {
+    "create": false,
+    "read": false,
+    "update": false,
+    "delete": false
+  }
+}
