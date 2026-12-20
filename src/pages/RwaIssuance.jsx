@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react'
+import WalletPicker from '@/components/account/WalletPicker'
 import { Link } from 'react-router-dom'
 import { canAccessPage } from '@/lib/accessControl'
 import { User } from '@/entities/all'
@@ -45,6 +46,7 @@ export default function RwaIssuance() {
   const [user, setUser] = useState(null)
   const [form, setForm] = useState(EMPTY_FORM)
   const [errors, setErrors] = useState({})
+  const [provider, setProvider] = useState(null)
   const [walletAddress, setWalletAddress] = useState('')
   const [chainId, setChainId] = useState(null)
   const [busy, setBusy] = useState('')
@@ -96,13 +98,32 @@ export default function RwaIssuance() {
     })
   }
 
-  const connectWallet = async () => {
+  useEffect(() => {
+    if (!provider?.on || !provider?.removeListener) return
+    const disconnect = () => {
+      setProvider(null)
+      setWalletAddress('')
+      setChainId(null)
+      setNotice('钱包状态已变更，请重新连接。')
+    }
+    const events = ['accountsChanged', 'chainChanged', 'disconnect']
+    events.forEach(name => provider.on(name, disconnect))
+    return () => events.forEach(name => provider.removeListener(name, disconnect))
+  }, [provider])
+
+  const connectWallet = async selected => {
+    setProvider(null)
+    setWalletAddress('')
+    setChainId(null)
     setError('')
     setNotice('')
     setBusy('connect')
     try {
-      await ensureNetwork('sepolia')
-      const connected = await connectInjectedWallet()
+      await ensureNetwork(selected, 'sepolia')
+      const connected = await connectInjectedWallet(selected)
+      if (connected.chainId !== 11155111) throw new Error('请切换到 Sepolia 测试网')
+      if (user?.wallet_address && connected.address.toLowerCase() !== user.wallet_address.toLowerCase()) throw new Error('请切换至已绑定的钱包')
+      setProvider(selected)
       setWalletAddress(connected.address)
       setChainId(connected.chainId)
       setForm(current => current.recipient ? current : { ...current, recipient: connected.address })
@@ -149,14 +170,14 @@ export default function RwaIssuance() {
       setError('请先完整填写项目信息和合约参数。')
       return
     }
-    if (!canIssue) {
-      setError('请先登录并在账户页绑定钱包。')
+    if (!provider || !canIssue) {
+      setError(canIssue ? '请先连接已绑定的钱包。' : '请先登录并在账户页绑定钱包。')
       return
     }
 
     setBusy('mint')
     try {
-      const receipt = await deployAndMintRwaToken(checked.value, user.wallet_address, remember)
+      const receipt = await deployAndMintRwaToken(checked.value, user.wallet_address, remember, provider)
       setWalletAddress(receipt.ownerAddress)
       setChainId(receipt.chainId)
       await persistRecord(receipt)
@@ -175,6 +196,7 @@ export default function RwaIssuance() {
     try {
       if (!canIssue || user.wallet_address !== record.owner_address || record.network !== 'sepolia' || record.status !== 'minted') throw new Error('请核对发行记录和绑定地址')
       const minted = await mintAdditionalRwaTokens({
+        ethereum: provider,
         boundAddress: user.wallet_address,
         contractAddress: record.contract_address,
         recipient: draft.recipient || record.recipient_address,
@@ -211,7 +233,7 @@ export default function RwaIssuance() {
         <Card className="border-amber-200 bg-amber-50">
           <CardContent className="p-4 text-sm text-amber-950 space-y-2">
             <p className="font-medium flex items-center gap-2"><ShieldAlert className="w-4 h-4" />使用前需要准备</p>
-            <p>1. 安装 MetaMask 或其他注入 <code>window.ethereum</code> 的钱包。</p>
+            <p>1. 先在账户页绑定钱包。手机用户请在钱包内打开本站，再连接已绑定的钱包。</p>
             <p>2. 钱包切换到 Sepolia，并准备少量 Sepolia ETH 支付 gas。可从公共水龙头领取测试币。</p>
             <p>3. 本应用不会代持私钥，也不会在缺少签名时伪造成功。没有钱包或用户拒绝签名时，发行会失败。</p>
           </CardContent>
@@ -283,11 +305,13 @@ export default function RwaIssuance() {
                 </div>
 
                 <div className="flex flex-wrap gap-3">
-                  <Button type="button" variant="outline" onClick={connectWallet} disabled={!!busy} className="gap-2">
-                    {busy === 'connect' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Wallet className="w-4 h-4" />}
-                    连接钱包
-                  </Button>
-                  <Button type="submit" disabled={!!busy || !canIssue || Boolean(result && !result.verified)} className="gap-2 bg-slate-900 hover:bg-teal-800">
+                  <WalletPicker page={canIssue ? 'RwaIssuance' : 'Account'} onSelect={connectWallet}>
+                    <Button type="button" variant="outline" disabled={!!busy} className="gap-2">
+                      {busy === 'connect' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Wallet className="w-4 h-4" />}
+                      {provider ? '切换钱包' : '连接钱包'}
+                    </Button>
+                  </WalletPicker>
+                  <Button type="submit" disabled={!!busy || !provider || !canIssue || Boolean(result && !result.verified)} className="gap-2 bg-slate-900 hover:bg-teal-800">
                     {busy === 'mint' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Coins className="w-4 h-4" />}
                     部署合约并铸造
                   </Button>
@@ -358,7 +382,7 @@ export default function RwaIssuance() {
                       value={mintDrafts[record.id]?.recipient ?? record.recipient_address ?? ''}
                       onChange={e => setMintDrafts(current => ({ ...current, [record.id]: { ...(current[record.id] || {}), recipient: e.target.value } }))}
                     />
-                    <Button type="button" variant="outline" disabled={!!busy} onClick={() => mintMore(record)}>
+                    <Button type="button" variant="outline" disabled={!!busy || !provider} onClick={() => mintMore(record)}>
                       {busy === 'more-' + record.id ? '等待钱包确认…' : '追加铸造'}
                     </Button>
                   </div>

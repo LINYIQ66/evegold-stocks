@@ -7,15 +7,7 @@ import {
   validateIssuanceForm
 } from '../../../base44/shared/rwaIssuance.js'
 
-function requireEthereum() {
-  if (typeof window === 'undefined' || !window.ethereum) {
-    throw new Error('未检测到以太坊钱包。请安装 MetaMask（或其他注入 window.ethereum 的钱包）后刷新页面。')
-  }
-  return window.ethereum
-}
-
-export async function connectInjectedWallet() {
-  const ethereum = requireEthereum()
+export async function connectInjectedWallet(ethereum) {
   const provider = new BrowserProvider(ethereum)
   await provider.send('eth_requestAccounts', [])
   const signer = await provider.getSigner()
@@ -24,10 +16,10 @@ export async function connectInjectedWallet() {
   return { provider, signer, address, chainId: Number(network.chainId) }
 }
 
-export async function ensureNetwork(networkId = DEFAULT_RWA_NETWORK) {
+export async function ensureNetwork(ethereum, networkId = DEFAULT_RWA_NETWORK) {
   const target = getNetwork(networkId)
   if (!target) throw new Error('不支持的网络')
-  const ethereum = requireEthereum()
+  if (typeof ethereum?.request !== 'function') throw new Error('请先选择钱包')
   const current = await ethereum.request({ method: 'eth_chainId' })
   if (String(current).toLowerCase() === target.chainIdHex) return target
 
@@ -69,7 +61,7 @@ function walletError(error, fallback) {
   return fallback
 }
 
-export async function deployAndMintRwaToken(formInput, boundAddress, onSubmitted) {
+export async function deployAndMintRwaToken(formInput, boundAddress, onSubmitted, ethereum) {
   const checked = validateIssuanceForm(formInput)
   if (!checked.ok) {
     const first = Object.values(checked.errors)[0]
@@ -77,8 +69,8 @@ export async function deployAndMintRwaToken(formInput, boundAddress, onSubmitted
   }
 
   const form = checked.value
-  const network = await ensureNetwork('sepolia')
-  const { signer, address, chainId } = await connectInjectedWallet()
+  const network = await ensureNetwork(ethereum, 'sepolia')
+  const { signer, address, chainId } = await connectInjectedWallet(ethereum)
   if (chainId !== network.chainId || address.toLowerCase() !== boundAddress?.toLowerCase()) throw new Error('请切换至已绑定的钱包及 Sepolia 测试网')
   const supply = parseTokenAmount(form.totalSupply, form.decimals)
 
@@ -114,12 +106,12 @@ export async function deployAndMintRwaToken(formInput, boundAddress, onSubmitted
   return pending
 }
 
-export async function mintAdditionalRwaTokens({ contractAddress, recipient, amount, decimals, boundAddress }) {
+export async function mintAdditionalRwaTokens({ contractAddress, recipient, amount, decimals, boundAddress, ethereum }) {
   if (!/^0x[0-9a-fA-F]{40}$/.test(contractAddress || '')) throw new Error('合约地址无效')
   if (!/^0x[0-9a-fA-F]{40}$/.test(recipient || '')) throw new Error('接收地址无效')
   const supply = parseTokenAmount(amount, decimals)
-  await ensureNetwork('sepolia')
-  const { signer, address, chainId } = await connectInjectedWallet()
+  await ensureNetwork(ethereum, 'sepolia')
+  const { signer, address, chainId } = await connectInjectedWallet(ethereum)
   if (chainId !== getNetwork('sepolia').chainId || address.toLowerCase() !== boundAddress?.toLowerCase()) throw new Error('请使用已绑定的合约所有者钱包和 Sepolia 测试网')
   const contract = new Contract(getAddress(contractAddress), artifact.abi, signer)
 

@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import WalletPicker from './WalletPicker'
 import { Button } from '@/components/ui/button'
 import { loginWithInjectedWallet, formatWalletAddress, readWalletLoginAddress } from '@/lib/walletLogin'
 
@@ -9,11 +10,11 @@ export default function WalletBindCard({ user, onBound }) {
   const address = user?.wallet_address || ''
   const signedInWithWallet = Boolean(address && sessionAddress && sessionAddress.toLowerCase() === address.toLowerCase())
 
-  const bindWallet = async () => {
+  const bindWallet = async provider => {
     setBusy(true)
     setError('')
     try {
-      const verified = await loginWithInjectedWallet()
+      const verified = await loginWithInjectedWallet(provider)
       if (!verified.bound) throw new Error(verified.error || '钱包已验证，但尚未绑定到当前账户')
       await onBound?.()
     } catch (err) {
@@ -37,9 +38,11 @@ export default function WalletBindCard({ user, onBound }) {
       ) : (
         <p className="mt-2 text-sm text-slate-600">尚未绑定钱包。绑定前需要签署一次性绑定请求。</p>
       )}
-      <Button type="button" variant="outline" className="mt-3" onClick={bindWallet} disabled={busy}>
-        {busy ? '等待钱包签名…' : address ? '重新验证已绑定钱包' : '连接并绑定钱包'}
-      </Button>
+      <WalletPicker onSelect={bindWallet}>
+        <Button type="button" variant="outline" className="mt-3" disabled={busy}>
+          {busy ? '等待钱包签名…' : address ? '重新验证已绑定钱包' : '连接并绑定钱包'}
+        </Button>
+      </WalletPicker>
       {error && <p className="mt-2 text-sm text-red-600" role="alert">{error}</p>}
     </div>
   )

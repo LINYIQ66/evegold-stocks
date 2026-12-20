@@ -2,11 +2,6 @@ import { base44 } from '@/api/base44Client'
 
 const WALLET_SESSION_KEY = 'eve_wallet_siwe_address'
 
-export function getInjectedProvider() {
-  if (typeof window === 'undefined') return null
-  return window.ethereum || null
-}
-
 export function readWalletLoginAddress() {
   try {
     return sessionStorage.getItem(WALLET_SESSION_KEY)
@@ -38,10 +33,9 @@ async function invokeWalletAuth(payload) {
   return data
 }
 
-export async function connectInjectedWallet() {
-  const ethereum = getInjectedProvider()
+export async function connectInjectedWallet(ethereum) {
   if (!ethereum?.request) {
-    throw new Error('未检测到钱包。请安装 MetaMask 或其他注入 window.ethereum 的浏览器钱包。')
+    throw new Error('请选择可用的钱包后重试。')
   }
   try {
     const accounts = await ethereum.request({ method: 'eth_requestAccounts' })
@@ -72,7 +66,7 @@ export async function signWalletLogin({ address, chainId, ethereum }) {
   try {
     signature = await ethereum.request({
       method: 'personal_sign',
-      params: [challenge.message, address]
+      params: ['0x' + Array.from(new TextEncoder().encode(challenge.message), byte => byte.toString(16).padStart(2, '0')).join(''), address]
     })
   } catch (error) {
     throw new Error(walletError(error, '钱包签名失败'))
@@ -88,8 +82,8 @@ export async function signWalletLogin({ address, chainId, ethereum }) {
   return verified
 }
 
-export async function loginWithInjectedWallet() {
-  const connected = await connectInjectedWallet()
+export async function loginWithInjectedWallet(provider) {
+  const connected = await connectInjectedWallet(provider)
   return signWalletLogin(connected)
 }
 

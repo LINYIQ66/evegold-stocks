@@ -30,11 +30,11 @@ Run the app: `npm run dev`
 
 **Ethereum RWA issuance**
 
-Crypto-section issuance lives at `/RwaIssuance`. Signed-in users first bind their wallet under Account, then connect `window.ethereum`, define an ERC-20 RWA contract, and mint test tokens on Sepolia. See [docs/RWA_ISSUANCE.md](docs/RWA_ISSUANCE.md).
+Crypto-section issuance lives at `/RwaIssuance`. Signed-in users first bind their wallet under Account, then select their browser wallet, define an ERC-20 RWA contract, and mint test tokens on Sepolia. See [docs/RWA_ISSUANCE.md](docs/RWA_ISSUANCE.md).
 
 **Web3 wallet verification**
 
-The guest sign-in screen keeps the existing Base44 login and adds MetaMask / `window.ethereum` Sign-In with Ethereum. The server issues a single-use nonce, verifies `personal_sign`, and binds the recovered address to the current Base44 user. A connected address alone is not treated as login. Base44 cannot mint an app session from a wallet signature, so wallet verification without an existing platform session does not open wallet, trading, or account pages. Publish the `WalletAuthNonce` and `VerificationGuard` entities, `walletAuth` function, and User `wallet_address` fields before using this in production.
+The guest sign-in screen keeps the existing Base44 login and adds Sign-In with Ethereum verification. The picker detects EIP-6963 and legacy browser wallets. A phone link or locally rendered QR opens the public page inside MetaMask. Sign in to the same EVE account there before binding. The QR contains no session or signature. The server issues a single-use nonce, verifies `personal_sign`, and binds the recovered address to the current Base44 user. A connected address alone is not treated as login. Base44 cannot mint an app session from a wallet signature, so wallet verification without an existing platform session does not open wallet, trading, or account pages. Publish the `WalletAuthNonce` and `VerificationGuard` entities, `walletAuth` function, and User `wallet_address` fields before using this in production.
 
 **Publish your changes**
 

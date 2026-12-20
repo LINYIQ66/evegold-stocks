@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import WalletPicker from './WalletPicker'
 import { Button } from '@/components/ui/button'
 import { loginWithInjectedWallet, formatWalletAddress } from '@/lib/walletLogin'
 
@@ -7,11 +8,11 @@ export default function WalletLoginPanel({ onExistingLogin, compact = false }) {
   const [error, setError] = useState('')
   const [result, setResult] = useState(null)
 
-  const handleWalletLogin = async () => {
+  const handleWalletLogin = async provider => {
     setBusy(true)
     setError('')
     try {
-      const verified = await loginWithInjectedWallet()
+      const verified = await loginWithInjectedWallet(provider)
       setResult(verified)
     } catch (err) {
       setResult(null)
@@ -28,14 +29,15 @@ export default function WalletLoginPanel({ onExistingLogin, compact = false }) {
         或
         <span className="h-px flex-1 bg-white/15" />
       </div>
-      <Button
-        type="button"
-        onClick={handleWalletLogin}
-        disabled={busy}
-        className="eve-wallet-login h-12 w-full rounded-xl text-base font-bold"
-      >
-        {busy ? '等待钱包签名…' : '验证 Web3 钱包'}
-      </Button>
+      <WalletPicker onSelect={handleWalletLogin}>
+        <Button
+          type="button"
+          disabled={busy}
+          className="eve-wallet-login h-12 w-full rounded-xl text-base font-bold"
+        >
+          {busy ? '等待钱包签名…' : '验证 Web3 钱包'}
+        </Button>
+      </WalletPicker>
       <p className="text-xs leading-5 text-slate-300">
         可选验证，仅用于确认钱包归属。进入账户仍需使用上方登录方式。
       </p>
