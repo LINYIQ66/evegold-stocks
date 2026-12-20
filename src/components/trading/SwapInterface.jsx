@@ -14,7 +14,7 @@ import SwapQuoteDetails from "@/components/trading/SwapQuoteDetails";
 
 const METALS = new Set(["GOLD", "SILVER", "PLATINUM", "PALLADIUM"]);
 
-export default function SwapInterface({ user, prices, quote, quoteUnavailable, onSwap, isLoading, cryptoCoins = [], selectedCrypto }) {
+export default function SwapInterface({ user, prices, quote, quoteLoading, quoteUnavailable, onSwap, isLoading, cryptoCoins = [], selectedCrypto }) {
   const [fromAsset, setFromAsset] = useState("USD");
   const [toAsset, setToAsset] = useState("GOLD");
   const [amount, setAmount] = useState("");
@@ -224,7 +224,9 @@ export default function SwapInterface({ user, prices, quote, quoteUnavailable, o
           </div>
         </div>
 
-        <SwapQuoteDetails calculation={quoteUnavailable ? null : calculation} fromAsset={fromAsset} toAsset={toAsset} quote={quote} quoteUnavailable={quoteUnavailable} />
+        {quoteLoading
+          ? <div role="status" aria-label="加载兑换汇率" className="h-40 rounded-lg bg-slate-100 motion-safe:animate-pulse" />
+          : <SwapQuoteDetails calculation={quoteUnavailable ? null : calculation} fromAsset={fromAsset} toAsset={toAsset} quote={quote} quoteUnavailable={quoteUnavailable} />}
 
         {/* Error Messages */}
         <AnimatePresence>

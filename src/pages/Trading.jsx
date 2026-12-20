@@ -22,7 +22,8 @@ export default function Trading() {
   const [isLoading, setIsLoading] = useState(true);
   const [prices, setPrices] = useState({});
   const [quote, setQuote] = useState(null);
-  const [quoteUnavailable, setQuoteUnavailable] = useState(true);
+  const [quoteStatus, setQuoteStatus] = useState('loading');
+  const quoteUnavailable = quoteStatus !== 'ready';
   const [cryptoCoins, setCryptoCoins] = useState([]);
   const [cryptoLoading, setCryptoLoading] = useState(true);
 
@@ -80,14 +81,14 @@ export default function Trading() {
         setPrices(combined);
         setPriceChanges({ ...priceData.data.changes, ...(cryptoResult?.data?.changes || {}) });
         setQuote({ ...priceData.data, prices: combined });
-        setQuoteUnavailable(false);
+        setQuoteStatus('ready');
       } else {
-        setQuoteUnavailable(true);
+        setQuoteStatus('error');
         setPrices({});
       }
     } catch (error) {
       setCryptoLoading(false);
-      setQuoteUnavailable(true);
+      setQuoteStatus('error');
       setPrices({});
       console.error("Error loading prices:", error);
     }
@@ -133,7 +134,7 @@ export default function Trading() {
             <p className="text-slate-600 mt-2">贵金属、外汇与加密资产</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            {quoteUnavailable && <Badge role="status" className="bg-amber-100 text-amber-900">报价暂不可用</Badge>}
+            {quoteStatus === 'error' && <Badge role="status" className="bg-amber-100 text-amber-900">报价暂不可用</Badge>}
             <Badge className="bg-blue-100 text-blue-800">
               贵金属及加密资产兑换费率 0.5%
             </Badge>
@@ -171,7 +172,11 @@ export default function Trading() {
           </motion.div>
         </div>
 
-        <div className={panel==="fx"?"mb-4 md:hidden":"hidden"}><MarketOverview fx prices={prices} priceChanges={priceChanges} onSymbolClick={handleSymbolClick}/></div>
+        <div className={panel==="fx"?"mb-4 md:hidden":"hidden"}>
+          {quoteStatus === 'loading'
+            ? <div role="status" aria-label="加载外汇行情" className="h-40 rounded-xl bg-slate-200 motion-safe:animate-pulse" />
+            : <MarketOverview fx prices={prices} priceChanges={priceChanges} onSymbolClick={handleSymbolClick}/>}
+        </div>
         <div className={panel==="crypto"?"":"hidden md:block"}><CryptoMarket coins={cryptoCoins} loading={cryptoLoading} onSelect={handleSymbolClick} /></div>
 
 
@@ -189,6 +194,7 @@ export default function Trading() {
 
               prices={prices}
               quote={quote}
+              quoteLoading={quoteStatus === 'loading'}
               quoteUnavailable={quoteUnavailable}
               onSwap={executeSwap}
               isLoading={isLoading}
