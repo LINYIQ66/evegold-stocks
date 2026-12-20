@@ -1,0 +1,76 @@
+.eve-cinema {
+  background:#060e1d;
+  color:white;
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+}
+.eve-cinema img,.eve-cinema::before,.eve-cinema::after{
+  position:absolute;inset:0;width:100%;height:100%;z-index:-2;
+  object-fit:cover;object-position:66% 50%;pointer-events:none;
+}
+.eve-cinema::before {
+  content:"";z-index:-1;
+  background:linear-gradient(90deg,#050d1af5,#050e1ec7 36%,transparent 68%);
+}
+.eve-cinema-inner{max-width:1152px;margin:auto;padding:clamp(36px,4vw,66px) clamp(20px,3vw,42px)}
+.eve-cinema-inner>div{max-width:min(50%,530px)}
+.eve-cinema-label{display:flex;align-items:center;gap:12px;color:#f7cd86;font-size:11px;letter-spacing:.22em;font-weight:700}
+.eve-cinema-label::before{content:"";width:30px;height:2px;background:#f7cd86}
+.eve-cinema h1{
+  margin:18px 0 12px;color:white;line-height:1.16;font-size:clamp(30px,3.15vw,50px);
+  font-weight:680;letter-spacing:-.025em;text-wrap:balance;
+}
+.eve-cinema p{font-size:clamp(14px,1.05vw,17px);line-height:1.7;color:#d9e5f3;max-width:29em;text-wrap:pretty}
+.eve-cinema-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:24px}
+.eve-cinema-actions>a,.eve-cinema-play{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  padding:10px 17px;min-height:46px;border-radius:12px;font-size:14px;font-weight:650;
+}
+.eve-cinema-actions>a{background:linear-gradient(115deg,#ffe9b6,#efba67);color:#18150f}
+.eve-cinema-play{border:1px solid #ffffff60;color:white;background:#0a1e34a6}
+.eve-cinema-play span{color:#c1d5e5;font-size:11px;font-weight:500}
+.eve-cinema-actions>a:hover,.eve-cinema-play:hover{filter:brightness(1.14)}
+.eve-film-shade{position:fixed;inset:0;background:#010812d9;z-index:110}
+.eve-film{
+  color:#f8fafc;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);
+  width:min(94vw,800px);max-height:92vh;max-height:92dvh;overflow:auto;
+  z-index:111;background:#081527;border:1px solid #ffffff26;border-radius:18px;
+  box-shadow:0 24px 66px #01091480;overscroll-behavior:contain;
+}
+.eve-film-title{padding:4px 6px 4px 18px;display:flex;align-items:center;justify-content:space-between;font-size:16px;font-weight:650}
+.eve-film-title button{width:48px;height:48px;display:grid;place-items:center}
+.eve-film video,.eve-film-loading{display:block;width:100%;aspect-ratio:16/9;background:#050e1d}
+.eve-film-loading{display:grid;place-items:center;color:#f6d296}
+.eve-film-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid #26364e}
+.eve-film-nav button{min-height:48px;font-weight:600;padding:10px 4px;font-size:14px;color:#b7c9da;border-bottom:2px solid #27364c;overflow-wrap:anywhere}
+.eve-film-nav span{margin-right:8px;font-size:11px;opacity:.8}
+.eve-film-nav [aria-pressed=true]{background:#13283b;color:#ffd890;border-color:#ffd890}
+.eve-film p{padding:16px 20px 20px;line-height:1.65;color:#dbe8f6;font-size:14px;min-height:82px}
+@media (max-width:760px){
+  .eve-cinema-inner{padding:22px 16px 18px}
+  .eve-cinema-inner>div{max-width:100%}
+  .eve-cinema h1{max-width:max(65%,8.2em);font-size:clamp(24px,6vw,32px);margin:12px 0 10px}
+  .eve-cinema img{width:100%;height:100%;object-position:57% 50%}
+  .eve-cinema::before{background:linear-gradient(90deg,#040d1bf5,rgba(5,15,28,.82) 37%,transparent 85%),linear-gradient(0deg,#040d1bf5 0%,#041021cc 22%,transparent 57%)}
+  .eve-cinema p{font-size:13px;line-height:1.6;max-width:68%;text-shadow:0 1px 4px #020710,0 0 10px #050e20}
+  .eve-cinema-actions{margin-top:18px;gap:8px}
+  .eve-cinema-actions>a,.eve-cinema-play{padding:9px 12px;gap:6px;font-size:13px}
+  .eve-film-nav button{font-size:12px}
+  .eve-film-nav span{display:block;margin:0 0 3px}
+}
+@media (max-width:365px){
+  .eve-cinema-play span{display:none}
+  .eve-cinema-actions>a,.eve-cinema-play{padding-inline:9px;font-size:12px}
+}
+@media(prefers-reduced-motion:no-preference){
+  .eve-cinema img{animation:eve-arrive 3.6s cubic-bezier(.19,.65,.24,1) both}
+  .eve-cinema-inner{animation:eve-enter .55s ease-out both}
+  .eve-cinema::after{content:"";z-index:-1;inset:0 auto 0 0;width:22%;background:linear-gradient(90deg,transparent,#ffdb901f,transparent);animation:eve-sweep 2s .2s ease-out both}
+  .eve-cinema-actions svg{transition:transform .22s ease}
+  .eve-cinema-actions a:hover svg{transform:translateX(3px)}
+  .eve-market{animation:eve-enter .36s ease-out both;animation-delay:calc(var(--order) * 55ms)}
+}
+@keyframes eve-arrive{from{transform:scale(1.06)}to{transform:scale(1)}}
+@keyframes eve-enter{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes eve-sweep{from{transform:translateX(100%) skewX(-22deg);opacity:0}30%{opacity:1}to{transform:translateX(500%) skewX(-22deg);opacity:0}}

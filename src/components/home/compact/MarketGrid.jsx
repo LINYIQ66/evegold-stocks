@@ -9,10 +9,10 @@ export default function MarketGrid({ copy }) {
     <section className="mx-auto max-w-6xl px-3 md:px-5 py-4">
       <h2 className="text-sm font-semibold text-slate-500 mb-3">{copy.marketsTitle}</h2>
       <div className="grid grid-cols-2 lg:grid-cols-3 gap-2 md:gap-3">
-        {ITEMS.map((page) => {
+        {ITEMS.map((page, index) => {
           const [title, desc] = copy.markets[page];
           return (
-            <Link key={page} to={`/${page}`} className="eve-market group flex flex-wrap sm:flex-nowrap items-center gap-2 rounded-xl border bg-white p-2 md:p-3 hover:border-desk-gold transition-colors">
+            <Link key={page} style={{'--order':index}} to={`/${page}`} className="eve-market group flex flex-wrap sm:flex-nowrap items-center gap-2 rounded-xl border bg-white p-2 md:p-3 hover:border-desk-gold transition-colors">
               <AssetArt page={page}/>
               <div className="min-w-0 flex-1">
                 <p className="font-semibold text-slate-900">{title}</p>

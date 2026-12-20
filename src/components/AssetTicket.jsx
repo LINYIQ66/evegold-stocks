@@ -75,7 +75,7 @@ export default function AssetTicket({asset,user,rows,quote,reload,loading}){
     }finally{void reload();lock(false);sending.current=false}
   }
   const summary=o=><dl className="ad-summary">
-    <div><dt>{o.limit?'委托限价':'参考单价'}</dt><dd>{cashText(o.rate)} {o.currency}</dd></div>
+    <div><dt>{o.limit?'委托限价':'预估单价'}</dt><dd>{cashText(o.rate)} {o.currency}</dd></div>
     <div><dt>{o.limit?'冻结（含手续费）':o.byShares?'预计支付（含手续费）':'支付'}</dt><dd>{tradeAmount(o.amount,o.from)} {display(o.from)}</dd></div>
     {o.budget!=null&&<div><dt>{o.limit?'未冻结预算':'预计剩余预算'}</dt><dd>{cashText(Number((o.budget-o.amount).toFixed(10)))} {o.currency}</dd></div>}
     <div><dt>预计手续费 · {stock?'0.1':'0.5'}%</dt><dd>{tradeAmount(o.fee,o.feeAsset)} {display(o.feeAsset)}</dd></div>
@@ -110,7 +110,7 @@ export default function AssetTicket({asset,user,rows,quote,reload,loading}){
     <Dialog open={!!review} onOpenChange={v=>{if(!v)confirm(null)}}>
       <DialogContent className="asset-desk rounded-2xl">
         <DialogTitle>确认{buy?'买入':'卖出'} {display(symbol)}</DialogTitle>
-        <DialogDescription>{review?.byShares?shareNote:review?.limit?'提交后将冻结支付资产，等待符合限价时成交。':'市价会变化，请核对支付数量与手续费。以实际成交为准。'}</DialogDescription>
+        <DialogDescription>{review?.byShares?shareNote:review?.limit?'提交后将冻结支付资产，等待符合限价时成交。':'市价单按提交时的最新报价结算。请核对数量和手续费。'}</DialogDescription>
         {review&&summary(review)}
         {review?.byShares&&!review.limit&&<p className="text-sm text-slate-600">
           {review.budget==null?'可用余额':'买入预算'} · {review.budget==null?availableQuantity(review.maxSpend,review.currency):cashText(review.maxSpend)} {review.currency}

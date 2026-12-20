@@ -45,6 +45,10 @@ test('fixed studio, market, wallet and mobile text has translations in every sel
   assert.equal(resolveLanguage(locale),code)
   const home=getHomeCopy(code)
   assert.equal(Object.keys(home.markets).length,6)
+  assert.equal(home.chapters.length,3)
+  for(const text of [home.film,home.failed,home.close,home.prices,home.sub,...home.chapters.flat()]){
+    assert.ok(text?.trim(),code)
+  }
   if(code!=='en')assert.notEqual(home.title,getHomeCopy('en').title)
  }
 })

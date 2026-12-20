@@ -1,39 +1,29 @@
-import '@/components/common/Desk.css';
-import React from 'react';
-import { Link } from 'react-router-dom';
-import { ArrowRight, Shield, Zap, Activity } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import '@/components/common/Desk.css'
+import './cinema.css'
+import React from 'react'
+import { Link } from 'react-router-dom'
+import { ArrowRight } from 'lucide-react'
+import PlatformFilm from './PlatformFilm'
+import bullion from './media/bullion'
+import district from './media/district'
 
-const TRUST_ICONS = [Shield, Zap, Activity];
-
-export default function CompactHero({ copy }) {
+export default function CompactHero({ copy, company }) {
   return (
-    <section className="engraving text-desk-silver">
-      <div className="mx-auto max-w-6xl px-4 py-6 md:py-9 flex flex-col md:flex-row md:items-end md:justify-between gap-4">
+    <section className="eve-cinema">
+      <img src={company ? district : bullion} alt="" fetchPriority="high" />
+      <div className="eve-cinema-inner">
         <div>
-          <div className="h-1 w-12 bg-desk-gold rounded-full mb-4" />
-          <h1 className="text-2xl md:text-4xl font-bold tracking-tight text-white">{copy.title}</h1>
-          <p className="mt-2 text-sm md:text-base text-desk-silver/80">{copy.sub}</p>
-          <div className="mt-4 flex flex-wrap gap-4 text-xs text-desk-silver/70">
-            {copy.trust.map((label, i) => {
-              const Icon = TRUST_ICONS[i];
-              return <span key={label} className="flex items-center gap-1.5"><Icon className="w-3.5 h-3.5 text-desk-gold" />{label}</span>;
-            })}
+          <div className="eve-cinema-label">{company?.eyebrow ?? 'EVE FINANCE'}</div>
+          <h1>{company?.title ?? copy.title}</h1>
+          <p>{company?.intro ?? copy.sub}</p>
+          <div className="eve-cinema-actions">
+            <Link to={company ? '/Home' : '/Trading'}>
+              {company ? company.venuesLink : copy.prices}<ArrowRight size={16} />
+            </Link>
+            <PlatformFilm copy={copy} />
           </div>
-        </div>
-        <div className="flex gap-2 shrink-0 self-start md:self-auto flex-wrap">
-          <Link to="/Account">
-            <Button className="bg-desk-gold text-desk-navy hover:bg-desk-gold/90 font-semibold">
-              {copy.start}<ArrowRight className="w-4 h-4 ml-1" />
-            </Button>
-          </Link>
-          <Link to="/Trading">
-            <Button variant="outline" className="border-desk-silver/40 bg-transparent text-white hover:bg-white/10 hover:text-white">
-              {copy.prices}
-            </Button>
-          </Link>
         </div>
       </div>
     </section>
-  );
+  )
 }

@@ -1,0 +1,10 @@
+import part0 from "./reel0"
+import part1 from "./reel1"
+import part2 from "./reel2"
+import part3 from "./reel3"
+import part4 from "./reel4"
+import part5 from "./reel5"
+import part6 from "./reel6"
+import part7 from "./reel7"
+import part8 from "./reel8"
+export default "data:video/mp4;base64,"+part0+part1+part2+part3+part4+part5+part6+part7+part8

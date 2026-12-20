@@ -3,9 +3,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
-  TrendingUp, TrendingDown, BarChart2, Globe, DollarSign,
+  TrendingUp, BarChart2, Globe, DollarSign,
   ChevronDown, ChevronUp, Search, Star, Cpu, ShoppingBag,
-  Car, Cloud, Smartphone, Film, Database, Shield, Zap,
+  Car, Shield, Zap,
   Building2, BookOpen, HelpCircle, CheckCircle2, AlertCircle,
   ArrowRight, Play, Info, LineChart, PieChart, Activity
 } from "lucide-react";

@@ -27,6 +27,5 @@ export default function MarketOverview({ prices, priceChanges, onSymbolClick, fx
       return <MarketRow key={key} symbol={symbol} name={name} price={prices[key]} change={fx?null:priceChanges?.[key]} onSelect={()=>onSymbolClick(symbol)}/>
     })}
     {fx&&!Object.keys(currencies).some(s=>prices[s.toLowerCase()])&&<p role="status">暂无外汇报价</p>}
-    <p className="mt-3 text-xs text-slate-500">参考行情 · 交易以确认时的有效报价为准</p>
   </section>
 }

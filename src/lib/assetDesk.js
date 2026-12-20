@@ -34,7 +34,7 @@ const profiles={
   CRYPTO_BTC:'比特币是一种采用工作量证明的数字资产。市场全天交易，价格波动可能很大。',
   CRYPTO_ETH:'ETH 是以太坊网络的原生资产，用于支付网络费用和参与质押。',
   USDT:'USDT 是以美元为锚的稳定币。平台按 1 USD 计价，市场价格可能偏离锚定值。',
-  EVE:'平台交易奖励，按钱包参考价展示。此处只展示余额和奖励流水，不提供兑换。'
+  EVE:'平台交易奖励。可查看余额和奖励流水，暂不支持兑换。'
 }
 export const display=s=>s.replace(/^CRYPTO_/,'')
 export function instrument(raw){
@@ -46,7 +46,7 @@ export function instrument(raw){
     cash:['货币',symbol,'Wallet'],reward:['平台奖励','EVE','Trading']
   }[type]
   return {symbol,type,label,unit,art,key:symbol.toLowerCase(),name:names[symbol],intro:profiles[symbol]||({
-    stock:'按代码识别的美股或交易所交易基金。请核对标的名称。图表为参考行情，实际买卖按平台报价结算。',
+    stock:'美国上市股票或交易所交易基金。下单前请核对证券代码与名称。',
     crypto:'数字资产以代币数量记账。留意流动性和价格波动，停牌或缺少报价时无法兑换。',
     cash:(names[symbol]||symbol)+'以原币记账，折算美元用于比较市值。兑换按两种货币的美元价格换算。'+(symbol==='CNH'?'平台采用 CNY 参考汇率。':'')
   })[type]}

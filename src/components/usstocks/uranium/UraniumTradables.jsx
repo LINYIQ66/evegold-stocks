@@ -34,7 +34,7 @@ export default function UraniumTradables({ onSelect, onPrices }) {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-lg font-semibold text-foreground">可买卖的全球铀基金与股票</h3>
-        <p className="text-xs text-muted-foreground">{loading ? '正在加载行情…' : '最近成交价仅供参考 · 实际成交以交易确认为准'}</p>
+        <p className="text-xs text-muted-foreground">{loading ? '正在加载行情…' : '最近成交价 · USD'}</p>
       </div>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
         {URANIUM_ASSETS.map(asset => {

@@ -128,7 +128,7 @@ function Detail({asset}){
       <div className="min-w-0"><p>{fund?'ETF · '+(fund.category||'基金'):stock?'代币化美股 / ETF':label}　/　{unit}</p>
         <h1>{display(symbol)}</h1>{title&&title!==display(symbol)&&<div>{title}</div>}
       </div>
-      <div className="ad-price"><p>参考价 · USD</p><b>{cashText(price)}</b>
+      <div className="ad-price"><p>{type==='reward'?'奖励估值':'市场价格'} · USD</p><b>{cashText(price)}</b>
         <p>{quote?'获取于 '+new Date(quote.time).toLocaleTimeString('zh-CN',{hour12:false}):'等待有效报价'}</p>
       </div>
     </header>
@@ -145,13 +145,13 @@ function Detail({asset}){
         <section className="ad-box">
           <details open={!mobile} className="eve-asset-intro"><summary className="cursor-pointer font-bold text-base">资产介绍</summary>
           <p className="text-slate-600 leading-6 mt-2">{fund?[fund.exchange,fund.category,fund.sector,'基金价格会受持仓表现、跟踪误差和流动性影响。'].filter(Boolean).join(' · '):intro}</p></details>
-          {stock&&<div className="ad-quotes"><span>买入参考 <b>{price?cashText(price*1.003):'—'}</b></span><span>卖出参考 <b>{price?cashText(price*.997):'—'}</b></span></div>}
+          {stock&&<div className="ad-quotes"><span>预估买价 <b>{price?cashText(price*1.003):'—'}</b></span><span>预估卖价 <b>{price?cashText(price*.997):'—'}</b></span></div>}
         </section>
       </div>
       {type!=='reward'&&<AssetTicket asset={asset} quote={quote} user={user} rows={rows} loading={loading} reload={refresh}/>}
       <div className="ad-history">
         {price&&(stock||type==='metal')&&<section className="ad-box">
-          <h2>参考走势</h2><p className="text-xs text-slate-500 mt-2 mb-3">外部图表与平台成交报价可能不同。</p>
+          <h2 className="mb-3">市场走势 <span className="text-xs text-slate-500 font-normal">TradingView</span></h2>
           <div className="h-[320px]">{stock?<StockChart symbol={symbol}/>:<MetalChart symbol={symbol}/>}</div>
         </section>}
         {stock&&rows&&<USStockPendingOrders transactions={rows.filter(r=>[r.from_asset,r.to_asset].includes(symbol))} onRefresh={refresh} allPrices={{[symbol]:quote}} livePrice={price}/>}

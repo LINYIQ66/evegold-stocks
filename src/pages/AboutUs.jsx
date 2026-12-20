@@ -1,5 +1,7 @@
 import React, { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
+import CompactHero from '@/components/home/compact/CompactHero';
+import { getHomeCopy } from '@/components/home/compact/homeCopy';
 import DeskShell from '@/components/uranium/DeskShell';
 import CompanySections from '@/components/uranium/CompanySections';
 import useDeskLanguage from '@/components/uranium/useDeskLanguage';
@@ -16,7 +18,7 @@ export default function AboutUs() {
   return (
     <DeskShell language={language} setLanguage={setLanguage}>
       <main>
-        <section className="bg-desk-navy px-5 py-16 text-desk-silver md:px-10 md:py-20"><div className="mx-auto max-w-6xl"><p className="text-xs font-semibold tracking-widest text-desk-gold">{copy.eyebrow}</p><h1 className="mt-7 max-w-3xl text-4xl font-semibold leading-tight md:text-6xl">{copy.title}</h1><p className="mt-6 max-w-2xl text-base leading-relaxed text-desk-silver/80">{copy.intro}</p></div></section>
+        <CompactHero company={copy} copy={getHomeCopy(language)} />
         <CompanySections copy={copy} />
         <div className="mx-auto max-w-6xl border-t border-border px-5 py-6 md:px-10"><LegalDraftLinks language={language} /></div>
       </main>

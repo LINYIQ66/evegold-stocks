@@ -5,7 +5,7 @@ import React, { useState, useEffect } from "react";
 import { User } from "@/entities/all";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Zap, Coins } from "lucide-react";
+import { Coins } from "lucide-react";
 import { motion } from "framer-motion";
 import { getMetalPrices } from "@/functions/getMetalPrices";
 import { getCryptoPrices } from "@/functions/getCryptoPrices";
@@ -130,15 +130,12 @@ export default function Trading() {
             <h1 className="eve-title text-3xl md:text-4xl font-bold bg-gradient-to-r from-slate-900 to-blue-900 bg-clip-text text-transparent"><AssetArt page="Trading" size={52}/>
               交易中心
             </h1>
-            <p className="text-slate-600 mt-2">以市场价格交易贵金属及加密货币</p>
+            <p className="text-slate-600 mt-2">贵金属、外汇与加密资产</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <Badge className="bg-green-100 text-green-800">
-              <Zap className="w-3 h-3 mr-1" />
-              {quoteUnavailable ? '报价暂不可用' : '展示价仅供参考 · 交易按真实报价'}
-            </Badge>
+            {quoteUnavailable && <Badge role="status" className="bg-amber-100 text-amber-900">报价暂不可用</Badge>}
             <Badge className="bg-blue-100 text-blue-800">
-              贵金属／加密货币兑换 0.5% 手续费
+              贵金属及加密资产兑换费率 0.5%
             </Badge>
           </div>
         </motion.div>
