@@ -80,9 +80,15 @@
     "three": "^0.171.0",
     "vaul": "^1.1.2"
   },
-  "overrides": { "solc": { "tmp": "0.2.7" } },
+  "overrides": {
+    "solc": {
+      "tmp": "0.2.7"
+    }
+  },
   "devDependencies": {
     "@eslint/js": "^9.19.0",
+    "@ethereumjs/util": "10.2.0",
+    "@ethereumjs/vm": "10.2.0",
     "@types/node": "^22.13.5",
     "@types/react": "^18.2.66",
     "@types/react-dom": "^18.2.22",
@@ -95,8 +101,6 @@
     "eslint-plugin-react-hooks": "^5.0.0",
     "eslint-plugin-react-refresh": "^0.4.18",
     "eslint-plugin-unused-imports": "^4.3.0",
-    "@ethereumjs/vm": "10.2.0",
-    "@ethereumjs/util": "10.2.0",
     "globals": "^15.14.0",
     "postcss": "^8.5.3",
     "solc": "0.8.28",
