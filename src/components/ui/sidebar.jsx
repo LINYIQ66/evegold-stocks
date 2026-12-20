@@ -1,14 +1,14 @@
 import * as React from "react"
 import { Slot } from "@radix-ui/react-slot"
 import { cva } from "class-variance-authority";
-import { PanelLeft } from "lucide-react"
+import { PanelLeft, X } from "lucide-react"
 
 import { useIsMobile } from "@/hooks/use-mobile"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Separator } from "@/components/ui/separator"
-import { Sheet, SheetContent } from "@/components/ui/sheet"
+import { Sheet, SheetContent, SheetClose, SheetTitle } from "@/components/ui/sheet"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
   Tooltip,
@@ -49,6 +49,9 @@ const SidebarProvider = React.forwardRef((
 ) => {
   const isMobile = useIsMobile()
   const [openMobile, setOpenMobile] = React.useState(false)
+
+  const menuOpener = React.useRef(null)
+  React.useEffect(() => { if (!isMobile) setOpenMobile(false) }, [isMobile])
 
   // This is the internal state of the sidebar.
   // We use openProp and setOpenProp for control from outside the component.
@@ -99,6 +102,7 @@ const SidebarProvider = React.forwardRef((
     setOpen,
     isMobile,
     openMobile,
+    menuOpener,
     setOpenMobile,
     toggleSidebar,
   }), [state, open, setOpen, isMobile, openMobile, setOpenMobile, toggleSidebar])
@@ -133,13 +137,15 @@ const Sidebar = React.forwardRef((
     side = "left",
     variant = "sidebar",
     collapsible = "offcanvas",
+    menuTitle = "Menu",
+    closeLabel = "Close",
     className,
     children,
     ...props
   },
   ref
 ) => {
-  const { isMobile, state, openMobile, setOpenMobile } = useSidebar()
+  const { isMobile, state, openMobile, setOpenMobile, menuOpener } = useSidebar()
 
   if (collapsible === "none") {
     return (
@@ -161,6 +167,15 @@ const Sidebar = React.forwardRef((
         <SheetContent
           data-sidebar="sidebar"
           data-mobile="true"
+          aria-describedby={undefined}
+          onCloseAutoFocus={event=>{
+            const opener=menuOpener.current
+            menuOpener.current=null
+            if (opener?.isConnected && opener.getClientRects().length) {
+              event.preventDefault()
+              opener.focus({preventScroll:true})
+            }
+          }}
           className="w-[--sidebar-width] bg-sidebar p-0 text-sidebar-foreground [&>button]:hidden"
           style={
             {
@@ -168,7 +183,13 @@ const Sidebar = React.forwardRef((
             }
           }
           side={side}>
-          <div className="flex h-full w-full flex-col">{children}</div>
+          <SheetTitle className="sr-only">{menuTitle}</SheetTitle>
+          <div className="flex h-full w-full flex-col">
+            <SheetClose type="button" aria-label={closeLabel} className="eve-menu-close">
+              <X size={23} aria-hidden="true"/>
+            </SheetClose>
+            {children}
+          </div>
         </SheetContent>
       </Sheet>)
     );

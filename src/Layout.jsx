@@ -60,7 +60,7 @@ const SidebarMenuContent = ({ visibleNavItems, location, isGuest }) => {
           <SidebarMenuButton 
             asChild 
             onClick={handleMenuClick}
-            className={`transition-colors duration-150 rounded-lg h-10 md:h-9 ${
+            className={`transition-colors duration-150 rounded-lg h-12 md:h-9 ${
               isGuest && item.page === 'Account'
                 ? 'bg-amber-100 text-slate-900 hover:bg-amber-200'
                 : location.pathname.toLowerCase() === item.url.toLowerCase()
@@ -120,7 +120,7 @@ const AppLayout = ({ children, page }) => {
   return (
     <SidebarProvider>
       <div className="eve-shell min-h-screen flex w-full bg-gradient-to-br from-slate-50 to-blue-50">
-        <Sidebar className="border-r border-slate-200/50 bg-white">
+        <Sidebar menuTitle={copy('全部菜单','Menu')} closeLabel={copy('关闭','Close')} className="border-r border-slate-200/50 bg-white">
           <SidebarHeader className="border-b border-slate-200/50 p-4 bg-white">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl overflow-hidden shadow-lg">

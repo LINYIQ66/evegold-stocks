@@ -1,9 +1,9 @@
 import LanguageSwitcher from './LanguageSwitcher'
 import React, { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { ArrowUpRight, Search, Globe2, Headphones, ChartNoAxesCombined, Wallet, ArrowLeftRight, Landmark, CircleUserRound, House } from 'lucide-react'
+import { ArrowUpRight, Search, Menu, Globe2, Headphones, ChartNoAxesCombined, Wallet, ArrowLeftRight, Landmark, CircleUserRound, House } from 'lucide-react'
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog'
-import { SidebarTrigger } from '@/components/ui/sidebar'
+import { useSidebar } from '@/components/ui/sidebar'
 import { assetUrl, instrument, display, stockList } from '@/lib/assetDesk'
 import { useLanguage } from './LanguageProvider'
 import './Mobile.css'
@@ -19,6 +19,20 @@ export function AssetMark({symbol}) {
   return <span className="eve-mark" aria-hidden="true" style={{backgroundColor:colors[code] || 'hsl('+hue+' 52% 36%)'}}>{letters[code] || code.slice(0,2)}</span>
 }
 
+function MenuButton({dock=false}) {
+  const {openMobile,setOpenMobile,menuOpener}=useSidebar()
+  const {copy}=useLanguage()
+  return <button type="button" className={dock?'eve-dock-menu':'eve-menu-open'}
+    aria-label={copy('全部菜单','Menu')} aria-haspopup="dialog" aria-expanded={openMobile}
+    onClick={event=>{
+      menuOpener.current=event.currentTarget
+      setOpenMobile(true)
+    }}>
+    <span aria-hidden="true"><Menu size={dock?22:27} strokeWidth={2.4}/></span>
+    {dock&&copy('菜单','Menu','Menu','Menu','เมนู')}
+  </button>
+}
+
 export function MobileHeader({ user, onSupport }) {
   const {copy}=useLanguage()
   const [open,setOpen] = useState(false)
@@ -30,7 +44,7 @@ export function MobileHeader({ user, onSupport }) {
     .map(instrument).map(item=>item?.type==='stock'?{...item,name:stocks.find(s=>s.symbol===item.symbol)?.name || item.name}:item).filter(item=>item && [item.symbol,item.name,item.label].join(' ').toUpperCase().includes(query)) : []
   const title = copy('搜索资产','Find assets')
   return <header className="eve-head md:hidden">
-    <SidebarTrigger aria-label={copy('全部菜单','Menu')} />
+    <MenuButton/>
     <Link to="/Home" className="eve-wordmark">
       <img alt="" src="https://qtrypzzcjebvfcihiynt.supabase.co/storage/v1/object/public/base44-prod/public/a0d6759fb_Screenshot2025-08-23105026.png"/>
       EVE FINANCE
@@ -60,9 +74,10 @@ export function MobileNav({items,page,user}) {
   const short={Home:["Home","Beranda","Trang chủ","หน้าหลัก"],Wallet:["Wallet","Dompet","Ví","กระเป๋า"],USStocks:["Stocks","Saham","Cổ phiếu","หุ้น"],Trading:["Trade","Transaksi","Giao dịch","ซื้อขาย"],PrivateMarkets:["Private","Privat","Tư nhân","เอกชน"],Lending:["Loans","Pinjaman","Vay","สินเชื่อ"],Account:["Account","Akun","Tài khoản","บัญชี"]}
   const {pathname} = useLocation()
   const current = page==='AssetDetail' ? (instrument(pathname.split('/').pop())?.type==='stock'?'USStocks':'Trading') : page
-  const routes = [user?'Wallet':'Home','USStocks','Trading','PrivateMarkets','Lending','Account']
+  const routes = [user?'Wallet':'Home','USStocks','Trading','PrivateMarkets','Lending','Menu','Account']
   return <nav aria-label="EVE Finance" className="eve-dock md:hidden">
     {routes.map(route=>{
+      if(route==='Menu')return <MenuButton key={route} dock/>
       const item = items.find(i=>i.page===route)
       const Icon = icons[route]
       return item && <Link key={route} to={item.url} aria-current={current===route?'page':undefined} data-route={route}

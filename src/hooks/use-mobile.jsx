@@ -1,19 +1,17 @@
-import * as React from "react"
+import { useSyncExternalStore } from 'react'
 
-const MOBILE_BREAKPOINT = 768
-
+// Match the same breakpoint as the md:hidden header on the first render.
+const desktop = typeof window !== 'undefined' && window.matchMedia?.('(min-width: 768px)')
+function subscribe(notify) {
+  if (!desktop) return () => {}
+  if (desktop.addEventListener) {
+    desktop.addEventListener('change', notify)
+    return () => desktop.removeEventListener('change', notify)
+  }
+  desktop.addListener(notify)
+  return () => desktop.removeListener(notify)
+}
+const snapshot = () => desktop ? !desktop.matches : false
 export function useIsMobile() {
-  const [isMobile, setIsMobile] = React.useState(undefined)
-
-  React.useEffect(() => {
-    const mql = window.matchMedia(`(max-width: ${MOBILE_BREAKPOINT - 1}px)`)
-    const onChange = () => {
-      setIsMobile(window.innerWidth < MOBILE_BREAKPOINT)
-    }
-    mql.addEventListener("change", onChange)
-    setIsMobile(window.innerWidth < MOBILE_BREAKPOINT)
-    return () => mql.removeEventListener("change", onChange);
-  }, [])
-
-  return !!isMobile
+  return useSyncExternalStore(subscribe, snapshot, () => false)
 }
