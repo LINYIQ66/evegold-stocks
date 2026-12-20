@@ -121,12 +121,12 @@ export default function Admin() {
       }
   };
 
-  const updateKYCStatus = async (userId, status, notes = "", riskTags = []) => {
+  const updateKYCStatus = async (userId, status, notes = "", riskTags = [], version) => {
     try {
       const targetUser = users.find(u => u.id === userId);
       if (!targetUser) return { success: false, error: "User not found" };
 
-      await User.update(userId, { kyc_status: status, kyc_notes: notes, risk_tags: riskTags });
+      await walletOperation('reviewKyc', { id: userId, status, notes, riskTags, version });
       
       await AuditLog.create({
           admin_email: adminUser.email,

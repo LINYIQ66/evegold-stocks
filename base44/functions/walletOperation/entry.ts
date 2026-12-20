@@ -1,3 +1,4 @@
+import { saveIdentity } from '../../shared/kyc.js'
 import { kind } from '../../shared/statement.js'
 import { postWallet } from '../../shared/posting.js'
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.67'
@@ -21,6 +22,7 @@ export default async function(req) {
     const db = client.asServiceRole.entities
     const body = await req.json()
     const { action,id } = body
+    if(action==='kyc' || action==='reviewKyc') return await saveIdentity(db, actor, body)
     if(action==='notifyKyc'||action==='notifyTicket'){
       check(actor.role==='admin' && typeof id==='string' && id.length>0)
       const kyc=action==='notifyKyc'
@@ -67,24 +69,6 @@ export default async function(req) {
         id, user_email: actor.email, status:'processing', updated_date:body.version
       },{$set:{delivery_address:address, delivery_notes:notes, delivery_requested_date:order.delivery_requested_date || new Date().toISOString()}})
       check(result?.updated===1)
-      return ok()
-    }
-    if(action==='kyc'){
-      check(account.kyc_status!=='approved')
-      const patch:Record<string,unknown>={}
-      if(body.documentType){
-        check(['passport','ic','drivers_license','proof_of_address'].includes(body.documentType))
-        check(typeof body.uri==='string' && !!body.uri && !/^https?:/i.test(body.uri))
-        patch.kyc_documents={...account.kyc_documents,[body.documentType]:body.uri}
-      } else {
-        for (const key of ['date_of_birth','nationality','contact_number','residential_address','occupation','source_of_funds']){
-          if (typeof body.profile?.[key]==='string') patch[key]=body.profile[key].trim().slice(0,1000)
-        }
-        check(Object.keys(patch).length)
-        patch.kyc_status='pending'
-      }
-      const result=await db.User.updateMany({id:account.id,updated_date:account.updated_date},{$set:patch})
-      check(result.updated===1)
       return ok()
     }
     const wallet = {...account.wallet_balances}

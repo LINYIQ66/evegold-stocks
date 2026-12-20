@@ -46,7 +46,7 @@ test('all handlers parse and check identity',()=>{
   }
 })
 const compile=async name=>{
-  const code=transformSync(source('functions/'+name+'/entry.ts').replace('../../shared/statement.js',new URL('../base44/shared/statement.js',import.meta.url).href).replace('../../shared/posting.js',new URL('../base44/shared/posting.js',import.meta.url).href).replace(/^import .*@base44.*$/m,'const createClientFromRequest = req => req.sdk'),{loader:'ts',format:'esm'}).code
+  const code=transformSync(source('functions/'+name+'/entry.ts').replace('../../shared/kyc.js',new URL('../base44/shared/kyc.js',import.meta.url).href).replace('../../shared/statement.js',new URL('../base44/shared/statement.js',import.meta.url).href).replace('../../shared/posting.js',new URL('../base44/shared/posting.js',import.meta.url).href).replace(/^import .*@base44.*$/m,'const createClientFromRequest = req => req.sdk'),{loader:'ts',format:'esm'}).code
   return (await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'))).default
 }
 const wallet=await compile('walletOperation')
@@ -71,11 +71,6 @@ test('stake debits only available units and preserves other account values',asyn
   assert.equal((await f.run({action:'stake',asset:'gold',units:5})).success,false)
   assert.equal((await f.run({action:'stake',asset:'gold',units:2})).success,true)
   assert.deepEqual(f.updates,[{wallet_balances:{gold:2,usd:150},locked_balances:{gold:2}}])
-})
-test('KYC form only writes approved profile keys and pending status',async()=>{
-  const f=fixture({email:'a@example.test'})
-  assert.equal((await f.run({action:'kyc',profile:{nationality:'SG',kyc_status:'approved',role:'admin'}})).success,true)
-  assert.deepEqual(f.updates,[{nationality:'SG',kyc_status:'pending'}])
 })
 
 import vm from 'node:vm'
@@ -184,4 +179,87 @@ test('wallet history reads all pages and excludes another owner even when create
   const {transactions}=await (await handler({})).json()
   assert.equal(transactions.length,502)
   assert.equal(transactions.some(t=>t.id===502),false)
+})
+
+const kycActor = {id:'self',email:'person@example.test'}
+const profile = {
+  full_name:'Taylor Example',date_of_birth:'1990-03-02',nationality:'SG',occupation:'Designer',
+  contact_number:'+65 0000 0000',residential_address:'Sample city',source_of_funds:'Inheritance'
+}
+function identityFixture(actor = kycActor, extra={}) {
+  let account = {...kycActor,updated_date:'v1',kyc_status:'not_started',account_status:'pending',...extra}
+  const writes=[]
+  const db = {
+    VerificationGuard:{
+      create:async()=>({id:'ticket'}),filter:async()=>[{id:'ticket'}],delete:async()=>{}
+    },
+    User:{
+      get:async id=>id===account.id?structuredClone(account):null,
+      updateMany:async()=>{throw Error('Bulk user update not allowed')},
+      update:async (id,data)=>{
+        writes.push({id,data})
+        account={...account,...structuredClone(data),updated_date:'v2'}
+      }
+    }
+  }
+  const sdk = {auth:{me:async()=>actor},asServiceRole:{entities:db}}
+  const run = async body => (await wallet({sdk,json:async()=>({action:'kyc',profile,...body})})).json()
+  return {db,writes,run}
+}
+test('KYC saves the displayed source options to the signed-in user even when bulk user writes are blocked',async()=>{
+  for(const source_of_funds of schema('User').properties.source_of_funds.enum) {
+    const f=identityFixture()
+    const {full_name,...fields}=profile
+    const result=await f.run({id:'other',profile:{...profile,source_of_funds,role:'admin',email:'other@example.test',kyc_status:'approved',wallet_balances:{usd:999}}})
+    assert.equal(result.success,true,result.error)
+    assert.deepEqual(f.writes,[{id:'self',data:{...fields,source_of_funds,kyc_full_name:full_name,kyc_status:'pending'}}])
+  }
+})
+test('KYC rejects invalid and partial submissions with relevant feedback',async()=>{
+  const f=identityFixture()
+  for(const changes of [{full_name:'  '},{date_of_birth:'2001-02-29'},{date_of_birth:'2999-02-01'},{nationality:null},{source_of_funds:'unknown'},{occupation:' '}]) {
+    const result=await f.run({profile:{...profile,...changes}})
+    assert.equal(result.success,false)
+    assert.doesNotMatch(result.error,/余额|报价/)
+  }
+  assert.equal(f.writes.length,0)
+})
+test('identity changes require a matching active login, no concurrent review and no approval',async()=>{
+  for(const f of [identityFixture(null),identityFixture({...kycActor,email:'other@example.test'}),identityFixture(kycActor,{kyc_status:'approved'}),identityFixture(kycActor,{account_status:'suspended'})]) {
+    assert.equal((await f.run()).success,false)
+    assert.equal(f.writes.length,0)
+  }
+  const f=identityFixture()
+  f.db.VerificationGuard.filter=async()=>[{id:'ticket'},{id:'concurrent'}]
+  assert.equal((await f.run()).success,false)
+  assert.equal(f.writes.length,0)
+})
+test('KYC document updates preserve previous references and never change approval status',async()=>{
+  const f=identityFixture(kycActor,{kyc_documents:{ic:'private:existing'}})
+  const body={profile:undefined,documentType:'passport',uri:'private:test'}
+  for (const patch of [{uri:'https://example.test/x'},{documentType:'role'},{profile}]) assert.equal((await f.run({...body,...patch})).success,false)
+  assert.equal((await f.run(body)).success,true)
+  assert.deepEqual(f.writes,[{id:'self',data:{kyc_documents:{ic:'private:existing',passport:'private:test'}}}])
+})
+test('no success on an unconfirmed user update, and no submission contents in errors',async()=>{
+  const f=identityFixture()
+  f.db.User.update=async()=>{}
+  let result=await f.run()
+  assert.equal(result.success,false)
+  assert.match(result.error,/核对/)
+  f.db.User.update=async()=>{throw Error('Sample confidential information')}
+  result=await f.run()
+  assert.equal(result.success,false)
+  assert.doesNotMatch(result.error,/confidential|余额|报价/)
+})
+test('only administrators can review the specific pending version they opened',async()=>{
+  const body={action:'reviewKyc',id:'self',status:'approved',version:'v1',notes:'',riskTags:[]}
+  const pending={kyc_status:'pending'}
+  const f=identityFixture(kycActor,pending)
+  assert.equal((await f.run(body)).success,false)
+  const admin=identityFixture({id:'admin',role:'admin',email:'review@example.test'},pending)
+  assert.equal((await admin.run({...body,version:'stale'})).success,false)
+  assert.equal((await admin.run(body)).success,true)
+  assert.deepEqual(admin.writes,[{id:'self',data:{kyc_status:'approved',kyc_notes:'',risk_tags:[]}}])
+  assert.equal((await admin.run(body)).success,false)
 })

@@ -101,19 +101,22 @@ export default async function (req) {
 
       const address = checked.address
       if (actor) {
-        return await withVerificationGuard(db, 'wallet:' + address, async assertLive => {
-          const [account] = await db.User.filter({ id: actor.id, email: actor.email })
-          if (!account?.updated_date || account.account_status === 'suspended') return reject('请登录有效账户', 403)
-          if (account.wallet_address && account.wallet_address !== address) return reject('请使用已绑定的钱包', 409)
-          const owners = await db.User.filter({ wallet_address: address }, 'created_date', 2)
-          if (owners.some(row => row.id !== actor.id)) return reject('该钱包已绑定其他账户', 409)
-          assertLive()
-          const claim = await db.User.updateMany({id: actor.id, updated_date: account.updated_date}, {
-            $set: {wallet_address: address, wallet_bound_at: new Date().toISOString()}
-          })
-          if (claim?.updated !== 1) return reject('账户已变更，请重新签名', 409)
-          return Response.json({success: true, verified: true, address, bound: true, sessionCreated: false})
-        })
+        return await withVerificationGuard(db, 'wallet-user:' + actor.id, async assertAccount =>
+          withVerificationGuard(db, 'wallet:' + address, async assertLive => {
+            const [account] = await db.User.filter({ id: actor.id, email: actor.email })
+            if (!account?.updated_date || account.account_status === 'suspended') return reject('请登录有效账户', 403)
+            if (account.wallet_address && account.wallet_address !== address) return reject('请使用已绑定的钱包', 409)
+            const owners = await db.User.filter({ wallet_address: address }, 'created_date', 2)
+            if (owners.some(row => row.id !== actor.id)) return reject('该钱包已绑定其他账户', 409)
+            assertAccount()
+            assertLive()
+            await db.User.update(actor.id, {wallet_address: address, wallet_bound_at: new Date().toISOString()})
+            const [saved] = await db.User.filter({id:actor.id, email:actor.email})
+            if (saved?.wallet_address !== address || !saved.wallet_bound_at || saved.account_status === 'suspended') {
+              return reject('请刷新账户核对钱包绑定状态', 409)
+            }
+            return Response.json({success: true, verified: true, address, bound: true, sessionCreated: false})
+          }))
       }
 
       return Response.json({

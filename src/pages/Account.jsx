@@ -104,11 +104,16 @@ export default function Account() {
   const handleFormSubmit = async (formData) => {
     try {
       await walletOperation('kyc',{profile:formData});
-      await loadUserData();
+      setUser(current => current?.id === user.id ? {
+        ...current,
+        kyc_status: 'pending',
+        kyc_full_name: formData.full_name.trim(),
+        ...Object.fromEntries(['date_of_birth','nationality','contact_number','residential_address','occupation','source_of_funds']
+          .map(key => [key,formData[key].trim()]))
+      } : current);
       return { success: true };
     } catch (error) {
-      console.error("Error submitting KYC form:", error);
-      return { success: false, error: error.message };
+      return { success: false, error: error.message || '请刷新账户核对资料保存状态。' };
     }
   };
 
@@ -116,14 +121,15 @@ export default function Account() {
     try {
       const uri = await uploadDocument(file);
       await walletOperation('kyc',{documentType,uri});
-      await loadUserData();
+      setUser(current => current?.id === user.id ? {
+        ...current,kyc_documents:{...current.kyc_documents,[documentType]:uri}
+      } : current);
       return { success: true };
     } catch (error) {
-      console.error("Error uploading document:", error);
-      return { success: false, error: error.message };
+      return { success: false, error: error?.response ? '证件上传未确认，请刷新账户核对。' : error.message || '请检查文件后重试。' };
     }
   };
-  
+
   const handleCreateDepositRequest = async (requestData) => {
     try {
       const proof = await uploadDocument(requestData.proofOfPayment);
@@ -275,7 +281,7 @@ export default function Account() {
                 {user?.kyc_status === "approved" ? ( <KYCApproved onLogout={handleLogout} /> ) : (
                   <div className="space-y-8">
                     <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.2 }}>
-                      <KYCForm user={user} onSubmit={handleFormSubmit} isLoading={isLoading} />
+                      <KYCForm key={user.id} user={user} onSubmit={handleFormSubmit} isLoading={isLoading} />
                     </motion.div>
                     <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.3 }}>
                       <DocumentUpload user={user} onUpload={handleDocumentUpload} isLoading={isLoading} />

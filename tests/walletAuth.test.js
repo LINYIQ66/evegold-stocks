@@ -162,7 +162,8 @@ function fixture(actor = null) {
     },
     User: {
       filter: async query => users.filter(user => Object.entries(query).every(([key, value]) => user[key] === value)),
-      updateMany: async ({id}, { $set: patch }) => {
+      updateMany: async () => { throw Error('Bulk user update not allowed') },
+      update: async (id, patch) => {
         const user = users.find(item => item.id === id)
         Object.assign(user, patch)
         return {updated:1}

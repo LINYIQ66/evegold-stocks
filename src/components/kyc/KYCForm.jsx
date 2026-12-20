@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { useForm } from "react-hook-form";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -9,31 +9,31 @@ import { User, CheckCircle, AlertTriangle } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 
 export default function KYCForm({ user, onSubmit, isLoading }) {
-  const { register, handleSubmit, formState: { errors }, setValue, watch } = useForm();
+  const { register, handleSubmit, formState: { errors }, setValue, watch } = useForm({
+    defaultValues: {
+      full_name: user.kyc_full_name || user.full_name || '',
+      email: user.email || '',
+      date_of_birth: user.date_of_birth || '',
+      nationality: user.nationality || '',
+      contact_number: user.contact_number || '',
+      residential_address: user.residential_address || '',
+      occupation: user.occupation || '',
+      source_of_funds: user.source_of_funds || ''
+    }
+  });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitStatus, setSubmitStatus] = useState(null);
 
-  useEffect(() => {
-    if (user) {
-      setValue("full_name", user.full_name || "");
-      setValue("email", user.email || "");
-      setValue("date_of_birth", user.date_of_birth || "");
-      setValue("nationality", user.nationality || "");
-      setValue("contact_number", user.contact_number || "");
-      setValue("residential_address", user.residential_address || "");
-      setValue("occupation", user.occupation || "");
-      setValue("source_of_funds", user.source_of_funds || "");
-    }
-  }, [user, setValue]);
 
   const handleFormSubmit = async (data) => {
     setIsSubmitting(true);
-    const result = await onSubmit(data);
-    setSubmitStatus(result);
-    setIsSubmitting(false);
-    
-    if (result.success) {
-      setTimeout(() => setSubmitStatus(null), 3000);
+    setSubmitStatus(null);
+    try {
+      setSubmitStatus(await onSubmit(data));
+    } catch {
+      setSubmitStatus({success:false, error:"保存状态未确认，请刷新账户核对。"});
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -48,7 +48,7 @@ export default function KYCForm({ user, onSubmit, isLoading }) {
         </CardTitle>
       </CardHeader>
       <CardContent>
-        <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-6">
+        <form onChange={() => setSubmitStatus(null)} onSubmit={handleSubmit(handleFormSubmit)} className="space-y-6">
           <div className="grid md:grid-cols-2 gap-6">
             <div>
               <Label htmlFor="full_name">Full Name (as per passport)</Label>
@@ -87,7 +87,7 @@ export default function KYCForm({ user, onSubmit, isLoading }) {
           </div>
           <div>
             <Label htmlFor="source_of_funds">Source of Funds</Label>
-            <Select onValueChange={(value) => setValue("source_of_funds", value, { shouldValidate: true })} value={sourceOfFunds}>
+            <Select onValueChange={(value) => { setSubmitStatus(null); setValue("source_of_funds", value, { shouldValidate: true }); }} value={sourceOfFunds}>
                 <SelectTrigger id="source_of_funds">
                     <SelectValue placeholder="Select your primary source of funds" />
                 </SelectTrigger>
@@ -106,6 +106,7 @@ export default function KYCForm({ user, onSubmit, isLoading }) {
           <AnimatePresence>
             {submitStatus && (
               <motion.div
+                role={submitStatus.success ? "status" : "alert"}
                 initial={{ opacity: 0, y: -10 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -10 }}
@@ -118,12 +119,12 @@ export default function KYCForm({ user, onSubmit, isLoading }) {
                 {submitStatus.success ? (
                   <>
                     <CheckCircle className="w-4 h-4" />
-                    Information saved successfully!
+                    资料已保存，正在等待审核。
                   </>
                 ) : (
                   <>
                     <AlertTriangle className="w-4 h-4" />
-                    Submission failed: {submitStatus.error}
+                    {submitStatus.error}
                   </>
                 )}
               </motion.div>

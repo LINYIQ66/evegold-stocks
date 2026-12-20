@@ -7,6 +7,7 @@ import { motion } from "framer-motion";
 
 export default function DocumentUpload({ user, onUpload, isLoading }) {
   const [uploadingDoc, setUploadingDoc] = useState(null);
+  const [uploadError, setUploadError] = useState("");
   const [dragActive, setDragActive] = useState({});
 
   const documents = [
@@ -17,9 +18,17 @@ export default function DocumentUpload({ user, onUpload, isLoading }) {
   ];
 
   const handleFileUpload = async (documentType, file) => {
+    if (uploadingDoc) return;
     setUploadingDoc(documentType);
-    await onUpload(documentType, file);
-    setUploadingDoc(null);
+    setUploadError("");
+    try {
+      const result = await onUpload(documentType, file);
+      if (!result?.success) setUploadError(result?.error || '证件尚未保存，请刷新核对。');
+    } catch {
+      setUploadError('证件上传未确认，请刷新核对。');
+    } finally {
+      setUploadingDoc(null);
+    }
   };
 
   const handleDrop = (e, docType) => {
@@ -34,7 +43,7 @@ export default function DocumentUpload({ user, onUpload, isLoading }) {
   const createInputClickHandler = (doc) => () => {
     const input = document.createElement('input');
     input.type = 'file';
-    input.accept = ".jpg,.jpeg,.png,.pdf";
+    input.accept = ".jpg,.jpeg,.png,.webp,.pdf";
     input.onchange = (e) => {
       if (e.target.files.length > 0) {
         handleFileUpload(doc.key, e.target.files[0]);
@@ -54,6 +63,7 @@ export default function DocumentUpload({ user, onUpload, isLoading }) {
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-6">
+        {uploadError && <p className="text-sm text-red-700" role="alert">{uploadError}</p>}
         <div className="grid md:grid-cols-2 gap-6">
           {documents.map((doc, index) => (
             <motion.div
@@ -123,7 +133,7 @@ export default function DocumentUpload({ user, onUpload, isLoading }) {
             <li>• Ensure all text is clearly visible and legible</li>
             <li>• Documents should be in color, not black and white</li>
             <li>• Maximum file size: 10MB per document</li>
-            <li>• Accepted formats: JPG, PNG, PDF</li>
+            <li>• Accepted formats: JPG, PNG, WebP, PDF</li>
             <li>• Documents must be valid and not expired</li>
           </ul>
         </div>

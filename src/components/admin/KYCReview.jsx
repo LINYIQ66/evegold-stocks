@@ -13,16 +13,23 @@ export default function KYCReview({ users, onUpdateKYC, isLoading }) {
   const [selectedUser, setSelectedUser] = useState(null);
   const [reviewNotes, setReviewNotes] = useState("");
   const [riskTag, setRiskTag] = useState("");
+  const [reviewError, setReviewError] = useState("");
   const [isProcessing, setIsProcessing] = useState(false);
 
   const handleUpdate = async (userId, status) => {
     setIsProcessing(true);
-    const riskTags = selectedUser.risk_tags || [];
+    const riskTags = [...(selectedUser.risk_tags || [])];
     if (riskTag && !riskTags.includes(riskTag)) {
         riskTags.push(riskTag);
     }
     
-    await onUpdateKYC(userId, status, reviewNotes, riskTags);
+    setReviewError("");
+    const result = await onUpdateKYC(userId, status, reviewNotes, riskTags, selectedUser.updated_date);
+    if (!result?.success) {
+      setReviewError(result?.error || "请刷新并核对认证资料。");
+      setIsProcessing(false);
+      return;
+    }
     
     setSelectedUser(null);
     setReviewNotes("");
@@ -31,6 +38,7 @@ export default function KYCReview({ users, onUpdateKYC, isLoading }) {
   };
   
   const handleSelectUser = (user) => {
+    setReviewError("");
     setSelectedUser(user);
     setReviewNotes("");
     setRiskTag("");
@@ -79,7 +87,7 @@ export default function KYCReview({ users, onUpdateKYC, isLoading }) {
               <CardContent className="p-6">
                 <div className="flex items-center justify-between mb-4">
                   <div>
-                    <h3 className="font-semibold text-slate-900">{user.full_name}</h3>
+                    <h3 className="font-semibold text-slate-900">{user.kyc_full_name || user.full_name}</h3>
                     <p className="text-sm text-slate-600">{user.email}</p>
                   </div>
                   <Badge className="bg-yellow-100 text-yellow-800">Pending Review</Badge>
@@ -106,7 +114,7 @@ export default function KYCReview({ users, onUpdateKYC, isLoading }) {
           <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-xl">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <FileText className="w-5 h-5 text-blue-600" /> Review: {selectedUser.full_name}
+                <FileText className="w-5 h-5 text-blue-600" /> Review: {selectedUser.kyc_full_name || selectedUser.full_name}
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-6 max-h-[80vh] overflow-y-auto">
@@ -143,6 +151,7 @@ export default function KYCReview({ users, onUpdateKYC, isLoading }) {
               </div>
 
               <div className="space-y-2">
+                {reviewError && <p role="alert" className="text-sm text-red-700">{reviewError}</p>}
                 <label className="text-sm font-medium text-slate-700">Review Notes (visible to user if rejected)</label>
                 <Textarea placeholder="Add notes..." value={reviewNotes} onChange={(e) => setReviewNotes(e.target.value)} className="h-24" />
               </div>

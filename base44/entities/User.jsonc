@@ -89,21 +89,43 @@
       },
       "description": "User's custom stock watchlist (added via Alpaca search)"
     },
+    "kyc_full_name": {
+      "type": "string",
+      "rls": {
+        "create": false,
+        "update": false
+      }
+    },
     "date_of_birth": {
       "type": "string",
-      "format": "date"
+      "format": "date",
+      "rls": {
+        "update": false
+      }
     },
     "nationality": {
-      "type": "string"
+      "type": "string",
+      "rls": {
+        "update": false
+      }
     },
     "contact_number": {
-      "type": "string"
+      "type": "string",
+      "rls": {
+        "update": false
+      }
     },
     "residential_address": {
-      "type": "string"
+      "type": "string",
+      "rls": {
+        "update": false
+      }
     },
     "occupation": {
-      "type": "string"
+      "type": "string",
+      "rls": {
+        "update": false
+      }
     },
     "source_of_funds": {
       "type": "string",
@@ -113,7 +135,10 @@
         "Investment Income",
         "Business Profit",
         "Other"
-      ]
+      ],
+      "rls": {
+        "update": false
+      }
     },
     "kyc_status": {
       "type": "string",
