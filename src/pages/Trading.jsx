@@ -139,9 +139,6 @@ export default function Trading() {
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {quoteStatus === 'error' && <Badge role="status" className="bg-amber-100 text-amber-900">{ui("报价暂不可用")}</Badge>}
-            <Badge className="bg-blue-100 text-blue-800">
-              {ui("外汇和黄金 0.3% · 其他兑换 0.5%")}
-            </Badge>
           </div>
         </motion.div>
 
@@ -234,7 +231,7 @@ export default function Trading() {
                   </div>
                   <div className="flex items-start gap-2">
                     <div className="w-2 h-2 bg-blue-300 rounded-full mt-2 flex-shrink-0" />
-                    <p className="text-sm">{ui("外汇和黄金双向兑换收取 0.3%，其他兑换收取 0.5%。手续费从换入资产中扣除。")}</p>
+                    <p className="text-sm">{ui("外汇和黄金按买入价、卖出价成交。")}</p>
                   </div>
                 </div>
               </CardContent>

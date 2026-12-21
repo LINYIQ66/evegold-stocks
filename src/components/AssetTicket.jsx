@@ -1,4 +1,4 @@
-import {swapFeeRate} from '../../base44/shared/forex.js'
+import {spreadBase,swapQuote} from '../../base44/shared/forex.js'
 import { useUi } from '@/components/common/LanguageProvider';
 import {availableQuantity,cashBalance,cashText} from '../../base44/shared/statement.js'
 import StockPicker from './usstocks/StockPicker'
@@ -24,6 +24,10 @@ export default function AssetTicket({asset,user,rows,quote,reload,loading}){
   const sending=useRef(false)
   const buy=side==='buy'
   const source=buy?currency:symbol
+  const spread=!stock&&!!spreadBase(symbol,currency)
+  const ask=spread&&swapQuote(currency,symbol,1,quote?.price)
+  const bid=spread&&swapQuote(symbol,currency,quote?.price,1)
+  const lot=type==='cash'&&!['USD','USDT'].includes(symbol)?10000:1
   const stockSell=stock&&!buy
   const wholeInput=stockSell||byShares
   const budgetMode=stock&&buy&&!byShares
@@ -78,17 +82,21 @@ export default function AssetTicket({asset,user,rows,quote,reload,loading}){
     }finally{void reload();lock(false);sending.current=false}
   }
   const summary=o=><dl className="ad-summary">
-    <div><dt>{o.limit?ui("委托限价"):ui("预估单价")}</dt><dd>{cashText(o.rate)} {o.currency}</dd></div>
+    <div><dt>{o.limit?ui("委托限价"):spread?(o.side==="buy"?ui("买入价"):ui("卖出价"))+" · "+lot.toLocaleString("en-US")+" "+symbol:ui("预估单价")}</dt><dd>{cashText(o.rate*lot)} {o.currency}</dd></div>
     <div><dt>{o.limit?ui("冻结（含手续费）"):o.byShares?ui("预计支付（含手续费）"):ui("支付")}</dt><dd>{tradeAmount(o.amount,o.from)} {display(o.from)}</dd></div>
     {o.budget!=null&&<div><dt>{o.limit?ui("未冻结预算"):ui("预计剩余预算")}</dt><dd>{cashText(Number((o.budget-o.amount).toFixed(10)))} {o.currency}</dd></div>}
-    <div><dt>{ui("预计手续费 ·")} {stock?'0.1':(swapFeeRate(o.from,o.to)*100).toFixed(1)}%</dt><dd>{tradeAmount(o.fee,o.feeAsset)} {display(o.feeAsset)}</dd></div>
-    <div><dt>{o.byShares?ui("固定买入股数"):ui("预计净到账")}</dt><dd>{tradeAmount(o.net,o.to)} {display(o.to)}</dd></div>
+    {o.fee>0&&<div><dt>{ui("预计手续费 ·")} {stock?'0.1':'0.5'}%</dt><dd>{tradeAmount(o.fee,o.feeAsset)} {display(o.feeAsset)}</dd></div>}
+    <div><dt>{o.byShares?ui("固定买入股数"):spread?ui("预计到账"):ui("预计净到账")}</dt><dd>{tradeAmount(o.net,o.to)} {display(o.to)}</dd></div>
   </dl>
   return <section className="ad-box ad-ticket" id="deal">
     {stock?<div className="mb-3 flex items-center justify-between gap-2">
       <StockPicker symbol={symbol} user={user} disabled={busy} refresh={reload}/>
       <span className="text-sm text-slate-500">USD · {cashText(quote?.price)}</span>
     </div>:<h2>{ui("资产兑换 ·")} {display(symbol)}</h2>}
+    {spread&&<div className="mb-3">
+      <small>{lot.toLocaleString("en-US")} {symbol} · {currency}</small>
+      <div className="ad-quotes"><span>{ui("买入价")} <b>{ask?cashText(lot/ask.rate):'—'}</b></span><span>{ui("卖出价")} <b>{bid?cashText(lot*bid.rate):'—'}</b></span></div>
+    </div>}
     <fieldset disabled={busy||!!status?.hold} className="min-w-0 space-y-3">
       <div className="ad-options">{['buy','sell'].map(s=><button key={s} aria-pressed={side===s} onClick={()=>change(setSide,s)}>{s==='buy'?ui("买入"):ui("卖出")} {display(symbol)}</button>)}</div>
       {stock&&<div className="ad-options">{['market','limit'].map(m=><button key={m} aria-pressed={mode===m} onClick={()=>change(setMode,m)}>{m==='limit'?ui("限价单"):ui("市价单")}</button>)}</div>}
@@ -105,7 +113,7 @@ export default function AssetTicket({asset,user,rows,quote,reload,loading}){
       {budgetMode&&<p className="text-xs text-slate-600">{shareNote}</p>}
       {stockSell&&rawAvailable!==available&&<p className="text-xs text-slate-600">{ui("可卖数量仅含整股，历史零股仍计入估值。")}</p>}
       {order&&!invalidShares&&summary(order)}
-      <p className="text-xs leading-5 text-slate-500">{stock&&buy?ui("买价含 0.3% 点差，手续费按实付金额的 0.1% 计算。显示金额保留两位小数，结算使用完整精度。"):stock?ui("卖出仅限整股，成交额扣除 0.1% 手续费，卖价含 0.3% 点差。"):swapFeeRate(currency,symbol)===0.003?ui("手续费 0.3%，从换入资产中扣除。"):ui("手续费 0.5%，从换入资产中扣除。")}{mode==='limit'?ui("限价单成交后才计费。"):stock&&buy?'':ui("提交时重新报价，实收可能变化。")}</p>
+      <p className="text-xs leading-5 text-slate-500">{stock&&buy?ui("买价含 0.3% 点差，手续费按实付金额的 0.1% 计算。显示金额保留两位小数，结算使用完整精度。"):stock?ui("卖出仅限整股，成交额扣除 0.1% 手续费，卖价含 0.3% 点差。"):spread?null:ui("手续费 0.5%，从换入资产中扣除。")}{mode==='limit'?ui("限价单成交后才计费。"):stock&&buy?'':ui("提交时重新报价，实收可能变化。")}</p>
       {reason&&<p className="text-amber-800" role="status">{reason}</p>}
       <button className="ad-submit" disabled={!!reason||!order||busy||loading} onClick={preview}>{busy?ui("提交中…"):ui(stock?"核对订单":"核对兑换")}</button>
     </fieldset>
@@ -113,7 +121,7 @@ export default function AssetTicket({asset,user,rows,quote,reload,loading}){
     <Dialog open={!!review} onOpenChange={v=>{if(!v)confirm(null)}}>
       <DialogContent className="asset-desk rounded-2xl">
         <DialogTitle>{ui(buy?"确认买入":"确认卖出")} {display(symbol)}</DialogTitle>
-        <DialogDescription>{review?.byShares?shareNote:review?.limit?ui("提交后将冻结支付资产，等待符合限价时成交。"):ui("市价单按提交时的最新报价结算。请核对数量和手续费。")}</DialogDescription>
+        <DialogDescription>{spread?ui("提交时重新报价，实收可能变化。"):review?.byShares?shareNote:review?.limit?ui("提交后将冻结支付资产，等待符合限价时成交。"):ui("市价单按提交时的最新报价结算。请核对数量和手续费。")}</DialogDescription>
         {review&&summary(review)}
         {review?.byShares&&!review.limit&&<p className="text-sm text-slate-600">
           {review.budget==null?ui("可用余额"):ui("买入预算")} · {review.budget==null?availableQuantity(review.maxSpend,review.currency):cashText(review.maxSpend)} {review.currency}

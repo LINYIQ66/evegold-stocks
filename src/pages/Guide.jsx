@@ -65,7 +65,7 @@ const content = {
       sections: [
         {
           title: "How Trading Works",
-          content: "Gold swaps cost 0.3%. Swaps between other precious metals cost 0.5%."
+          content: "Gold purchases and sales use the displayed ask and bid respectively."
         },
         {
           title: "Available Assets",
@@ -73,7 +73,7 @@ const content = {
         },
         {
           title: "Trading Fees",
-          content: "FX and gold swaps cost 0.3% in either direction. Other swaps cost 0.5%. Fees are deducted from the asset received."
+          content: "FX and gold use ask and bid prices. Other swaps deduct 0.5% from the asset received."
         },
         {
           title: "Live Market Data",
@@ -211,7 +211,7 @@ const content = {
       sections: [
         {
           title: "交易机制",
-          content: "黄金兑换费率为 0.3%，其他贵金属之间兑换为 0.5%。"
+          content: "黄金买入和卖出分别按对应报价成交。"
         },
         {
           title: "可交易资产",
@@ -219,7 +219,7 @@ const content = {
         },
         {
           title: "交易费用",
-          content: "外汇和黄金双向兑换收取 0.3%，其他兑换收取 0.5%。手续费从换入资产中扣除。"
+          content: "外汇和黄金按买入价、卖出价成交。其他兑换收取 0.5%，从换入资产扣除。"
         },
         {
           title: "实时市场数据",

@@ -27,9 +27,28 @@ export function currentPrices(prices,stamp,now=Date.now()){
   return safe
 }
 
-// One fee on the receiving leg, even for a gold / foreign currency pair.
-const currencies=new Set(['usd','usdt',...fxKeys])
-export function swapFeeRate(from,to){
+// Keep the same base in both directions. GOLD leads any pair. Fiat vs USD
+// or USDT is quoted in dollars per unit, like the asset desk.
+const priority=[...new Set(['eur','gbp','aud','nzd',...fxKeys,'usdt','usd'])]
+export const SIDE_SPREAD=0.003
+export function spreadBase(from,to){
   const a=from.toLowerCase(), b=to.toLowerCase()
-  return (a==='gold'||b==='gold'||(currencies.has(a)&&currencies.has(b))) ? 0.003 : 0.005
+  if(a==='gold'||b==='gold')return 'gold'
+  const i=priority.indexOf(a), j=priority.indexOf(b)
+  return i>=0&&j>=0?priority[Math.min(i,j)]:null
+}
+
+export function swapQuote(from,to,fromPrice,toPrice){
+  if(![fromPrice,toPrice].every(n=>Number.isFinite(n)&&n>0)||from.toLowerCase()===to.toLowerCase())return null
+  const base=spreadBase(from,to)
+  const midRate=fromPrice/toPrice
+  if(!Number.isFinite(midRate)||midRate<=0)return null
+  if(!base)return {midRate,rate:midRate,feeRate:0.005,spread:0}
+  const selling=from.toLowerCase()===base
+  const mid=selling?midRate:toPrice/fromPrice
+  const bid=mid*(1-SIDE_SPREAD)
+  const ask=mid*(1+SIDE_SPREAD)
+  const rate=selling?bid:1/ask
+  if(![bid,ask,rate].every(n=>Number.isFinite(n)&&n>0))return null
+  return {midRate,rate,bid,ask,base:base.toUpperCase(),selling,feeRate:0,spread:SIDE_SPREAD}
 }

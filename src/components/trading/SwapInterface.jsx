@@ -1,4 +1,4 @@
-import {swapFeeRate} from '../../../base44/shared/forex.js'
+import {swapQuote} from '../../../base44/shared/forex.js'
 import { useUi } from '@/components/common/LanguageProvider';
 import {tradeAmount} from '@/lib/assetDesk'
 import {Link} from 'react-router-dom'
@@ -14,7 +14,6 @@ import { motion, AnimatePresence } from "framer-motion";
 import OrderToolbar from "@/components/trading/OrderToolbar";
 import SwapQuoteDetails from "@/components/trading/SwapQuoteDetails";
 
-const METALS = new Set(["GOLD", "SILVER", "PLATINUM", "PALLADIUM"]);
 
 export default function SwapInterface({ user, prices, quote, quoteLoading, quoteUnavailable, onSwap, isLoading, cryptoCoins = [], selectedCrypto }) {
   const ui = useUi();
@@ -32,6 +31,8 @@ export default function SwapInterface({ user, prices, quote, quoteLoading, quote
   }, [selectedCrypto]);
 
   const displayAsset = code => code.startsWith('CRYPTO_') ? code.slice(7) : code;
+  const assetName=asset=>/^[A-Z]{3}$/.test(asset.symbol)?ui.currency(asset.symbol)
+    :asset.symbol.startsWith('CRYPTO_')?asset.name:ui(asset.name)
   const assets = [
     { symbol: "USD", name: "US Dollar", color: "text-green-600" },
     { symbol: "EUR", name: "Euro", color: "text-sky-600" },
@@ -69,32 +70,12 @@ export default function SwapInterface({ user, prices, quote, quoteLoading, quote
     const fromPrice = prices[fromAsset.toLowerCase()];
     const toPrice = prices[toAsset.toLowerCase()];
     
-    // Check if prices are available to prevent division by zero or NaN results
-    if (fromPrice === undefined || toPrice === undefined || toPrice === 0) {
-      return null;
-    }
-
-    const exchangeRate = fromPrice / toPrice;
-    const grossAmount = Number(amount) * exchangeRate;
-    if (!Number.isFinite(grossAmount) || grossAmount <= 0) return null;
-    const feeRate = swapFeeRate(fromAsset,toAsset);
-    const fee = grossAmount * feeRate;
-    const netAmount = grossAmount - fee;
-    
-    // For display purposes, show exchange rate for small currencies in 1000 units
-    const smallUnitCurrencies = ['LAK', 'VND', 'IDR'];
-    const displayExchangeRate = smallUnitCurrencies.includes(fromAsset) ? exchangeRate * 1000 : exchangeRate;
-    const displayFromUnit = smallUnitCurrencies.includes(fromAsset) ? `1000 ${fromAsset}` : `1 ${fromAsset}`;
-    
-    return {
-      grossAmount,
-      fee,
-      feeRate,
-      netAmount,
-      exchangeRate,
-      displayExchangeRate,
-      displayFromUnit
-    };
+    const pricing=swapQuote(fromAsset,toAsset,fromPrice,toPrice)
+    if(!pricing)return null
+    const grossAmount=Number(amount)*pricing.rate
+    if(!Number.isFinite(grossAmount)||grossAmount<=0)return null
+    const fee=grossAmount*pricing.feeRate
+    return {grossAmount,fee,feeRate:pricing.feeRate,netAmount:grossAmount-fee,exchangeRate:pricing.rate}
   };
 
   const handleSwap = async () => {
@@ -154,7 +135,7 @@ export default function SwapInterface({ user, prices, quote, quoteLoading, quote
                   <SelectItem key={asset.symbol} value={asset.symbol}>
                     <div className="flex items-center gap-2">
                       <span className={`font-medium ${asset.color}`}>{displayAsset(asset.symbol)}</span>
-                      <span className="text-slate-500 text-sm">{asset.name}</span>
+                      <span className="text-slate-500 text-sm">{assetName(asset)}</span>
                     </div>
                   </SelectItem>
                 ))}
@@ -212,7 +193,7 @@ export default function SwapInterface({ user, prices, quote, quoteLoading, quote
                   <SelectItem key={asset.symbol} value={asset.symbol}>
                     <div className="flex items-center gap-2">
                       <span className={`font-medium ${asset.color}`}>{displayAsset(asset.symbol)}</span>
-                      <span className="text-slate-500 text-sm">{asset.name}</span>
+                      <span className="text-slate-500 text-sm">{assetName(asset)}</span>
                     </div>
                   </SelectItem>
                 ))}

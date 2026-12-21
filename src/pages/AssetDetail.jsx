@@ -1,4 +1,4 @@
-import {freshFx} from '../../base44/shared/forex.js'
+import {freshFx,swapQuote} from '../../base44/shared/forex.js'
 import {useFreshFx} from '@/hooks/useFreshFx'
 import { useUi } from '@/components/common/LanguageProvider';
 import {useIsMobile} from '@/hooks/use-mobile'
@@ -63,7 +63,7 @@ function Ledger({items}){
         </summary>
         <dl className="ad-summary">
           <div><dt>{ui("记录金额 · USD")}</dt><dd>{cashText(r.reported)}</dd></div>
-          <div><dt>{ui("费用 · USD")}</dt><dd>{cashText(r.fee)}</dd></div>
+          {r.fee!==0&&<div><dt>{ui("费用 · USD")}</dt><dd>{cashText(r.fee)}</dd></div>}
           <div><dt>{ui("流水号")}</dt><dd>{r.id}</dd></div>
           {r.reference&&<div><dt>{ui("关联号")}</dt><dd>{r.reference}</dd></div>}
         </dl>
@@ -121,6 +121,9 @@ function Detail({asset}){
   const position=user&&rows?balance(user,symbol,rows):{}
   const mobile=useIsMobile()
   const price=quote?.price
+  const twoWay=symbol==='GOLD'||(type==='cash'&&!['USD','USDT'].includes(symbol))
+  const pairPrice=twoWay&&swapQuote(symbol,'USD',price,1)
+  const lot=symbol==='GOLD'?1:10000
   const value=position.total!=null&&price?position.total*price:null
   const items=rows?history(rows,symbol):null
   const fmt=n=>exact&&!cashBalance(symbol)&&Number.isFinite(n)?String(n):walletUnits(n,symbol)
@@ -137,7 +140,8 @@ function Detail({asset}){
       <div className="min-w-0"><p>{fund?'ETF · '+(ui(fund.category)||ui("基金")):stock?ui("代币化美股 / ETF"):ui(label)}　/　{ui(unit)}</p>
         <h1>{display(symbol)}</h1>{title&&title!==display(symbol)&&<div>{title}</div>}
       </div>
-      <div className="ad-price"><p>{type==='reward'?ui("奖励估值"):ui("市场价格")} · USD</p><b>{cashText(price)}</b>
+      <div className="ad-price">{twoWay?<><p>{lot.toLocaleString('en-US')} {symbol} · USD</p>
+        <div className="text-sm font-bold">{ui("买入价")} {pairPrice?cashText(pairPrice.ask*lot):'—'} · {ui("卖出价")} {pairPrice?cashText(pairPrice.bid*lot):'—'}</div></>:<><p>{type==='reward'?ui("奖励估值"):ui("市场价格")} · USD</p><b>{cashText(price)}</b></>}
         <p>{quote?(ui("获取于") + " ")+new Date(quote.fxAt||quote.time).toLocaleTimeString('zh-CN',{hour12:false}):ui("等待有效报价")}</p>
       </div>
     </header>

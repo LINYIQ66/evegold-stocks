@@ -122,7 +122,8 @@ export function activity(tx) {
   if(side==='sell' && source!=null)units=source
   if(match && side!=='swap') units=Number(side==='buy'?match[3]:match[1])
   if(!Number.isFinite(units)) units=null
-  if(swap && tx.status==='completed' && units===null && !match) flags.push('缺成交数量')
+  if(swap && tx.status==='completed' && units===null && !match &&
+      !(Number.isFinite(source)&&source>0&&Number.isFinite(target)&&target>0)) flags.push('缺成交数量')
   const executed=tx.executed_at||m.executedAt
   const posted=Number.isFinite(Date.parse(executed)) ? executed : tx.created_date
   return {id:tx.id,created:tx.created_date,posted,side,from,to,asset,units,source,target,fee,price,status:tx.status,

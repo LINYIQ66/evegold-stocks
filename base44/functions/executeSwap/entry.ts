@@ -1,4 +1,4 @@
-import { fxKeys, providerFx, swapFeeRate } from '../../shared/forex.js'
+import { fxKeys, providerFx, swapQuote } from '../../shared/forex.js'
 import { postWallet } from '../../shared/posting.js'
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.67';
 import { getCryptoMarket, loadListedTokens } from '../../shared/cryptoMarket.ts';
@@ -109,14 +109,18 @@ export default async function(req) {
     }
 
     // --- Calculate swap ---
-    const exchangeRate = fromPrice / toPrice;
+    const quote=swapQuote(fromKey,toKey,fromPrice,toPrice)
+    if(!quote)return Response.json({success:false,error:'Invalid quote'},{status:400})
+    const {rate:exchangeRate,feeRate,spread,midRate}=quote
     const grossAmountToAsset = numAmount * exchangeRate;
-    const feeRate = swapFeeRate(fromKey,toKey);
-    const isForex = !METALS.has(fromKey) && !METALS.has(toKey) && !cryptoTrade;
     const feeInToAsset = grossAmountToAsset * feeRate;
     const netAmountToAsset = grossAmountToAsset - feeInToAsset;
     const transactionValueUSD = numAmount * fromPrice;
     const feeValueUSD = feeInToAsset * toPrice;
+    const spreadValueUSD=spread?transactionValueUSD-netAmountToAsset*toPrice:0
+    const expectedSpread=transactionValueUSD*spread/(quote.selling?1:1+spread)
+    if(!Number.isFinite(spreadValueUSD)||spreadValueUSD<0||Math.abs(spreadValueUSD-expectedSpread)>Math.max(1e-8,transactionValueUSD*1e-10))
+      return Response.json({success:false,error:'Invalid spread'},{status:400})
     if (![exchangeRate, grossAmountToAsset, netAmountToAsset, transactionValueUSD, feeValueUSD].every(Number.isFinite) || netAmountToAsset <= 0 || Math.abs(feeValueUSD - transactionValueUSD * feeRate) > Math.max(1e-8, feeValueUSD * 1e-10)) {
       return Response.json({ success: false, error: 'Quote reconciliation failed' }, { status: 400 });
     }
@@ -143,26 +147,11 @@ export default async function(req) {
       fee_usd: feeValueUSD,
       exchange_rate: exchangeRate,
       status: "processing_review",
-      description: `${numAmount} ${fromAsset.toUpperCase()} → ${grossAmountToAsset} ${toAsset.toUpperCase()} gross; ${feeInToAsset} ${toAsset.toUpperCase()} fee (${feeRate * 100}%); ${netAmountToAsset} ${toAsset.toUpperCase()} net`,
+      ...(spread?{reference_exchange_rate:midRate,spread_rate:spread,spread_usd:spreadValueUSD}:{}),
+      description: spread?fromKey.toUpperCase()+' → '+toKey.toUpperCase():`${numAmount} ${fromAsset.toUpperCase()} → ${grossAmountToAsset} ${toAsset.toUpperCase()} gross; ${feeInToAsset} ${toAsset.toUpperCase()} fee (${feeRate * 100}%); ${netAmountToAsset} ${toAsset.toUpperCase()} net`,
     });
-    const feeEntry = isForex ? await base44.asServiceRole.entities.PlatformFee.create({
-      user_email: user.email,
-      transaction_id: trade.id,
-      from_asset: fromAsset.toUpperCase(),
-      from_amount: numAmount,
-      to_asset: toAsset.toUpperCase(),
-      gross_to_amount: grossAmountToAsset,
-      fee_to_amount: feeInToAsset,
-      net_to_amount: netAmountToAsset,
-      fee_usd: feeValueUSD,
-      exchange_rate: exchangeRate,
-      fee_rate: feeRate,
-      status: 'pending',
-    }) : null;
-
     const posting=await postWallet(base44.asServiceRole.entities,userRecord,{wallet_balances:currentBalances},'swap:'+trade.id)
     await base44.asServiceRole.entities.Transaction.update(trade.id, { status: 'completed', reference_id:posting.id });
-    if (feeEntry) await base44.asServiceRole.entities.PlatformFee.update(feeEntry.id, { status: 'completed' });
 
     if (eveReward > 0) {
       await base44.asServiceRole.entities.Transaction.create({

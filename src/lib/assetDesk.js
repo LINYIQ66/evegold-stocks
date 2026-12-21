@@ -1,4 +1,4 @@
-import {swapFeeRate} from '../../base44/shared/forex.js'
+import {swapQuote} from '../../base44/shared/forex.js'
 import {wholeShareBuy,budgetBuy} from '../../base44/shared/stockOrder.js'
 import {activity,kind,code,cashText,cashBalance} from '../../base44/shared/statement.js'
 
@@ -90,17 +90,19 @@ export function estimate({asset,side,currency,amount,price,limit,byShares=false}
   if(!['buy','sell'].includes(side)||!['USD','USDT'].includes(currency)||currency===asset.symbol||
      ![price,amount].every(v=>Number.isFinite(v)&&v>0)||asset.type==='reward')return null
   if(limit!=null && (!stock||!Number.isFinite(limit)||limit<=0))return null
-  const rate=limit??(stock?price*(buy?1.003:0.997):price)
+  const quote=stock?null:swapQuote(buy?currency:asset.symbol,buy?asset.symbol:currency,buy?1:price,buy?price:1)
+  if(!stock&&!quote)return null
+  const rate=limit??(stock?price*(buy?1.003:0.997):buy?1/quote.rate:quote.rate)
   const from=buy?currency:asset.symbol,to=buy?asset.symbol:currency
   if(stock&&buy){
     const fill=byShares?wholeShareBuy(amount,rate):budgetBuy(amount,rate)
     return fill ? {...fill,byShares:true,budget:byShares?null:amount,from,to,rate,limit,side,currency,feeAsset:currency} : null
   }
   if(byShares || (stock && !Number.isSafeInteger(amount)))return null
-  const gross=buy?amount/rate:amount*rate
-  const fee=gross*(stock?0.001:swapFeeRate(from,to))
+  const gross=amount*(stock?rate:quote.rate)
+  const fee=gross*(stock?0.001:quote.feeRate)
   const net=gross-fee
-  if(![gross,fee,net].every(v=>Number.isFinite(v)&&v>0))return null
+  if(!Number.isFinite(fee)||fee<0||![gross,net].every(v=>Number.isFinite(v)&&v>0))return null
   return {from,to,rate,amount,fee,feeAsset:stock?currency:to,net,limit,side,currency}
 }
 

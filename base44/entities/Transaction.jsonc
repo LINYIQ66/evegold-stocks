@@ -40,6 +40,18 @@
       "type": "number",
       "description": "Fee charged in USD value"
     },
+    "reference_exchange_rate": {
+      "type": "number",
+      "description": "Reference units of target per source before bid or ask pricing"
+    },
+    "spread_rate": {
+      "type": "number",
+      "description": "One-sided margin on the quoted base, included in the executed rate"
+    },
+    "spread_usd": {
+      "type": "number",
+      "description": "Reference difference in USD, not a separate charge or realized profit"
+    },
     "exchange_rate": {
       "type": "number",
       "description": "Exchange rate at time of transaction"

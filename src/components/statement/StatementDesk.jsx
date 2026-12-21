@@ -82,7 +82,7 @@ function Details({report:r}){
     </div>
     <Grid head={['入账时间 · 新加坡','业务','资产','成交数量','价格 / 汇率','记录金额','费用 USD','状态 / 核对','流水号 / 关联编号']} rows={rows.map(x=>[
       stamp(x.posted),business(x),x.funding?x.asset:[x.from,x.to].filter(Boolean).join(' → ')||x.asset,
-      x.units!=null?units(x.units,x.asset):x.source!=null?units(x.source,x.from)+' → '+units(x.target,x.to):null,money(x.price),money(x.amount)+' '+x.currency,money(x.fee),
+      x.units!=null?units(x.units,x.asset):x.source!=null?units(x.source,x.from)+' → '+units(x.target,x.to):null,money(x.price),money(x.amount)+' '+x.currency,x.swap&&x.fee===0?'—':money(x.fee),
       <div key="status">{ui(label(x.status))}<p className="text-amber-800 text-xs">{x.flags.map(ui).join(' · ')}</p></div>,
       <div key="id" className="font-mono text-xs">{x.id}<p>{x.reference}</p></div>
     ])}/>

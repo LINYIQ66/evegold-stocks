@@ -27,7 +27,7 @@ test('financial controls preserve units, rates, account state and identifiers',(
     const ui=createUiText(lang)
     for(const k of ['USD','USDT','SGD','AAPL','adj:ref','x@y.test','__proto__'])assert.equal(ui(k),k)
     for(const [k,row] of Object.entries(uiMessages)){
-      if(!k.startsWith('买价含 0.3%')&&!k.startsWith('卖出仅限整股')&&!k.startsWith('手续费 0.5%')&&!k.startsWith('手续费 0.3%')&&!k.startsWith('外汇和黄金')&&!k.startsWith('最高抵押率 70%'))continue
+      if(!k.startsWith('买价含 0.3%')&&!k.startsWith('卖出仅限整股')&&!k.startsWith('手续费 0.5%')&&!k.startsWith('外汇和黄金')&&!k.startsWith('最高抵押率 70%'))continue
       const rates=x=>x.replaceAll(',','.').match(/[0-9.]+%/g)?.sort()
       assert.deepEqual(rates(ui(k)),rates(row[0]),lang.code+' '+k)
     }
@@ -51,6 +51,12 @@ const bundle=buildSync({stdin:{contents:`
   import DocumentUpload from '@/components/kyc/DocumentUpload'
   import ActivityFeed from '@/components/account/ActivityFeed'
   import TransactionHistory from '@/components/wallet/TransactionHistory'
+  import SwapQuoteDetails from '@/components/trading/SwapQuoteDetails'
+  export function quote(fromAsset,toAsset){
+    return renderToStaticMarkup(<LanguageProvider>
+      <SwapQuoteDetails fromAsset={fromAsset} toAsset={toAsset} quote={{prices:{aud:.65,cnh:.15,gold:100,usd:1,silver:35}}}/>
+    </LanguageProvider>)
+  }
   export function render(status) {
     const user={kyc_status:status,kyc_notes:'  '}
     const transactions=[{id:'receipt-test',transaction_type:'deposit',status:'completed',description:'Admin credit wallet',created_date:'2026-12-20T06:00:48Z',asset:'USD',amount_usd:50000}]
@@ -66,6 +72,13 @@ for(const lang of languages)test('member centre renders in '+lang.code,()=>{
   const host={localStorage:{getItem:()=>lang.code}}
   new Function('require','module','window',bundle)(require,module,host)
   const ui=createUiText(lang)
+  for(const [a,b] of [['GOLD','USD'],['USD','GOLD'],['AUD','CNH'],['CNH','AUD']]){
+    const preview=module.exports.quote(a,b)
+    assert.ok(preview.includes(ui('买入价'))&&preview.includes(ui('卖出价')))
+    assert.doesNotMatch(preview,/0[.,]3%|手续费|扣费|fee|点差|偏离/i)
+    if(a==='GOLD')assert.ok(preview.includes('100.30')&&preview.includes('99.70'))
+  }
+  assert.ok(module.exports.quote('USD','SILVER').includes('0.5%'))
   for(const status of ['approved','pending','rejected','not_started']){
     const html=module.exports.render(status)
     const visible=html.replace(/<[^>]*>/g,' ')

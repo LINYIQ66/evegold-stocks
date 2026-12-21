@@ -6,7 +6,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import vm from 'node:vm'
-import {freshFx,currentPrices,providerFx,fxKeys,swapFeeRate} from '../base44/shared/forex.js'
+import {freshFx,currentPrices,providerFx,fxKeys,swapQuote} from '../base44/shared/forex.js'
 import {postWallet} from '../base44/shared/posting.js'
 
 function fixture(name,initial={},fx={}) {
@@ -26,7 +26,7 @@ function fixture(name,initial={},fx={}) {
     filter:()=>[structuredClone(user)],update:(id,patch)=>{assert.equal(id,user.id);user={...user,...patch,updated_date:'v'+(++revision)}}
   }}
   const load=(name)=>{
-    const c={Response,AbortSignal,freshFx,currentPrices,providerFx,fxKeys,swapFeeRate,console,wholeShareBuy,budgetBuy,kind,secrets:{get:()=>'fixture'},postWallet,useAveBudget:()=>{},createClientFromRequest:()=>({auth:{me:()=>({...user,role:name==="executeLimitOrders"?"admin":"user"})},asServiceRole:{entities:db}}),
+    const c={Response,AbortSignal,freshFx,currentPrices,providerFx,fxKeys,swapQuote,console,wholeShareBuy,budgetBuy,kind,secrets:{get:()=>'fixture'},postWallet,useAveBudget:()=>{},createClientFromRequest:()=>({auth:{me:()=>({...user,role:name==="executeLimitOrders"?"admin":"user"})},asServiceRole:{entities:db}}),
       Deno:{serve:fn=>{c.handler=fn},env:{get:()=>'fixture'}},
       fetch:async url=>({ok:true,json:async()=>url.includes('alpaca')?{trades:{MRNA:{p:247.56},SPCX:{p:151.21}}}:url.includes('metalprice')?{success:true,rates:{XAU:1/4000}}:url.includes('exchangerate')?
         {result:'success',base_code:'USD',time_last_update_unix:Date.now()/1000,conversion_rates:{SGD:1.3},...fx}:{data:{39478:{quote:{USD:{price:73.36}}},39471:{quote:{USD:{price:266.592385/1.003}}},39497:{quote:{USD:{price:54.15}}}}}})}
@@ -65,8 +65,14 @@ for (const [fromAsset,toAsset] of [['USD','GOLD'],['GOLD','USD'],['SGD','USD'],[
     const start=f.balances()
     const result=await f.run(req)
     assert.equal(result.success,true)
-    assert.ok(Math.abs(result.fee-result.exchangeRate*.003)<1e-12)
-    assert.ok(Math.abs(f.db.Transaction.rows[0].fee_usd-f.db.Transaction.rows[0].amount_usd*.003)<1e-10)
+    assert.equal(result.fee,0)
+    const [trade]=f.db.Transaction.rows
+    assert.equal(trade.fee_usd,0)
+    assert.equal(trade.spread_rate,.003)
+    assert.ok(trade.spread_usd>0)
+    assert.equal(f.db.PlatformFee.rows.length,0)
+    assert.equal(f.db.Transaction.rows.length,1)
+    assert.equal(result.eveReward,0)
     assert.equal(f.balances()[fromAsset.toLowerCase()],start[fromAsset.toLowerCase()]-1)
     assert.equal(f.balances()[toAsset.toLowerCase()],start[toAsset.toLowerCase()]+result.netAmount)
     assert.equal(f.db.Transaction.rows[0].status,'completed')
@@ -284,25 +290,43 @@ test('FX expiry never suppresses a valid, independent spot metal quote',async()=
   assert.equal(data.prices.gold,4000)
 })
 
-test('AUD to CNH uses CNY per USD divided by AUD per USD, charges once on receipt',async()=>{
+test('AUD to CNH uses the CNY cross bid once and never posts an extra fee',async()=>{
   const f=fixture('executeSwap',{aud:300000},{conversion_rates:{AUD:1.54697861,CNY:6.7083895}})
-  const result=await f.run({fromAsset:'AUD',toAsset:'CNH',amount:300000,feeRate:0})
+  const result=await f.run({fromAsset:'AUD',toAsset:'CNH',amount:300000,feeRate:0.9,exchangeRate:999})
   assert.equal(result.success,true)
-  assert.equal(result.exchangeRate.toFixed(9),'4.336446190')
-  assert.equal(result.fee.toFixed(2),'3902.80')
+  const [trade]=f.db.Transaction.rows
+  assert.equal(trade.reference_exchange_rate.toFixed(9),'4.336446190')
+  assert.equal(result.exchangeRate,trade.reference_exchange_rate*.997)
+  assert.equal(result.fee,0)
   assert.equal(result.netAmount.toFixed(2),'1297031.06')
   assert.equal(f.balances().aud,0)
   assert.equal(f.balances().cnh,result.netAmount)
-  const [fee]=f.db.PlatformFee.rows
-  assert.equal(fee.fee_rate,.003)
-  assert.equal(fee.status,'completed')
-  assert.equal(fee.fee_usd,f.db.Transaction.rows[0].fee_usd)
-  assert.equal(fee.gross_to_amount.toFixed(2),'1300933.86')
-  assert.equal(fee.net_to_amount,result.netAmount)
+  assert.equal(f.db.PlatformFee.rows.length,0)
+  assert.deepEqual(activity(trade).flags,[])
 })
-test('FX and gold charge 0.3 percent both ways, other swaps retain their rate',()=>{
-  for(const [a,b,rate] of [['NZD','CNH',.003],['AUD','GOLD',.003],['GOLD','SILVER',.003],['BTC','GOLD',.003],['USD','SILVER',.005],['CRYPTO_BTC','AUD',.005]]){
-    assert.equal(swapFeeRate(a,b),rate)
-    assert.equal(swapFeeRate(b,a),rate)
+test('FX and gold have one bid and ask per pair, including gold vs FX',()=>{
+  for(const [a,b] of [['NZD','CNH'],['GOLD','AUD'],['GOLD','SILVER'],['GOLD','CRYPTO_BTC'],['USDT','USD']]){
+    const sale=swapQuote(a,b,100,1),buy=swapQuote(b,a,1,100)
+    assert.equal(sale.feeRate,0)
+    assert.equal(buy.feeRate,0)
+    assert.equal(sale.rate.toFixed(2),'99.70')
+    assert.equal((1/buy.rate).toFixed(2),'100.30')
+    assert.equal(buy.bid,sale.bid)
+    assert.equal(buy.ask,sale.ask)
+    assert.ok(sale.rate*buy.rate<1)
+  }
+  for(const [a,b] of [['USD','SILVER'],['CRYPTO_BTC','AUD']]){
+    assert.equal(swapQuote(a,b,1,10).feeRate,.005)
+    assert.equal(swapQuote(b,a,10,1).rate,10)
+  }
+})
+test('gold purchases divide by the ask and sales multiply by the bid',async()=>{
+  for(const buy of [true,false]){
+    const f=fixture('executeSwap')
+    const amount=buy?4012:1
+    const o=estimate({asset:instrument('GOLD'),currency:'USD',amount,side:buy?'buy':'sell',price:4000})
+    const result=await f.run({fromAsset:o.from,toAsset:o.to,amount})
+    assert.equal(result.netAmount,o.net)
+    assert.ok(Math.abs(result.netAmount-(buy?1:3988))<1e-9)
   }
 })
