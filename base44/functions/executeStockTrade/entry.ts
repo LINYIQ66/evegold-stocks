@@ -89,7 +89,7 @@ Deno.serve(async (req) => {
     }
 
     const body = await req.json();
-    if(body.action==='legacyPreview'||body.action==='legacySell'){
+    if(body.action==='legacyStatus'||body.action==='legacyPreview'||body.action==='legacySell'){
       return Response.json(await legacyOrder({db:base44.asServiceRole.entities,user,body,price:fetchStockPrice,
         postWallet,spread:SPREAD,feeRate:FEE_RATE}))
     }

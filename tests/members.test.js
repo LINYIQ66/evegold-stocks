@@ -9,7 +9,7 @@ import {activity} from '../base44/shared/statement.js'
 function collection(){
   const rows=[]
   const matches=(r,q)=>Object.entries(q).every(([k,v])=>v?.$in?v.$in.includes(r[k]):r[k]===v)
-  return {rows, get:id=>rows.find(r=>r.id===id),
+  return {rows, bulkCreate(data){return data.map(r=>this.create(r))}, get:id=>rows.find(r=>r.id===id),
     create:data=>{const row={...data,id:String(rows.length+1),created_date:new Date().toISOString(),updated_date:'v1'};rows.push(row);return row},
     update:(id,data)=>Object.assign(rows.find(r=>r.id===id),data),
     updateMany:(q,patch)=>{const set=rows.filter(r=>matches(r,q));set.forEach(r=>Object.assign(r,patch.$set,{updated_date:'v2'}));return {updated:set.length}},
@@ -161,4 +161,32 @@ test('one adverse bid stops the batch even if the total rises; old clients stay 
   assert.equal((await run(req,async()=>99.99)).success,false)
   assert.equal((await run({...req,toleranceBps:500})).success,false)
   assert.equal(db.WalletPosting.rows.length,0)
+})
+
+test('old stake does not block a newer sale, receipt recovery is read-only and owner scoped',async()=>{
+  const {db,user,run}=sale()
+  const version=user.updated_date='2026-12-21T05:17:05.244000Z'
+  db.WalletPosting.rows.push({account:user.id,id:'prior',operation:'stake:old',version:'2026-12-21T01:04:36Z',created_date:'2025-01-01T00:00:00Z',state:'pending'})
+  const requestId='00000000-1234-4321-8888-123456789012'
+  const {lines}=await run()
+  const result=await run({action:'legacySell',version,requestId,items:lines})
+  assert.equal(result.success,true)
+  const status={action:'legacyStatus',requestId}
+  assert.equal((await run(status)).total,result.total)
+  assert.equal(db.WalletPosting.rows[0].state,'pending')
+  user.id='other'
+  assert.equal((await run(status)).success,false)
+  assert.equal(db.Transaction.rows.length,4)
+})
+test('current reservations and confirmed zero writes never report a credit',async()=>{
+  for(const blocked of [true,false]){
+    const {db,user,run}=sale()
+    if(blocked)db.WalletPosting.create({account:user.id,operation:'stake:test',version:'v1',state:'pending'})
+    else db.User.updateMany=()=>({success:true,updated:0})
+    const {lines}=await run()
+    assert.equal((await run({action:'legacySell',items:lines})).code,'notSold')
+    assert.equal(db.WalletPosting.rows.at(-1).state,'cancelled')
+    assert.equal(db.Transaction.rows.length,0)
+    assert.equal(user.wallet_balances.usd,3.5)
+  }
 })

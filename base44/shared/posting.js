@@ -8,14 +8,25 @@ export async function postWallet(db, account, patch, operation, conditional=fals
   }
   const query={account:id,state:'pending'}
   const ticket=await WalletPosting.create({...query,version,operation})
-  const pending=await WalletPosting.filter(query,'created_date',2)
+  const batch=conditional&&operation.startsWith('legacySell:')
+  const records=await WalletPosting.filter(query,'created_date',batch?50:2)
+  // A stale stake reservation cannot write against a newer account version.
+  // Retain it for reconciliation. Never ignore another sale, live lock or incomplete query.
+  const pending=batch&&records.length<50?records.filter(row=>!(
+    row.operation?.startsWith('stake:')&&Date.parse(row.version)<Date.parse(version)&&
+    Date.parse(row.created_date)<Date.now()-3600000
+  )):records
   const [fresh]=await User.filter({email:account.email})
   if (pending.length!==1 || pending[0].id!==ticket.id || fresh?.id!==id || fresh.updated_date!==version) {
     await WalletPosting.update(ticket.id,{state:'cancelled'})
-    throw Error('Wallet busy or changed')
+    throw Object.assign(Error('Wallet busy or changed'),{notPosted:true})
   }
   if(conditional){
     const result=await User.updateMany({id,updated_date:version},{$set:patch})
+    if(batch&&result?.updated===0&&result.success===true){
+      await WalletPosting.update(ticket.id,{state:'cancelled'})
+      throw Object.assign(Error('Wallet version changed'),{notPosted:true})
+    }
     if(result?.updated!==1)throw Error('Wallet version changed')
   }else await User.update(id,patch)
   const [saved]=await User.filter({email:account.email})

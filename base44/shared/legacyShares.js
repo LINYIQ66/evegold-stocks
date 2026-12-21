@@ -22,6 +22,23 @@ export function saleEnabled(settings){
 export const legacyToleranceBps=50
 export async function legacyOrder({db,user,body,price,postWallet,spread,feeRate}){
   const reject=(code='invalid')=>({success:false,code})
+  const request=body.requestId
+  if(request!==undefined&&(typeof request!=='string'||!/^[0-9a-f-]{36}$/.test(request)))return reject()
+  const operation=request?'legacySell:'+request:null
+  if(body.action==='legacyStatus'){
+    if(!operation||!user?.id||!user.email)return reject()
+    const tickets=await db.WalletPosting.filter({account:user.id,operation},'-created_date',2)
+    if(tickets.length!==1)return reject('review')
+    const ticket=tickets[0]
+    if(ticket.state==='cancelled')return reject('notSold')
+    if(ticket.state!=='posted')return {...reject('review'),reference:ticket.id}
+    const entries=await db.Transaction.filter({user_email:user.email,reference_id:ticket.id,status:'completed'},'created_date',32)
+    const lines=entries.filter(r=>r.transaction_type==='swap'&&r.to_asset==='USD')
+      .map(r=>({symbol:r.from_asset,shares:r.source_quantity,net:r.target_quantity}))
+    if(!lines.length||lines.length+1!==entries.length||!entries.some(r=>r.transaction_type==='eve_reward')||
+      lines.some(r=>!Number.isFinite(r.net)||r.net<=0))return reject('review')
+    return {success:true,reference:ticket.id,lines,total:lines.reduce((n,r)=>n+r.net,0)}
+  }
   const checkEnabled=async()=>{
     const settings=await db.SystemSetting.filter({setting_key:'legacy_fraction_sale'},'-created_date',2)
     return saleEnabled(settings)
@@ -60,7 +77,7 @@ export async function legacyOrder({db,user,body,price,postWallet,spread,feeRate}
   if(!Number.isFinite(total))return reject()
   // A preview never posts. Bind confirmation to the version actually read here.
   if(preview)return {success:true,lines,total,version:account.updated_date}
-  // Clients without the new confirmation disclosure retain their original floor.
+  // Older clients retain their original floor.
   const bps=body.toleranceBps??0
   if(bps!==0&&bps!==legacyToleranceBps)return reject()
   const floor=1-bps/10000
@@ -74,17 +91,22 @@ export async function legacyOrder({db,user,body,price,postWallet,spread,feeRate}
   balances.eve=eve+reward
   if(!await checkEnabled())return reject('disabled')
   // One conditional wallet update per batch. Incomplete ledger writes stay pending for review.
+  let ticket
   try{
-    const ticket=await postWallet(db,account,{wallet_balances:balances},'legacySell:'+lines.map(r=>r.symbol).join(','),true)
-    for(const r of lines){
-      await db.Transaction.create({transaction_type:'swap',user_email:account.email,reference_id:ticket.id,
+    ticket=await postWallet(db,account,{wallet_balances:balances},operation||'legacySell:'+lines.map(r=>r.symbol).join(','),true)
+    const journal=lines.map(r=>({transaction_type:'swap',user_email:account.email,reference_id:ticket.id,
         from_asset:r.symbol,to_asset:'USD',amount_usd:r.gross,fee_usd:r.fee,exchange_rate:r.bid,
         source_quantity:r.shares,target_quantity:r.net,executed_quantity:r.shares,status:'completed',
-        description:JSON.stringify({side:'sell',symbol:r.symbol,shares:r.shares,currency:'USD',legacyFraction:true,toleranceBps:bps,previewNet:items.find(i=>i.symbol===r.symbol).net})})
-    }
-    await db.Transaction.create({transaction_type:'eve_reward',user_email:account.email,reference_id:ticket.id,
+        description:JSON.stringify({side:'sell',symbol:r.symbol,shares:r.shares,currency:'USD',legacyFraction:true,toleranceBps:bps,previewNet:items.find(i=>i.symbol===r.symbol).net})}))
+    journal.push({transaction_type:'eve_reward',user_email:account.email,reference_id:ticket.id,
       to_asset:'EVE',amount_usd:reward/100,eve_amount:reward,status:'completed'})
+    const saved=await db.Transaction.bulkCreate(journal)
+    if(!Array.isArray(saved)||saved.length!==journal.length||saved.some(r=>!r.id))throw Error('Journal incomplete')
     await ticket.finish()
     return {success:true,lines,total,reference:ticket.id}
-  }catch{return {success:false,review:true,code:'review'}}
+  }catch(error){
+    if(!ticket&&error?.notPosted)return reject('notSold')
+    console.error('legacySell',request,ticket?.id,ticket?'journal':'wallet',error?.response?.status||error?.name)
+    return {success:false,review:true,code:'review',reference:ticket?.id}
+  }
 }
