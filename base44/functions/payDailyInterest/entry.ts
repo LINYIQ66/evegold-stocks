@@ -36,7 +36,14 @@ Deno.serve(async (req) => {
 
       // Available balance = total - frozen - locked
       const usdAvailable = (balances.usd || 0) - (balances.frozen_usd || 0) - (locked.usd || 0);
-      const usdtAvailable = (balances.usdt || 0) - (balances.frozen_usdt || 0) - (locked.usdt || 0);
+      // Staking already removes principal from the free wallet. Do not deduct
+      // that same principal twice when applying the existing idle-balance rule.
+      let staked=0
+      if(locked.usdt>0 && balances.usdt>0 && user.email){
+        const rows=await base44.asServiceRole.entities.Stake.filter({user_email:user.email,asset:'USDT',status:'active',ledger_verified:true},'-created_date',500)
+        staked=rows.reduce((n,r)=>Number.isFinite(r.amount)&&r.amount>0?n+r.amount:n,0)
+      }
+      const usdtAvailable = (balances.usdt || 0) - (balances.frozen_usdt || 0) - Math.max(0,(locked.usdt || 0)-staked);
 
       const interestUsd = usdAvailable > 0 ? usdAvailable * DAILY_RATE : 0;
       const interestUsdt = usdtAvailable > 0 ? usdtAvailable * DAILY_RATE : 0;

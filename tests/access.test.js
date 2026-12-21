@@ -47,7 +47,7 @@ test('all handlers parse and check identity',()=>{
   }
 })
 const compile=async name=>{
-  const code=transformSync(source('functions/'+name+'/entry.ts').replace('../../shared/fxFeed.js',new URL('../base44/shared/fxFeed.js',import.meta.url).href).replace('../../shared/forex.js',new URL('../base44/shared/forex.js',import.meta.url).href).replace('../../shared/kyc.js',new URL('../base44/shared/kyc.js',import.meta.url).href).replace('../../shared/statement.js',new URL('../base44/shared/statement.js',import.meta.url).href).replace('../../shared/posting.js',new URL('../base44/shared/posting.js',import.meta.url).href).replace(/^import .*@base44.*$/m,'const createClientFromRequest = req => req.sdk'),{loader:'ts',format:'esm'}).code
+  const code=transformSync(source('functions/'+name+'/entry.ts').replace('../../shared/fxFeed.js',new URL('../base44/shared/fxFeed.js',import.meta.url).href).replace('../../shared/stakeLedger.js',new URL('../base44/shared/stakeLedger.js',import.meta.url).href).replace('../../shared/forex.js',new URL('../base44/shared/forex.js',import.meta.url).href).replace('../../shared/kyc.js',new URL('../base44/shared/kyc.js',import.meta.url).href).replace('../../shared/statement.js',new URL('../base44/shared/statement.js',import.meta.url).href).replace('../../shared/posting.js',new URL('../base44/shared/posting.js',import.meta.url).href).replace(/^import .*@base44.*$/m,'const createClientFromRequest = req => req.sdk'),{loader:'ts',format:'esm'}).code
   return (await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'))).default
 }
 const wallet=await compile('walletOperation')
@@ -180,9 +180,9 @@ test('SGD fund request posts once with a linked receipt, rejection leaves wallet
 function fixture(actor, metalSource='spot'){
   const records={wallet_balances:{gold:4,usd:150},locked_balances:{},updated_date:'one',id:'1',email:'a@example.test'}
   const updates=[]
-  const admin={User:{filter:()=>[records],updateMany:async(q,change)=>{updates.push(change.$set);return {updated:1}}},
+  const admin={User:{filter:()=>[records],updateMany:async(q,change)=>{updates.push(change.$set);Object.assign(records,change.$set,{updated_date:'two'});return {updated:1}}},
     FundRequest:{get:()=>({created_by:'b@example.test',user_email:records.email,status:'pending'})},
-    Stake:{create:data=>({...data,id:'s'}),update:()=>{}},Transaction:{create:()=>{}}}
+    WalletPosting:{create:()=>({id:'ticket'}),filter:()=>[{id:'ticket'}],update:()=>{}},Stake:{create:data=>({...data,id:'s'}),update:()=>{},get:()=>({status:'active',ledger_verified:true,opening_posting:'ticket'})},Transaction:{create:()=>({id:'t'})}}
   const sdk={auth:{me:async()=>actor},asServiceRole:{entities:admin},functions:{invoke:async()=>({data:{success:true,metalSource,prices:{gold:2000}}})}}
   return {updates,admin,run:async body=>(await wallet({sdk,json:async()=>body})).json()}
 }
@@ -195,8 +195,8 @@ test('anonymous and non-admin reviews cannot write; mismatch rejected even for a
 })
 test('stake debits only available units and preserves other account values',async()=>{
   const f=fixture({email:'a@example.test'})
-  assert.equal((await f.run({action:'stake',asset:'gold',units:5})).success,false)
-  assert.equal((await f.run({action:'stake',asset:'gold',units:2})).success,true)
+  assert.equal((await f.run({action:'stake',version:'one',asset:'gold',units:5})).success,false)
+  assert.equal((await f.run({action:'stake',version:'one',asset:'gold',units:2})).success,true)
   assert.deepEqual(f.updates,[{wallet_balances:{gold:2,usd:150},locked_balances:{gold:2}}])
 })
 
@@ -271,7 +271,7 @@ test('ETF quotes cannot fund a loan or stake and review notes stay private', asy
   assert.deepEqual(schema('ListedToken').rls.read,{user_condition:{role:'admin'}})
   const f=fixture({email:'a@example.test'},'etf_proxy')
   for (const action of ['stake','metalLoan']) {
-    assert.equal((await f.run({action,asset:'gold',units:1,currency:'usd',amount:100})).success,false)
+    assert.equal((await f.run({action,version:'one',asset:'gold',units:1,currency:'usd',amount:100})).success,false)
   }
   assert.deepEqual(f.updates,[])
   assert.doesNotMatch(source('functions/executeSwap/entry.ts'), /GLD|PPLT|PALL|SLV/)

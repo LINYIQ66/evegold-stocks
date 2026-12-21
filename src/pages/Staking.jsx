@@ -1,162 +1,89 @@
-import { useUi } from '@/components/common/LanguageProvider';
-import AssetArt from '@/components/common/AssetArt';
-import { walletOperation } from '@/lib/walletOperation';
-import React, { useState, useEffect } from "react";
-import { User, Stake } from "@/entities/all";
-import { Card, CardContent } from "@/components/ui/card";
-import { PiggyBank, DollarSign, TrendingUp } from "lucide-react";
-import { motion } from "framer-motion";
-import { getMetalPrices } from "@/functions/getMetalPrices";
-import { unstakeAndClaim } from "@/functions/unstakeAndClaim"; // New import
+import React,{useEffect,useRef,useState} from 'react'
+import {User, Stake, SupportTicket} from '@/entities/all'
+import {getMetalPrices} from '@/functions/getMetalPrices'
+import {getCryptoPrices} from '@/functions/getCryptoPrices'
+import {unstakeAndClaim} from '@/functions/unstakeAndClaim'
+import {walletOperation} from '@/lib/walletOperation'
+import {useLanguage} from '@/components/common/LanguageProvider'
+import {stakeTotals} from '../../base44/shared/staking.js'
+import StakeForm,{usd} from '@/components/staking/StakeForm'
+import ActiveStakes from '@/components/staking/ActiveStakes'
+import {RefreshCw} from 'lucide-react'
+import '@/components/staking/staking.css'
 
-import StakeForm from "../components/staking/StakeForm";
-import ActiveStakes from "../components/staking/ActiveStakes";
-
-export default function Staking() {
-  const ui = useUi();
-  const [user, setUser] = useState(null);
-  const [stakes, setStakes] = useState([]);
-  const [prices, setPrices] = useState({});
-  const [isLoading, setIsLoading] = useState(true);
-
-  useEffect(() => {
-    loadData();
-  }, []);
-
-  const loadData = async () => {
-    setIsLoading(true);
-    try {
-      // The user object is needed for other parts of the page.
-      const userData = await User.me();
-      
-      // FIX: RLS now handles user filtering automatically.
-      // We only need to filter by status on the client-side call.
-      const userStakes = await Stake.filter({ 
-        user_email:userData.email,status: "active"
-      }, "-created_date");
-
-      const priceData = await getMetalPrices();
-      
-      console.log('User stakes loaded (after fix):', userStakes);
-      
-      setUser(userData);
-      setStakes(userStakes);
-      if (priceData.data.success) {
-        setPrices(priceData.data.prices);
+export default function Staking(){
+  const {copy:c,locale}=useLanguage()
+  const [data,set]=useState(null),[busy,wait]=useState(true),[notice,tell]=useState('')
+  const [now,tick]=useState(Date.now),lock=useRef(false),seq=useRef(0)
+  const load=async()=>{
+    const id=++seq.current
+    wait(true)
+    try{
+      const user=await User.me()
+      if(!user?.email)throw Error()
+      const owner={user_email:user.email}
+      const [rows,metal,crypto,tickets]=await Promise.all([
+        Stake.filter(owner,'-created_date',500),getMetalPrices().catch(()=>null),getCryptoPrices({}).catch(()=>null),
+        SupportTicket.filter({...owner,status:{$in:['Open','In Progress']}},'-created_date',500).catch(()=>[])
+      ])
+      if(rows.length===500){
+        const open=await Stake.filter({...owner,status:{$in:['active','processing_review']}},'-created_date',500)
+        if(open.length===500)throw Error()
+        rows.splice(0,rows.length,...open,...rows.filter(r=>r.status==='unstaked'))
       }
-    } catch (error) {
-      console.error("Error loading staking data:", error);
-    }
-    setIsLoading(false);
-  };
-
-  const handleStake = async (asset, amount) => {
-    try {
-      await walletOperation('stake',{asset,units:amount});
-      await loadData();
-      return { success: true };
-    } catch (error) {
-      console.error("Error creating stake:", error);
-      return { success: false, error: error.message };
-    }
-  };
-
-  const handleUnstake = async (stake) => {
-    try {
-      // Call the backend function to handle unstaking and reward calculation securely
-      const response = await unstakeAndClaim({ stakeId: stake.id });
-      
-      if (response.data.success) {
-        loadData(); // Reload all data to reflect changes
-        return { success: true };
-      } else {
-        throw new Error(response.data.error || 'Unstaking failed on the server.');
+      if(id!==seq.current)return
+      const prices={usdt:1}
+      const m=metal?.data
+      if(m?.success&&!m.fallback&&m.metalSource==='spot')for(const k of ['gold','silver','platinum','palladium'])if(m.prices[k]>0)prices[k]=m.prices[k]
+      for(const k of ['crypto_btc','crypto_eth'])if(crypto?.data?.prices?.[k]>0)prices[k]=crypto.data.prices[k]
+      tick(Date.now())
+      set({user,rows,prices,tickets:tickets.map(t=>t.subject?.split('Stake #')[1])})
+    }catch{if(id===seq.current)set(null)}
+    finally{if(id===seq.current)wait(false)}
+  }
+  useEffect(()=>{
+    load()
+    const timer=setInterval(()=>tick(Date.now()),10000)
+    return ()=>{seq.current++;clearInterval(timer)}
+  },[])
+  const submit=async(mode,payload,summary)=>{
+    if(lock.current||busy||!window.confirm(summary))return false
+    lock.current=true
+    wait(true)
+    tell('')
+    let ok=false
+    try{
+      if(mode==='ticket'){
+        await SupportTicket.create({subject:'Stake #'+payload.stakeId,message:summary,category:'Billing',user_email:data.user.email,status:'Open'})
+      }else if(mode==='stake')await walletOperation('stake',payload)
+      else{
+        const result=(await unstakeAndClaim(payload)).data
+        if(!result?.success)throw Error(result?.error||'pending')
       }
-    } catch (error) {
-      console.error("Error unstaking:", error);
-      return { success: false, error: error.message };
-    }
-  };
-
-  const totalStakedValue = stakes.reduce((total, stake) => {
-    const price = prices[stake.asset.toLowerCase()] || 0;
-    return total + (stake.amount * price);
-  }, 0);
-
-  const estimatedAnnualReward = totalStakedValue * 0.045;
-
-  return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 p-6">
-      <div className="max-w-7xl mx-auto">
-        {/* Header */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
-          className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4"
-        >
-          <div>
-            <h1 className="eve-title text-3xl md:text-4xl font-bold bg-gradient-to-r from-slate-900 to-blue-900 bg-clip-text text-transparent"><AssetArt page="Staking" size={52}/>
-              {ui("质押中心")}
-            </h1>
-            <p className="text-slate-600 mt-2">{ui("质押您的贵金属，赚取被动收益")}</p>
-          </div>
-        </motion.div>
-
-        {/* Overview Cards */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.1 }}
-          className="grid md:grid-cols-3 gap-6 mb-8"
-        >
-          <Card className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white border-0 shadow-lg">
-            <CardContent className="p-6 flex items-center justify-between">
-              <div>
-                <p className="text-blue-100 mb-2">{ui("总质押价值")}</p>
-                <p className="text-3xl font-bold">${totalStakedValue.toFixed(2)}</p>
-              </div>
-              <DollarSign className="w-10 h-10 text-blue-200" />
-            </CardContent>
-          </Card>
-          <Card className="bg-gradient-to-r from-green-600 to-emerald-600 text-white border-0 shadow-lg">
-            <CardContent className="p-6 flex items-center justify-between">
-              <div>
-                <p className="text-green-100 mb-2">{ui("预计年化收益")}</p>
-                <p className="text-3xl font-bold">${estimatedAnnualReward.toFixed(2)}</p>
-              </div>
-              <TrendingUp className="w-10 h-10 text-green-200" />
-            </CardContent>
-          </Card>
-          <Card className="bg-gradient-to-r from-purple-600 to-violet-600 text-white border-0 shadow-lg">
-            <CardContent className="p-6 flex items-center justify-between">
-              <div>
-                <p className="text-purple-100 mb-2">{ui("质押年化收益率")}</p>
-                <p className="text-3xl font-bold">4.5%</p>
-              </div>
-              <PiggyBank className="w-10 h-10 text-purple-200" />
-            </CardContent>
-          </Card>
-        </motion.div>
-
-        <div className="grid lg:grid-cols-3 gap-8">
-          <div className="lg:col-span-1">
-            <StakeForm
-              user={user}
-              onStake={handleStake}
-              isLoading={isLoading}
-            />
-          </div>
-          <div className="lg:col-span-2">
-            <ActiveStakes
-              stakes={stakes}
-              prices={prices}
-              onUnstake={handleUnstake}
-              isLoading={isLoading}
-            />
-          </div>
-        </div>
-      </div>
-    </div>
-  );
+      tell(c('已完成','Completed','Selesai','Hoàn tất','สำเร็จ')+' · '+summary)
+      ok=true
+    }catch(e){
+      tell(({
+        short:c('可用或锁仓余额不足，请核对。','Check free and locked balances.','Periksa saldo.','Kiểm tra số dư.','ตรวจสอบยอดคงเหลือ'),
+        quote:c('暂无有效报价，未提交。','Quote unavailable. Not submitted.','Harga tidak tersedia.','Không có giá.','ไม่มีราคา'),
+        refresh:c('账户已变化，请重新核对。','Account changed. Check again.','Akun berubah.','Tài khoản đã đổi.','บัญชีมีการเปลี่ยนแปลง')
+      })[e.message]||c('结果待核对，请查看记录，勿重复操作。','Check your records before retrying.','Periksa riwayat sebelum mencoba lagi.','Kiểm tra lịch sử trước khi thử lại.','ตรวจสอบประวัติก่อนลองอีกครั้ง'))
+    }finally{await load();lock.current=false}
+    return ok
+  }
+  const rows=data?.rows||[]
+  const totals=stakeTotals(rows.filter(s=>s.status==='active'),data?.prices||{},now)
+  return <div className="stake-page"><div className="st-wrap">
+    <header className="st-hero">
+      <div className="st-line"><h1>{c('质押中心','Staking','Staking','Staking','การวางสินทรัพย์')}</h1>
+        <button disabled={busy} onClick={load} aria-label={c('刷新','Refresh','Muat ulang','Tải lại','รีเฟรช')}><RefreshCw size={18} className={busy?'animate-spin':''}/></button></div>
+      <small>{c('质押本金估值','Staked value','Nilai staking','Giá trị gốc','มูลค่าที่วาง')} · USD</small>
+      <div className="st-amount">{data?usd(totals.total,locale):'—'}</div>
+      <div className="st-numbers">{[c('预估累计收益','Estimated rewards','Estimasi imbalan','Lãi dự kiến','ผลตอบแทนประมาณการ'),c('预计全年收益','Annual estimate','Estimasi tahunan','Ước tính năm','ประมาณการต่อปี')].map((s,i)=><div key={s}><small>{s}</small><b>{data?usd(i?totals.year:totals.accrued,locale):'—'}</b></div>)}</div>
+      {!!totals.missing.length&&<p>{c('估值待核对','Valuation unavailable','Nilai belum tersedia','Chưa có định giá','รอประเมิน')} · {totals.missing.join(', ')}</p>}
+    </header>
+    {notice&&<div className="st-notice" role="status">{notice}</div>}
+    {data?<div className="st-grid"><StakeForm {...data} busy={busy} submit={submit}/><ActiveStakes {...data} now={now} busy={busy} submit={submit}/></div>:
+      <p>{busy?'…':c('暂时无法加载，请刷新。','Unable to load. Refresh.','Muat ulang.','Vui lòng tải lại.','โปรดรีเฟรช')}</p>}
+  </div></div>
 }

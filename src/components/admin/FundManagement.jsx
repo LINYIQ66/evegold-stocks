@@ -1,3 +1,4 @@
+import StakeReview from './StakeReview'
 import CurrencyMark from '@/components/wallet/CurrencyMark'
 import { base44 } from '@/api/base44Client'
 import { fxKeys } from '../../../base44/shared/forex.js'
@@ -293,6 +294,7 @@ export default function FundManagement({ users, onAddFunds, onDeductFunds, isLoa
               <div className="p-4 bg-slate-50 rounded-lg">
                 <h4 className="font-semibold text-slate-900 mb-2">{selectedUserData.full_name}</h4>
                 <p className="text-sm text-slate-600 mb-3">{selectedUserData.email}</p>
+                <StakeReview key={selectedUserData.id} email={selectedUserData.email}/>
                 
                 <div className="max-h-72 overflow-auto tabular-nums">
                   <table className="w-full text-right text-sm">

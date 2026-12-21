@@ -1,3 +1,4 @@
+import { stakeOperation } from '../../shared/stakeLedger.js'
 import { validBook } from '../../shared/fxFeed.js'
 import { freshFx, currentPrices } from '../../shared/forex.js'
 import { saveIdentity } from '../../shared/kyc.js'
@@ -26,6 +27,7 @@ export default async function(req) {
     const db = client.asServiceRole.entities
     const body = await req.json()
     const { action,id } = body
+    if(['stake','verifyStake','inspectStake'].includes(action))return Response.json(await stakeOperation(client,actor,body,action))
     if(action==='kyc' || action==='reviewKyc') return await saveIdentity(db, actor, body)
     if(action==='notifyKyc'||action==='notifyTicket'){
       check(actor.role==='admin' && typeof id==='string' && id.length>0)
@@ -240,8 +242,7 @@ export default async function(req) {
       await db.PhysicalRedemption.update(order.id,{status:'processing'})
       return ok()
     }
-    if (action==='stake' || action==='metalLoan') {
-      const stake=action==='stake'
+    if (action==='metalLoan') {
       const asset=body.asset.toLowerCase()
       const qty=body.units
       check(metals.includes(asset) && positive(qty))
@@ -249,24 +250,17 @@ export default async function(req) {
       check(positive(quotes[asset]))
       change(wallet,asset,-qty)
       change(locked,asset,qty)
-      let row
-      if (stake) {
-        row=await db.Stake.create({user_email:email,asset:asset.toUpperCase(),amount:qty,apr:4.5,
-          start_date:new Date().toISOString(),status:'processing_review'})
-      } else {
-        const currency=body.currency.toLowerCase()
+      const currency=body.currency.toLowerCase()
         check(currencies.includes(currency) && positive(quotes[currency]) && positive(body.amount))
         const value=body.amount*quotes[currency]
         check(value<=qty*quotes[asset]*.8+1e-9,'报价变动，超过贵金属抵押上限，请刷新')
         change(wallet,currency,body.amount)
-        row=await db.Loan.create({user_email:email,collateral_asset:asset.toUpperCase(),collateral_amount:qty,
+      const row=await db.Loan.create({user_email:email,collateral_asset:asset.toUpperCase(),collateral_amount:qty,
           loan_asset:currency.toUpperCase(),loan_amount:body.amount,interest_rate:8.5,ltv_ratio:value/(qty*quotes[asset])*100,status:'processing_review'})
-      }
       started=true
       await save()
-      await log(stake?'staking':'loan',asset,stake?qty*quotes[asset]:body.amount*quotes[body.currency.toLowerCase()],row.id,
-        stake?{}:{to_asset:body.currency.toUpperCase()})
-      await (stake?db.Stake:db.Loan).update(row.id,{status:'active',ledger_verified:true})
+      await log('loan',asset,body.amount*quotes[body.currency.toLowerCase()],row.id,{to_asset:body.currency.toUpperCase()})
+      await db.Loan.update(row.id,{status:'active',ledger_verified:true})
       return ok()
     }
     if (action==='repayMetal') {

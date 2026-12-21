@@ -1,121 +1,46 @@
-import { useUi } from '@/components/common/LanguageProvider';
+import React,{useState} from 'react'
+import {plans,stakeKey,annual} from '../../../base44/shared/staking.js'
+import {useLanguage} from '@/components/common/LanguageProvider'
+import {ArrowRight,Calculator} from 'lucide-react'
 
-import React, { useState } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { PiggyBank, AlertCircle } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
-
-export default function StakeForm({ user, onStake, isLoading }) {
-  const ui = useUi();
-  const [asset, setAsset] = useState("GOLD");
-  const [amount, setAmount] = useState("");
-  const [isStaking, setIsStaking] = useState(false);
-
-  const stakeableAssets = [
-    { symbol: "GOLD", name: "Gold", color: "text-yellow-600" },
-    { symbol: "SILVER", name: "Silver", color: "text-gray-500" },
-    { symbol: "PLATINUM", name: "Platinum", color: "text-purple-600" },
-    { symbol: "PALLADIUM", name: "Palladium", color: "text-pink-600" }
-  ];
-
-  const getBalance = (asset) => {
-    return user?.wallet_balances?.[asset.toLowerCase()] || 0;
-  };
-
-  const handleStake = async () => {
-    setIsStaking(true);
-    await onStake(asset, parseFloat(amount));
-    setIsStaking(false);
-    setAmount("");
-  };
-  
-  const setPercentage = (percentage) => {
-    const balance = getBalance(asset);
-    // Use floor to prevent rounding up and exceeding the balance
-    const newAmount = Math.floor((balance * percentage / 100) * 100000000) / 100000000;
-    setAmount(newAmount.toString());
-  };
-
-  const balance = getBalance(asset);
-  const isInsufficientBalance = parseFloat(amount) > balance;
-  const isInvalidAmount = !amount || parseFloat(amount) <= 0;
-
-  return (
-    <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-lg">
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <PiggyBank className="w-6 h-6 text-blue-600" />
-          {ui("Create a New Stake")}
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-6">
-        <div className="space-y-3">
-          <div className="flex items-center justify-between">
-            <label className="text-sm font-medium text-slate-700">{ui("Asset to Stake")}</label>
-            <span className="text-sm text-slate-500">
-              {ui("Balance:")} {balance.toFixed(2)}
-            </span>
-          </div>
-          <Select value={asset} onValueChange={setAsset}>
-            <SelectTrigger>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {stakeableAssets.map(asset => (
-                <SelectItem key={asset.symbol} value={asset.symbol}>
-                  <span className={`font-medium ${asset.color}`}>{asset.name}</span>
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-
-        <div className="space-y-3">
-          <label className="text-sm font-medium text-slate-700">{ui("Amount")}</label>
-          <Input
-            type="number"
-            placeholder="0.00"
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            className="text-lg"
-          />
-          <div className="flex gap-2">
-            {[25, 50, 75, 100].map(p => (
-              <Button key={p} variant="outline" size="sm" onClick={() => setPercentage(p)} className="text-xs">{p}%</Button>
-            ))}
-          </div>
-        </div>
-        
-        <AnimatePresence>
-          {isInsufficientBalance && (
-            <motion.div
-              initial={{ opacity: 0, y: -10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              className="flex items-center gap-2 text-red-600 text-sm bg-red-50 p-3 rounded-lg"
-            >
-              <AlertCircle className="w-4 h-4" />
-              {ui("Insufficient")} {asset} {ui("balance")}
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        <Button
-          onClick={handleStake}
-          disabled={isInvalidAmount || isInsufficientBalance || isStaking || isLoading}
-          className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-lg py-6"
-        >
-          {isStaking ? (
-            <div className="flex items-center gap-2">
-              <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white" />
-              {ui("Staking...")}
-            </div>
-          ) : ui("Stake Now")}
-        </Button>
-      </CardContent>
-    </Card>
-  );
+export const unit=(n,locale)=>Number.isFinite(n)?n.toLocaleString(locale,{maximumFractionDigits:8}):'—'
+export const usd=(n,locale)=>Number.isFinite(n)?n.toLocaleString(locale,{style:'currency',currency:'USD',currencyDisplay:'narrowSymbol'}):'—'
+export function AssetBadge({asset}){
+  return <span className={'st-icon st-'+asset} aria-hidden="true">{{GOLD:'Au',SILVER:'Ag',PLATINUM:'Pt',PALLADIUM:'Pd',BTC:'₿',ETH:'Ξ',USDT:'₮'}[asset]||asset}</span>
+}
+export default function StakeForm({user,prices,busy,submit}){
+  const {copy:c,locale,ui}=useLanguage()
+  const [asset,choose]=useState('GOLD'),[text,set]=useState(''),[days,period]=useState(30)
+  const balance=user?.wallet_balances?.[stakeKey(asset)]??0
+  const qty=Number(text),apr=plans[asset],price=prices[stakeKey(asset)]
+  const valid=qty>0&&Number.isFinite(qty)&&Number(qty.toFixed(8))===qty&&qty<=balance
+  const name={GOLD:ui("Gold"),SILVER:ui("Silver"),PLATINUM:ui("Platinum"),PALLADIUM:ui("Palladium")}
+  const label=c('质押数量','Amount','Jumlah','Số lượng','จำนวน')
+  const select=q=>{
+    const n=balance*q/100
+    const rounded=Number(n.toFixed(8))
+    set((rounded>balance?Math.floor(balance*1e8)/1e8:rounded).toFixed(8).replace(/\.?0+$/,'')||'0')
+  }
+  return <section className="st-panel">
+    <h2>{c('新增质押','New stake','Staking baru','Tạo khoản mới','เริ่มวางสินทรัพย์')}</h2>
+    <div className="st-choices">{Object.entries(plans).map(([code,rate])=>
+      <button key={code} type="button" disabled={busy} aria-pressed={code===asset} onClick={()=>{choose(code);set('')}}>
+        <AssetBadge asset={code}/><b>{name[code]||code}</b><small>{rate}%</small>
+      </button>)}</div>
+    <div className="st-line"><label htmlFor="stakeQty">{label}</label><span>{c('可用','Available','Tersedia','Khả dụng','ใช้ได้')} {unit(balance,locale)} {asset}</span></div>
+    <div className="st-input"><input id="stakeQty" disabled={busy} placeholder="0.00" inputMode="decimal" value={text}
+      onChange={e=>{const s=e.target.value.replace(',','.');if(/^\d{0,12}(\.\d{0,8})?$/.test(s))set(s)}}/><b>{asset}</b></div>
+    <div className="st-pcts">{[25,50,75,100].map(q=><button disabled={busy||!balance} key={q} onClick={()=>select(q)}>{q}%</button>)}</div>
+    {qty>balance&&<p role="alert">{c('可用余额不足','Insufficient balance','Saldo kurang','Không đủ số dư','ยอดไม่พอ')}</p>}
+    {!price&&<p role="status">{c('暂缺报价，请刷新','Refresh for a quote','Muat ulang harga','Tải lại giá','รีเฟรชราคา')}</p>}
+    <div className="st-calc">
+      <div className="st-line"><strong><Calculator size={16}/> {c('收益试算','Estimate','Estimasi','Ước tính','ประมาณการ')}</strong><b>{apr}% APR</b></div>
+      <div className="st-pcts">{[1,30,90,365].map(d=><button aria-pressed={days===d} key={d} onClick={()=>period(d)}>{d} {c('天','d','hr','ngày','วัน')}</button>)}</div>
+      <b aria-live="polite">{qty>0?unit(annual(qty,apr)*days/365,locale):'—'} {asset}</b>
+      <p>{c('按实际时长以 365 天单利估算。试算天数不影响解押，解押时以原资产结算。','Simple interest, actual time / 365. The estimate does not lock a term. Paid in kind on release.','Bunga sederhana, waktu aktual / 365. Tanpa tenor tetap. Dibayar dengan aset asal.','Lãi đơn theo thời gian thực / 365. Không ấn định kỳ hạn. Nhận cùng tài sản khi rút.','ดอกเบี้ยแบบไม่ทบต้นตามเวลาจริง / 365 ไม่กำหนดระยะเวลา รับคืนเป็นสินทรัพย์เดิม')}</p>
+    </div>
+    <button className="st-main" disabled={busy||!valid||!price} onClick={async()=>{
+      if(await submit('stake',{asset,units:qty,version:user.updated_date},label+' · '+unit(qty,locale)+' '+asset+' · '+apr+'% APR'))set('')
+    }}>{c('确认质押','Stake','Mulai staking','Xác nhận','ยืนยัน')} <ArrowRight size={17}/></button>
+  </section>
 }

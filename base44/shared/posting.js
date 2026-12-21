@@ -1,5 +1,5 @@
 // Reserve before reading again. Ambiguous writes stay pending for reconciliation.
-export async function postWallet(db, account, patch, operation) {
+export async function postWallet(db, account, patch, operation, conditional=false) {
   const {User, WalletPosting} = db
   const {id,updated_date:version} = account
   if (!id || !version) throw Error('Missing wallet version')
@@ -14,7 +14,10 @@ export async function postWallet(db, account, patch, operation) {
     await WalletPosting.update(ticket.id,{state:'cancelled'})
     throw Error('Wallet busy or changed')
   }
-  await User.update(id,patch)
+  if(conditional){
+    const result=await User.updateMany({id,updated_date:version},{$set:patch})
+    if(result?.updated!==1)throw Error('Wallet version changed')
+  }else await User.update(id,patch)
   const [saved]=await User.filter({email:account.email})
   if (saved?.id!==id || !saved.updated_date || saved.updated_date===version) throw Error('Unconfirmed version')
   for (const [field,balances] of Object.entries(patch)) {
