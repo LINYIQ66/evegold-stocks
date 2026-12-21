@@ -1,6 +1,6 @@
 import React,{useRef,useState} from 'react'
 import {executeStockTrade} from '@/functions/executeStockTrade'
-import {legacyShares} from '../../../base44/shared/legacyShares'
+import {legacyShares,legacyToleranceBps} from '../../../base44/shared/legacyShares'
 import {cashText,walletUnits} from '../../../base44/shared/statement'
 import {useMemberLabels} from './labels'
 
@@ -21,13 +21,13 @@ export default function Fractions({user,enabled,access,reload}){
     warn('')
     try{
       const {data}=await executeStockTrade({action:quote?'legacySell':'legacyPreview',currency:'USD',
-        version:quote?.version||user.updated_date,items:quote?.lines||chosen})
+        toleranceBps:quote?legacyToleranceBps:0,version:quote?.version||user.updated_date,items:quote?.lines||chosen})
       if(!data?.success){
         if(data?.review||(!data&&quote))setReceipt({review:true})
         else warn(t(data?.code||'failed')+' '+(data?.symbols||[]).join(', '))
         setQuote(null)
       }else if(quote){setReceipt(data);setQuote(null)}
-      else setQuote({...data,version:user.updated_date})
+      else setQuote(data)
     }catch{
       if(quote)setReceipt({review:true})
       else warn(t('failed'))
@@ -55,7 +55,8 @@ export default function Fractions({user,enabled,access,reload}){
         {quote&&<small>@ {cashText(r.bid)} → {cashText(r.net)} USD</small>}
       </label>)}</div>
       {quote&&<div className="mc-total"><p>{t('fee')} · {cashText(quote.lines.reduce((a,r)=>a+r.fee,0))} USD</p>
-        <b>{t('net')} · {cashText(quote.total)} USD</b></div>}
+        <b>{t('net')} · {cashText(quote.total)} USD</b>
+        <p>{t('tolerance')}</p></div>}
       {error&&<p role="alert">{error}</p>}
       {enabled&&(quote||chosen.length>0)&&<div className="mc-line">
         {quote||error?<button disabled={busy} onClick={quote?()=>setQuote(null):reload}>{t(quote?'cancel':'refresh')}</button>:null}

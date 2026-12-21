@@ -54,7 +54,7 @@ test('declines unauthorized, incomplete, invalid, duplicated or changed sales be
   const {lines}=await run()
   const req={action:'legacySell',items:lines}
   for(const patch of [{items:[]},{items:[items[0],items[0]]},{items:[{symbol:'TSM',shares:2}]},{items:[{symbol:'AUD',shares:.6}]},
-    {items:[{symbol:'QQQ',shares:1}]},{version:'v0'},{currency:'USDT'},{action:'legacySell'}])assert.equal((await run(patch)).success,false)
+    {items:[{symbol:'QQQ',shares:1}]},{...req,version:'v0'},{currency:'USDT'},{action:'legacySell'}])assert.equal((await run(patch)).success,false)
   assert.equal((await run(req,async()=>99)).success,false)
   assert.equal((await run(req,async()=>NaN)).success,false)
   user.kyc_status='pending'
@@ -128,4 +128,37 @@ test('legacy rollout permits preview only for actual fractions and respects an a
     db.SystemSetting.create({setting_key:'legacy_fraction_sale',setting_value:{enabled}})
     assert.equal((await run()).code,'disabled')
   }
+})
+
+test('legacy refreshes stale preview and reconciles mixed bids at the 50bp boundary',async()=>{
+  const {db,user,run}=sale()
+  const {lines,version}=await run({version:'old'})
+  assert.equal(version,'v1')
+  const req={action:'legacySell',version,items:lines,toleranceBps:50}
+  const price=async s=>s==='TSM'?99.5:s==='QQQ'?99.9:102
+  const result=await run(req,price)
+  assert.equal(result.success,true)
+  let total=0
+  for(const r of db.Transaction.rows.filter(r=>r.transaction_type==='swap')){
+    const gross=r.source_quantity*((await price(r.from_asset))*.997)
+    assert.equal(r.amount_usd,gross)
+    assert.equal(r.fee_usd,gross*.001)
+    assert.equal(r.target_quantity,gross-r.fee_usd)
+    total+=r.target_quantity
+  }
+  assert.equal(total,result.total)
+  assert.equal(user.wallet_balances.usd,3.5+total)
+  assert.equal((await run(req,price)).success,false)
+  assert.equal(db.WalletPosting.rows.length,1)
+})
+test('one adverse bid stops the batch even if the total rises; old clients stay strict',async()=>{
+  const {db,run}=sale()
+  const {lines}=await run()
+  const req={action:'legacySell',items:lines}
+  const r=await run({...req,toleranceBps:50},async s=>s==='QQQ'?99.499:105)
+  assert.equal(r.code,'slippage')
+  assert.deepEqual(r.symbols,['QQQ'])
+  assert.equal((await run(req,async()=>99.99)).success,false)
+  assert.equal((await run({...req,toleranceBps:500})).success,false)
+  assert.equal(db.WalletPosting.rows.length,0)
 })

@@ -19,6 +19,7 @@ export function saleEnabled(settings){
     (settings.length===1&&settings[0]?.setting_value?.enabled===true))
 }
 
+export const legacyToleranceBps=50
 export async function legacyOrder({db,user,body,price,postWallet,spread,feeRate}){
   const reject=(code='invalid')=>({success:false,code})
   const checkEnabled=async()=>{
@@ -30,7 +31,7 @@ export async function legacyOrder({db,user,body,price,postWallet,spread,feeRate}
   if(!user?.email||!user.id||!body.version||body.currency!=='USD'||!await checkEnabled())return reject('disabled')
   const accounts=await db.User.filter({email:user.email})
   const account=accounts[0]
-  if(accounts.length!==1||account.id!==user.id||account.updated_date!==body.version)return reject('changed')
+  if(accounts.length!==1||account.id!==user.id||!account.updated_date||(!preview&&account.updated_date!==body.version))return reject('changed')
   if(account.kyc_status!=='approved'||!['active','pending',undefined,null].includes(account.account_status))return reject('restricted')
   if(user.account_status==='suspended')return reject('restricted')
   const balances={...account.wallet_balances}
@@ -53,12 +54,18 @@ export async function legacyOrder({db,user,body,price,postWallet,spread,feeRate}
     }))
     lines.push(...group)
   }
-  if(Date.now()-startedAt>60000)return reject('changed')
+  if(Date.now()-startedAt>60000)return reject('timeout')
   if(lines.some(r=>r.unavailable))return {...reject('noQuote'),symbols:lines.filter(r=>r.unavailable).map(r=>r.symbol)}
   const total=lines.reduce((n,r)=>n+r.net,0)
   if(!Number.isFinite(total))return reject()
-  if(preview)return {success:true,lines,total}
-  if(lines.some((r,i)=>r.net<items[i].net))return reject('changed')
+  // A preview never posts. Bind confirmation to the version actually read here.
+  if(preview)return {success:true,lines,total,version:account.updated_date}
+  // Clients without the new confirmation disclosure retain their original floor.
+  const bps=body.toleranceBps??0
+  if(bps!==0&&bps!==legacyToleranceBps)return reject()
+  const floor=1-bps/10000
+  const below=lines.filter((r,i)=>r.net<items[i].net*floor-Number.EPSILON*items[i].net*4)
+  if(below.length)return {...reject('slippage'),symbols:below.map(r=>r.symbol)}
   const usd=balances.usd??0,eve=balances.eve??0
   const reward=lines.reduce((n,r)=>n+r.fee*100,0)
   if(!Number.isFinite(usd)||!Number.isFinite(eve)||usd+total<=usd||eve+reward<=eve)return reject('precision')
@@ -73,7 +80,7 @@ export async function legacyOrder({db,user,body,price,postWallet,spread,feeRate}
       await db.Transaction.create({transaction_type:'swap',user_email:account.email,reference_id:ticket.id,
         from_asset:r.symbol,to_asset:'USD',amount_usd:r.gross,fee_usd:r.fee,exchange_rate:r.bid,
         source_quantity:r.shares,target_quantity:r.net,executed_quantity:r.shares,status:'completed',
-        description:JSON.stringify({side:'sell',symbol:r.symbol,shares:r.shares,currency:'USD',legacyFraction:true})})
+        description:JSON.stringify({side:'sell',symbol:r.symbol,shares:r.shares,currency:'USD',legacyFraction:true,toleranceBps:bps,previewNet:items.find(i=>i.symbol===r.symbol).net})})
     }
     await db.Transaction.create({transaction_type:'eve_reward',user_email:account.email,reference_id:ticket.id,
       to_asset:'EVE',amount_usd:reward/100,eve_amount:reward,status:'completed'})
