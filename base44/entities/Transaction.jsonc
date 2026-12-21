@@ -52,6 +52,8 @@
       "type": "number",
       "description": "Reference difference in USD, not a separate charge or realized profit"
     },
+    "fx_source": {"type": "string"},
+    "fx_as_of": {"type": "string"},
     "exchange_rate": {
       "type": "number",
       "description": "Exchange rate at time of transaction"

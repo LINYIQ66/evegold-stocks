@@ -220,7 +220,7 @@ export default function SystemMetrics({ transactions, loans, users, isLoading })
         <CardHeader>
           <div className="flex items-center gap-3">
             <img 
-              src="https://qtrypzzcjebvfcihiynt.supabase.co/storage/v1/object/public/base44-prod/public/a0d6759fb_Screenshot2025-08-23105026.png" 
+              src="/eve-gold.png"
               alt={ui("EVE FINANCE Logo")}
               className="w-8 h-8 rounded-lg object-cover"
             />

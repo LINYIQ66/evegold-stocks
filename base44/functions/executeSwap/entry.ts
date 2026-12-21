@@ -1,4 +1,5 @@
-import { fxKeys, providerFx, swapQuote } from '../../shared/forex.js'
+import { liveFx } from '../../shared/fxFeed.js'
+import { fxKeys, swapQuote, freshFx } from '../../shared/forex.js'
 import { postWallet } from '../../shared/posting.js'
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.67';
 import { getCryptoMarket, loadListedTokens } from '../../shared/cryptoMarket.ts';
@@ -27,16 +28,6 @@ async function fetchMetalPrices() {
     // ETF share prices cannot settle units of physical metal.
     return {};
   }
-}
-
-// Fetch forex rates from ExchangeRate-API
-async function fetchForexRates(keys) {
-  const exchangeRateApiKey = Deno.env.get('EXCHANGERATE_API_KEY');
-  if (!exchangeRateApiKey) throw new Error('EXCHANGERATE_API_KEY not configured');
-  const url = `https://v6.exchangerate-api.com/v6/${exchangeRateApiKey}/latest/USD`;
-  const response = await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(8000)})
-  if(!response.ok)return null
-  return providerFx(await response.json(),keys)?.prices
 }
 
 export default async function(req) {
@@ -88,7 +79,8 @@ export default async function(req) {
     const pair=[fromKey,toKey]
     const fx=pair.filter(k=>fxKeys.includes(k))
     const metalPrices = pair.some(k=>METALS.has(k)) ? await fetchMetalPrices() : {}
-    const forexRates = fx.length ? await fetchForexRates(fx) : {}
+    const snapshot = fx.length ? await liveFx(fetch,Deno.env,fx) : null
+    const forexRates = snapshot&&freshFx(snapshot.forexUpdatedAt)?snapshot.prices:{}
     if(fx.some(k=>!forexRates?.[k]))return Response.json({success:false,review:false,error:"一小时内无有效汇率，兑换未提交。"})
     const prices = { usd: 1.0, usdt: 1.0, ...forexRates, ...metalPrices, ...crypto.prices };
 
@@ -146,6 +138,7 @@ export default async function(req) {
       source_quantity:numAmount, target_quantity:netAmountToAsset,
       fee_usd: feeValueUSD,
       exchange_rate: exchangeRate,
+      ...(snapshot?{fx_source:snapshot.source,fx_as_of:snapshot.forexUpdatedAt}:{}),
       status: "processing_review",
       ...(spread?{reference_exchange_rate:midRate,spread_rate:spread,spread_usd:spreadValueUSD}:{}),
       description: spread?fromKey.toUpperCase()+' → '+toKey.toUpperCase():`${numAmount} ${fromAsset.toUpperCase()} → ${grossAmountToAsset} ${toAsset.toUpperCase()} gross; ${feeInToAsset} ${toAsset.toUpperCase()} fee (${feeRate * 100}%); ${netAmountToAsset} ${toAsset.toUpperCase()} net`,

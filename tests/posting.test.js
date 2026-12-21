@@ -6,6 +6,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import vm from 'node:vm'
+import {liveFx,bookFx,fxSymbols} from '../base44/shared/fxFeed.js'
 import {freshFx,currentPrices,providerFx,fxKeys,swapQuote} from '../base44/shared/forex.js'
 import {postWallet} from '../base44/shared/posting.js'
 
@@ -26,7 +27,7 @@ function fixture(name,initial={},fx={}) {
     filter:()=>[structuredClone(user)],update:(id,patch)=>{assert.equal(id,user.id);user={...user,...patch,updated_date:'v'+(++revision)}}
   }}
   const load=(name)=>{
-    const c={Response,AbortSignal,freshFx,currentPrices,providerFx,fxKeys,swapQuote,console,wholeShareBuy,budgetBuy,kind,secrets:{get:()=>'fixture'},postWallet,useAveBudget:()=>{},createClientFromRequest:()=>({auth:{me:()=>({...user,role:name==="executeLimitOrders"?"admin":"user"})},asServiceRole:{entities:db}}),
+    const c={liveFx,bookFx,fxSymbols,Response,AbortSignal,freshFx,currentPrices,providerFx,fxKeys,swapQuote,console,wholeShareBuy,budgetBuy,kind,secrets:{get:()=>'fixture'},postWallet,useAveBudget:()=>{},createClientFromRequest:()=>({auth:{me:()=>({...user,role:name==="executeLimitOrders"?"admin":"user"})},asServiceRole:{entities:db}}),
       Deno:{serve:fn=>{c.handler=fn},env:{get:()=>'fixture'}},
       fetch:async url=>({ok:true,json:async()=>url.includes('alpaca')?{trades:{MRNA:{p:247.56},SPCX:{p:151.21}}}:url.includes('metalprice')?{success:true,rates:{XAU:1/4000}}:url.includes('exchangerate')?
         {result:'success',base_code:'USD',time_last_update_unix:Date.now()/1000,conversion_rates:{SGD:1.3},...fx}:{data:{39478:{quote:{USD:{price:73.36}}},39471:{quote:{USD:{price:266.592385/1.003}}},39497:{quote:{USD:{price:54.15}}}}}})}

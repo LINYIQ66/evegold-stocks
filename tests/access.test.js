@@ -47,7 +47,7 @@ test('all handlers parse and check identity',()=>{
   }
 })
 const compile=async name=>{
-  const code=transformSync(source('functions/'+name+'/entry.ts').replace('../../shared/forex.js',new URL('../base44/shared/forex.js',import.meta.url).href).replace('../../shared/kyc.js',new URL('../base44/shared/kyc.js',import.meta.url).href).replace('../../shared/statement.js',new URL('../base44/shared/statement.js',import.meta.url).href).replace('../../shared/posting.js',new URL('../base44/shared/posting.js',import.meta.url).href).replace(/^import .*@base44.*$/m,'const createClientFromRequest = req => req.sdk'),{loader:'ts',format:'esm'}).code
+  const code=transformSync(source('functions/'+name+'/entry.ts').replace('../../shared/fxFeed.js',new URL('../base44/shared/fxFeed.js',import.meta.url).href).replace('../../shared/forex.js',new URL('../base44/shared/forex.js',import.meta.url).href).replace('../../shared/kyc.js',new URL('../base44/shared/kyc.js',import.meta.url).href).replace('../../shared/statement.js',new URL('../base44/shared/statement.js',import.meta.url).href).replace('../../shared/posting.js',new URL('../base44/shared/posting.js',import.meta.url).href).replace(/^import .*@base44.*$/m,'const createClientFromRequest = req => req.sdk'),{loader:'ts',format:'esm'}).code
   return (await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'))).default
 }
 const wallet=await compile('walletOperation')
@@ -392,4 +392,28 @@ test('only administrators can review the specific pending version they opened',a
   assert.equal((await admin.run(body)).success,true)
   assert.deepEqual(admin.writes,[{id:'self',data:{kyc_status:'approved',kyc_notes:'',risk_tags:[]}}])
   assert.equal((await admin.run(body)).success,false)
+})
+
+test('AUD accounting reference is server-only, auditable, and cannot be replayed',async()=>{
+  const f=fundingFixture()
+  const book={asset:'aud',rate:0.65,source:'ECB',asOf:new Date(Date.now()-3*86400000).toISOString().slice(0,10)}
+  f.fx.book=book
+  const payload={asset:'AUD',amount:300000,book:{...book,rate:99},exchange_rate:5}
+  const result=await f.run(payload)
+  assert.equal(result.success,true)
+  assert.equal(f.account.wallet_balances.aud,300000)
+  assert.equal(f.account.wallet_balances.usd,35)
+  const [tx]=f.db.Transaction.rows
+  assert.deepEqual([tx.fx_source,tx.fx_as_of,tx.exchange_rate,tx.amount_usd],['ECB',book.asOf,.65,195000])
+  assert.ok(f.db.AuditLog.rows[0].details.includes(book.asOf))
+  assert.equal((await f.run({...payload,version:'v2'})).review,true)
+  assert.equal(f.writes(),1)
+})
+test('untrusted, stale and mismatched accounting marks cannot move balances',async()=>{
+  for(const patch of [{asOf:'2020-01-01'},{source:'client'},{asset:'sgd'},{rate:-1},{rate:Infinity}]){
+    const f=fundingFixture()
+    f.fx.book={asset:'aud',rate:.65,source:'ECB',asOf:new Date().toISOString().slice(0,10),...patch}
+    assert.equal((await f.run({asset:'AUD'})).success,false)
+    assert.equal(f.writes(),0)
+  }
 })

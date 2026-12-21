@@ -10,7 +10,7 @@ export default function DeskShell({ language, setLanguage, children }) {
       <header className="border-b border-border px-5 py-6 md:px-10">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <Link to="/AboutUs" className="flex items-center gap-3">
-            <img src="https://qtrypzzcjebvfcihiynt.supabase.co/storage/v1/object/public/base44-prod/public/a0d6759fb_Screenshot2025-08-23105026.png" alt="EVE METAL" className="h-10 w-10 rounded-lg" />
+            <img src="/eve-gold.png" alt="EVE METAL" className="h-10 w-10 rounded-lg" />
             <div><p className="text-xl font-bold tracking-widest text-desk-navy">EVE METAL</p><p className="text-xs text-muted-foreground">{zh ? '全球金属与金融市场' : 'Global Metals & Financial Markets'}</p></div>
           </Link>
           <div className="flex items-center gap-3 text-sm">

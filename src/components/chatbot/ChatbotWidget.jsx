@@ -86,7 +86,7 @@ export default function ChatbotWidget({isOpen, setIsOpen}) {
                     className="hidden md:inline-flex w-16 h-16 rounded-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 shadow-xl hover:shadow-2xl transition-all duration-300 transform hover:scale-110 p-2"
                 >
                     <img 
-                        src="https://qtrypzzcjebvfcihiynt.supabase.co/storage/v1/object/public/base44-prod/public/a0d6759fb_Screenshot2025-08-23105026.png" 
+                        src="/eve-gold.png"
                         alt="EVE FINANCE Support" 
                         className="w-full h-full object-cover rounded-full"
                     />

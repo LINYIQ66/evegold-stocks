@@ -1,3 +1,4 @@
+import { validBook } from '../../shared/fxFeed.js'
 import { freshFx, currentPrices } from '../../shared/forex.js'
 import { saveIdentity } from '../../shared/kyc.js'
 import { kind } from '../../shared/statement.js'
@@ -124,7 +125,7 @@ export default async function(req) {
       const symbol=key.toUpperCase()
       const operation='fund:'+reference
       let usd=amount
-      let rate
+      let rate,mark
       if (approved) {
         check(['wallet','locked'].includes(balanceType))
         check(/^(crypto_)?[a-z0-9]{1,15}$/.test(key) && positive(amount))
@@ -146,11 +147,15 @@ export default async function(req) {
         }
         // Use the original currency for the balance. Only the reporting column is converted.
         if(kind(key)==='cash' && key!=='usd'){
-          const {data}=await client.functions.invoke('getMetalPrices',{})
-          rate=data?.prices?.[key]
-          if(!data?.success || data.fallback || !positive(rate) || !freshFx(data.forexUpdatedAt)){
-            return reject('无法取得有效记账汇率，本次未入账。')
+          const {data}=await client.functions.invoke('getMetalPrices',{bookAsset:key}).catch(()=>({}))
+          // During rolling deploys a preceding feed may only return the live map.
+          if(data?.success&&!data.fallback){
+            if(validBook(data.book,key))mark=data.book
+            else if(!data.book&&freshFx(data.forexUpdatedAt)&&positive(data.prices?.[key]))
+              mark={rate:data.prices[key],asOf:data.forexUpdatedAt,source:'ExchangeRate-API'}
           }
+          if(!mark)return Response.json({success:false,review:false,reference,error:'无法取得有效记账汇率，本次未入账。'})
+          rate=mark.rate
           usd=amount*rate
           check(positive(usd))
         }
@@ -165,14 +170,15 @@ export default async function(req) {
         posting=await postWallet(db,account,{[field]:balances},operation)
         const description=adjustment?'Admin '+action+' '+balanceType:'Approved '+id
         tx=await log(type,key,usd,description,{asset:symbol,native_amount:amount,reference_id:reference,
-          fee_usd:0,...(rate?{exchange_rate:rate}:{}),...(credit?{to_asset:symbol}:{})})
+          fee_usd:0,...(mark?{exchange_rate:rate,fx_source:mark.source,fx_as_of:mark.asOf}:{}),...(credit?{to_asset:symbol}:{})})
         check(tx?.id)
         const row=await db.Transaction.get(tx.id)
         check(row?.status==='completed' && row.user_email===email && row.transaction_type===type &&
+          row.amount_usd===usd && (!mark || row.exchange_rate===rate && row.fx_source===mark.source && row.fx_as_of===mark.asOf) &&
           row.asset===symbol && row.native_amount===amount && row.reference_id===reference)
       }
       const auditAction=adjustment?(credit?'add_funds':'deduct_funds'):body.status+'_fund_request'
-      const details=adjustment?[amount,key,balanceType,reference,posting.id,before,'->',balances[key],String(body.notes||'').slice(0,500)].join(' '):id
+      const details=(adjustment?[amount,key,balanceType,reference,posting.id,before,'->',balances[key],String(body.notes||'').slice(0,500)].join(' '):id)+(mark?' | '+mark.source+' '+mark.asOf+' USD/'+symbol+' '+rate:'')
       const audit=await db.AuditLog.create({admin_email:actor.email,target_user_email:email,action:auditAction,details})
       check(audit?.id)
       const trace=await db.AuditLog.get(audit.id)
@@ -185,7 +191,7 @@ export default async function(req) {
       if(!adjustment)await client.integrations.Core.SendEmail({to:email,subject:'EVE FINANCE fund request',
         body:'Your fund request has been '+body.status+'.'}).catch(()=>console.warn('Notification failed'))
       return Response.json({success:true,reference,transactionId:tx?.id,asset:symbol,amount,balanceType,
-        ...(approved?{before,after:balances[key]}:{})})
+        ...(approved?{before,after:balances[key]}:{}),...(mark?{book:mark,usd}:{})})
     }
     if (action==='cancel' || action==='edit') {
       check(typeof id==='string')

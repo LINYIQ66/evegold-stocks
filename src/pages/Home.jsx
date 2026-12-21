@@ -10,7 +10,7 @@ export default function Home() {
   const { language } = useLanguage();
   const copy = getHomeCopy(language);
   return (
-    <div className="bg-slate-50">
+    <div className="eve-home bg-slate-50">
       <CompactHero copy={copy} />
       <MarketGrid copy={copy} />
       <EveStrip copy={copy} />

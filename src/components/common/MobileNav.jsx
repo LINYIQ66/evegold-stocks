@@ -7,6 +7,7 @@ import { useSidebar } from '@/components/ui/sidebar'
 import { assetUrl, instrument, display, stockList } from '@/lib/assetDesk'
 import { useLanguage } from './LanguageProvider'
 import './Mobile.css'
+import './Brand.css'
 
 const icons = { PrivateMarkets:Globe2, Home: House, Wallet, Trading: ArrowLeftRight, USStocks: ChartNoAxesCombined, Lending: Landmark, Account: CircleUserRound }
 const assets = ['GOLD','CRYPTO_BTC','CRYPTO_ETH','USDT','SILVER','PLATINUM','PALLADIUM','USD','SGD','EUR','HKD','JPY','GBP','AUD','CAD','CNH','EVE']
@@ -46,8 +47,8 @@ export function MobileHeader({ user, onSupport }) {
   return <header className="eve-head md:hidden">
     <MenuButton/>
     <Link to="/Home" className="eve-wordmark">
-      <img alt="" src="https://qtrypzzcjebvfcihiynt.supabase.co/storage/v1/object/public/base44-prod/public/a0d6759fb_Screenshot2025-08-23105026.png"/>
-      EVE FINANCE
+      <img alt="" src="/eve-gold.png"/>
+      <span>EVE <b>FINANCE</b></span>
     </Link>
     <LanguageSwitcher compact/>
     <button aria-label={title} onClick={()=>{setTerm('');setOpen(true)}}><Search/></button>

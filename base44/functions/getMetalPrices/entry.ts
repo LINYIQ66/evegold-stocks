@@ -1,18 +1,20 @@
-import { providerFx, freshFx } from '../../shared/forex.js'
+import { liveFx, bookFx, fxSymbols } from '../../shared/fxFeed.js'
+import { fxKeys, freshFx } from '../../shared/forex.js'
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 
 // Primary: MetalPriceAPI for spot metal prices
 const getMetalPricesFromAPI = async (apiKey) => {
-  const symbols = 'XAU,XAG,XPT,XPD';
+  const symbols = 'XAU,XAG,XPT,XPD,'+fxSymbols;
   const url = `https://api.metalpriceapi.com/v1/latest?api_key=${apiKey}&base=USD&currencies=${symbols}`;
   
-  const response = await fetch(url);
+  const response = await fetch(url,{signal:AbortSignal.timeout(5200)});
   const data = await response.json();
   
-  if (!data.success) {
-    throw new Error('MetalPriceAPI returned error: ' + JSON.stringify(data));
-  }
-  
+  if (!data.success || data.base && data.base!=='USD') throw Error('Missing spot data')
+  return data
+}
+function spot(data){
+  if(!data?.rates?.XAU)throw Error('Missing spot data')
   return {
     gold: 1 / data.rates.XAU,
     silver: 1 / data.rates.XAG,
@@ -75,14 +77,9 @@ const getMetalPricesFromAlpaca = async () => {
 
 // Coalesce concurrent display requests per worker. Never extend supplier time.
 let cachedFx, pendingFx
-async function displayFx(apiKey){
-  if(!apiKey)return null
+async function displayFx(spotRequest){
   if(cachedFx&&freshFx(cachedFx.forexUpdatedAt))return cachedFx
-  if(!pendingFx){
-    pendingFx=fetch(`https://v6.exchangerate-api.com/v6/${apiKey}/latest/USD`,{signal:AbortSignal.timeout(8000)})
-      .then(async response=>response.ok?providerFx(await response.json()):null)
-      .catch(()=>null).finally(()=>{pendingFx=null})
-  }
+  pendingFx??=liveFx(fetch,Deno.env,fxKeys,spotRequest).finally(()=>{pendingFx=null})
   cachedFx=await pendingFx
   return cachedFx
 }
@@ -96,9 +93,15 @@ Deno.serve(async (req) => {
     }
 
     const metalApiKey = Deno.env.get('METALPRICEAPI_KEY');
-    const exchangeRateApiKey = Deno.env.get('EXCHANGERATE_API_KEY');
-
-    const fxRequest=displayFx(exchangeRateApiKey)
+    let body
+    try{body=await req.json()}catch{body={}}
+    if(body?.bookAsset){
+      if(user.role!=='admin')return Response.json({success:false},{status:403})
+      const book=await bookFx(fetch,Deno.env,body.bookAsset)
+      return Response.json({success:!!book,book})
+    }
+    const spotRequest=metalApiKey?getMetalPricesFromAPI(metalApiKey).catch(()=>null):Promise.resolve(null)
+    const fxRequest=displayFx(spotRequest)
     // Try MetalPriceAPI first, fall back to Alpaca ETFs
     let metalSource = 'spot';
     let metalPrices;
@@ -106,7 +109,7 @@ Deno.serve(async (req) => {
 
     try {
       if (!metalApiKey) throw new Error('No MetalPriceAPI key');
-      metalPrices = await getMetalPricesFromAPI(metalApiKey);
+      metalPrices = spot(await spotRequest);
     } catch {
       const proxy=await getMetalPricesFromAlpaca().catch(()=>null)
       metalSource=proxy?'etf_proxy':'unavailable'
@@ -134,6 +137,7 @@ Deno.serve(async (req) => {
     return Response.json({
       success: true,
       metalSource,
+      forexSource:valid?fx.source:null,
       prices: currentPrices,
       changes: priceChanges,
       timestamp: new Date().toISOString(),

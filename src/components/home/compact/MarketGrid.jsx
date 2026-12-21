@@ -7,7 +7,7 @@ const ITEMS=['Trading','USStocks','Physical','Wallet','Lending','Staking']
 export default function MarketGrid({ copy }) {
   return (
     <section className="mx-auto max-w-6xl px-3 md:px-5 py-4">
-      <h2 className="text-sm font-semibold text-slate-500 mb-3">{copy.marketsTitle}</h2>
+      <h2 className="text-base font-bold text-slate-900 mb-3">{copy.marketsTitle}</h2>
       <div className="grid grid-cols-2 lg:grid-cols-3 gap-2 md:gap-3">
         {ITEMS.map((page, index) => {
           const [title, desc] = copy.markets[page];

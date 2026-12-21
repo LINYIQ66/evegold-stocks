@@ -107,6 +107,7 @@ export default function FundManagement({ users, onAddFunds, onDeductFunds, isLoa
             <p>{formatSummary(result.summary)}</p>
             {result.success && <p>{ui("余额")} {quantity(result.before,result.asset)} → {quantity(result.after,result.asset)} {result.asset}</p>}
             <p className="break-all">{ui("核对编号")} {result.reference}</p>
+            {result.book && <p className="mt-1 tabular-nums">{ui("价格 / 汇率")} · 1 {result.asset} = {result.book.rate.toFixed(8)} USD<br/>{result.book.source} · {result.book.asOf} · ≈ {result.usd.toLocaleString(undefined,{maximumFractionDigits:2})} USD</p>}
             {result.transactionId && <p className="break-all">{ui("流水")} {result.transactionId}</p>}
           </div>}
           <fieldset disabled={blocked} className="space-y-4 min-w-0">

@@ -51,7 +51,7 @@ export default function ChatWindow({ isOpen, onClose, conversation, onSendMessag
                 <div className="flex items-center gap-3">
                     <div className="w-8 h-8 rounded-full overflow-hidden shadow-sm">
                         <img 
-                            src="https://qtrypzzcjebvfcihiynt.supabase.co/storage/v1/object/public/base44-prod/public/a0d6759fb_Screenshot2025-08-23105026.png" 
+                            src="/eve-gold.png"
                             alt="EVE FINANCE Logo" 
                             className="w-full h-full object-cover"
                         />

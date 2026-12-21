@@ -220,7 +220,7 @@ export default function USStocksFooter() {
         <div className="max-w-5xl mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <img
-              src="https://qtrypzzcjebvfcihiynt.supabase.co/storage/v1/object/public/base44-prod/public/a0d6759fb_Screenshot2025-08-23105026.png"
+              src="/eve-gold.png"
               alt="EVE FINANCE"
               className="w-6 h-6 rounded object-cover"
             />

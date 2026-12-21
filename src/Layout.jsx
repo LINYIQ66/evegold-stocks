@@ -125,15 +125,15 @@ const AppLayout = ({ children, page }) => {
         <Sidebar menuTitle={copy('全部菜单','Menu')} closeLabel={copy('关闭','Close')} className="border-r border-slate-200/50 bg-white">
           <SidebarHeader className="border-b border-slate-200/50 p-4 bg-white">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl overflow-hidden shadow-lg">
+              <div className="w-11 h-11 rounded-full overflow-hidden shadow-md shrink-0">
                 <img 
-                  src="https://qtrypzzcjebvfcihiynt.supabase.co/storage/v1/object/public/base44-prod/public/a0d6759fb_Screenshot2025-08-23105026.png" 
+                  src="/eve-gold.png"
                   alt={ui("EVE FINANCE Logo")}
                   className="w-full h-full object-cover"
                 />
               </div>
               <div>
-                <h2 className="font-bold text-xl bg-gradient-to-r from-slate-900 to-blue-900 bg-clip-text text-transparent">
+                <h2 className="font-bold tracking-wide text-lg text-slate-900">
                   EVE FINANCE
                 </h2>
                 <p className="text-xs text-slate-500 font-medium">{copy('贵金属与美股交易','Metals and US stocks','Logam dan saham AS','Kim loại và cổ phiếu Mỹ','โลหะมีค่าและหุ้นสหรัฐ')}</p>
