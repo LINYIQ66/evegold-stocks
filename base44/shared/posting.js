@@ -9,14 +9,15 @@ export async function postWallet(db, account, patch, operation, conditional=fals
   const query={account:id,state:'pending'}
   const ticket=await WalletPosting.create({...query,version,operation})
   const batch=conditional&&operation.startsWith('legacySell:')
-  const records=await WalletPosting.filter(query,'created_date',batch?50:2)
+  const [records,[fresh]]=await Promise.all([
+    WalletPosting.filter(query,'created_date',batch?50:2),User.filter({email:account.email})
+  ])
   // A stale stake reservation cannot write against a newer account version.
   // Retain it for reconciliation. Never ignore another sale, live lock or incomplete query.
   const pending=batch&&records.length<50?records.filter(row=>!(
     row.operation?.startsWith('stake:')&&Date.parse(row.version)<Date.parse(version)&&
     Date.parse(row.created_date)<Date.now()-3600000
   )):records
-  const [fresh]=await User.filter({email:account.email})
   if (pending.length!==1 || pending[0].id!==ticket.id || fresh?.id!==id || fresh.updated_date!==version) {
     await WalletPosting.update(ticket.id,{state:'cancelled'})
     throw Object.assign(Error('Wallet busy or changed'),{notPosted:true})
@@ -36,7 +37,18 @@ export async function postWallet(db, account, patch, operation, conditional=fals
       throw Object.assign(Error('Wallet changed'),{notPosted:true})
     }
     try{await User.update(id,patch)}
-    catch(error){throw Object.assign(error,{stage:'single-account'})}
+    catch(error){
+      // A definitive validation/permission rejection plus an unchanged version is not a settlement.
+      if([400,401,403,405,422].includes(error?.status)){
+        const after=await User.get(id)
+        if(after?.id===id&&after.updated_date===version){
+          await WalletPosting.update(ticket.id,{state:'cancelled'})
+          console.error('legacySell rejected',ticket.id,error.status)
+          throw Object.assign(error,{notPosted:true})
+        }
+      }
+      throw Object.assign(error,{stage:'single-account'})
+    }
   }else if(conditional){
     const result=await User.updateMany({id,updated_date:version},{$set:patch})
     if(result?.updated!==1)throw Error('Wallet version changed')

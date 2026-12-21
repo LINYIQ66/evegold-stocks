@@ -36,7 +36,36 @@ async function expireUnwritten(db,user,ticket){
   return result?.updated===1
 }
 
-export async function legacyOrder({db,user,body,price,postWallet,spread,feeRate}){
+// One quote snapshot per provider per request. Never reuse the preview on confirmation.
+export async function fractionPrices(symbols,stocks,cmc,alpaca,recent){
+  const primary=stocks.filter(s=>symbols.includes(s.symbol))
+  const secondary=symbols.filter(symbol=>!primary.some(s=>s.symbol===symbol))
+  const quotes=new Map()
+  const accept=(symbol,price,time)=>{
+    try{recent(time)}catch{return}
+    if(Number.isFinite(price)&&price>0)quotes.set(symbol,price)
+  }
+  async function exchange(list){
+    if(!list.length)return
+    const data=await alpaca(list).catch(()=>null)
+    for(const symbol of list){
+      const row=data?.trades?.[symbol]
+      accept(symbol,row?.p,row?.t)
+    }
+  }
+  await Promise.all([exchange(secondary),(async()=>{
+    if(!primary.length)return
+    const reply=await cmc(primary.map(s=>s.id)).catch(()=>null)
+    for(const {id,symbol} of primary){
+      const row=reply?.data?.[id]?.quote?.USD
+      accept(symbol,row?.price,row?.last_updated)
+    }
+    await exchange(primary.map(s=>s.symbol).filter(symbol=>!quotes.has(symbol)))
+  })()])
+  return quotes
+}
+
+export async function legacyOrder({db,user,body,price,batchPrice,postWallet,spread,feeRate}){
   const reject=(code='invalid')=>({success:false,code})
   const request=body.requestId
   if(request!==undefined&&(typeof request!=='string'||!/^[0-9a-f-]{36}$/.test(request)))return reject()
@@ -61,8 +90,9 @@ export async function legacyOrder({db,user,body,price,postWallet,spread,feeRate}
   }
   const preview=body.action==='legacyPreview'
   if(!preview&&body.action!=='legacySell')return reject()
-  if(!user?.email||!user.id||!body.version||body.currency!=='USD'||!await checkEnabled())return reject('disabled')
-  const accounts=await db.User.filter({email:user.email})
+  if(!user?.email||!user.id||!body.version||body.currency!=='USD')return reject('disabled')
+  const [enabled,accounts]=await Promise.all([checkEnabled(),db.User.filter({email:user.email})])
+  if(!enabled)return reject('disabled')
   const account=accounts[0]
   if(accounts.length!==1||account.id!==user.id||!account.updated_date||(!preview&&account.updated_date!==body.version))return reject('changed')
   if(account.kyc_status!=='approved'||!['active','pending',undefined,null].includes(account.account_status))return reject('restricted')
@@ -82,10 +112,11 @@ export async function legacyOrder({db,user,body,price,postWallet,spread,feeRate}
     }
   }
   const startedAt=Date.now()
+  const quotes=batchPrice?await batchPrice(items.map(r=>r.symbol)):null
   const lines=[]
   for(let i=0;i<items.length;i+=6){
     const group=await Promise.all(items.slice(i,i+6).map(async ({symbol,shares})=>{
-      const mid=await price(symbol,true).catch(()=>null)
+      const mid=quotes?quotes.get(symbol):await price(symbol,true).catch(()=>null)
       if(!Number.isFinite(mid)||mid<=0)return {symbol,shares,unavailable:true}
       const bid=mid*(1-spread),gross=shares*bid,fee=gross*feeRate,net=gross-fee
       if(!Number.isFinite(net)||net<=0||fee<=0)return {symbol,shares,unavailable:true}

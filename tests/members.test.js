@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {members,personal,corporate} from '../base44/shared/members.js'
-import {legacyShares,legacyOrder} from '../base44/shared/legacyShares.js'
+import {legacyShares,legacyOrder,fractionPrices} from '../base44/shared/legacyShares.js'
 import {postWallet} from '../base44/shared/posting.js'
 import {activity} from '../base44/shared/statement.js'
 
@@ -220,4 +220,31 @@ test('single user settlement never retries an uncertain write or cancels a credi
   assert.equal(calls,1)
   assert.ok(user.wallet_balances.usd>3.5)
   assert.equal(db.WalletPosting.rows[0].state,'pending')
+})
+
+test('13 selections use two parallel quote requests with symbol-specific prices and stale fallback',async()=>{
+  const symbols='GOOGL AAPL PLTR MU COIN AMD CRWV META TSLA XMAX SPY QQQ HOOD'.split(' ')
+  const stocks=symbols.filter(s=>!['XMAX','SPY','QQQ'].includes(s)).map((symbol,id)=>({symbol,id}))
+  for(const stale of [false,true]){
+    let count=0
+    const map=await fractionPrices(symbols,stocks,async ids=>{
+      count++
+      return {data:Object.fromEntries(ids.map(id=>[id,{quote:{USD:{price:id+5,last_updated:stale&&id===0?0:1}}}]))}
+    },async list=>{
+      count++
+      return {trades:Object.fromEntries(list.map(s=>[s,{p:101+symbols.indexOf(s),t:1}]))}
+    },time=>{if(!time)throw Error('stale')})
+    assert.equal(map.size,13)
+    assert.equal(count,stale?3:2)
+    assert.equal(map.get('GOOGL'),stale?101:5)
+    assert.equal(map.get('QQQ'),112)
+  }
+})
+test('definitive wallet rejection returns immediately without retry or journal',async()=>{
+  const {db,run}=sale()
+  const {lines}=await run()
+  db.User.update=async()=>{throw Object.assign(Error('invalid'),{status:422})}
+  assert.equal((await run({action:'legacySell',items:lines})).code,'notSold')
+  assert.equal(db.WalletPosting.rows[0].state,'cancelled')
+  assert.equal(db.Transaction.rows.length,0)
 })

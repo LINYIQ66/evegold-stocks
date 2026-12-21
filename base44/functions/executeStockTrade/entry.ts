@@ -1,4 +1,4 @@
-import { legacyOrder } from '../../shared/legacyShares.js'
+import { legacyOrder, fractionPrices } from '../../shared/legacyShares.js'
 import { wholeShareBuy, budgetBuy } from '../../shared/stockOrder.js'
 import { postWallet } from '../../shared/posting.js'
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.67';
@@ -78,6 +78,20 @@ async function fetchStockPrice(symbol,strict=false) {
   return await fetchAlpacaPrice(normalizedSymbol,strict);
 }
 
+function batchPrice(symbols){
+  async function read(url,headers){
+    const response=await fetch(url,{headers,signal:AbortSignal.timeout(3500)})
+    if(!response.ok)throw Error('Quote unavailable')
+    return response.json()
+  }
+  return fractionPrices(symbols,DEFAULT_STOCKS,
+    ids=>read('https://pro-api.coinmarketcap.com/v1/cryptocurrency/quotes/latest?id='+ids.join(',')+'&convert=USD',
+      {'X-CMC_PRO_API_KEY':Deno.env.get('CMC_API_KEY'),Accept:'application/json'}),
+    list=>read('https://data.alpaca.markets/v2/stocks/trades/latest?symbols='+encodeURIComponent(list.join(',')),
+      {'APCA-API-KEY-ID':Deno.env.get('ALPACA_API_KEY'),'APCA-API-SECRET-KEY':Deno.env.get('ALPACA_SECRET_KEY')}),
+    requireRecent)
+}
+
 Deno.serve(async (req) => {
   let posting
   let attempted=false
@@ -90,7 +104,7 @@ Deno.serve(async (req) => {
 
     const body = await req.json();
     if(body.action==='legacyStatus'||body.action==='legacyPreview'||body.action==='legacySell'){
-      return Response.json(await legacyOrder({db:base44.asServiceRole.entities,user,body,price:fetchStockPrice,
+      return Response.json(await legacyOrder({db:base44.asServiceRole.entities,user,body,price:fetchStockPrice,batchPrice,
         postWallet,spread:SPREAD,feeRate:FEE_RATE}))
     }
     const { side, symbol, currency, orderType, spendAmount, shares, limitPrice, quantityMode = 'amount', maxSpend } = body;
