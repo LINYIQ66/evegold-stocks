@@ -19,6 +19,7 @@ function LockCheck({id,asset}){
       c('需人工核对流水','Manual review needed','Perlu verifikasi','Cần kiểm tra','ต้องตรวจสอบ'):
       <>{c('该资产锁仓 / 质押本金 / 借款抵押','Locked / stakes / collateral','Terkunci / staking / agunan','Khóa / gốc / thế chấp','ยอดล็อก / เงินต้น / หลักประกัน')} · {asset}<br/>
       {[report.locked,report.principal,report.reserved].map(n=>unit(n,locale)).join(' / ')}<br/>
+      {!report.covered&&<p>{c('锁仓缺口','Shortfall','Kekurangan','Thiếu','ขาด')} · {unit(report.principal+report.reserved-report.locked,locale)} {asset}</p>}
       {report.covered?c('数量充足，待核验原始凭证','Sufficient lock. Evidence required.','Cukup. Perlu bukti.','Đủ. Cần chứng từ.','เพียงพอ รอหลักฐาน'):c('锁仓不足，请核对流水','Insufficient lock. Check records.','Saldo terkunci kurang.','Không đủ.','ไม่เพียงพอ')}</>}
     </div>}
   </>

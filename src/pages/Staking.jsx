@@ -64,6 +64,7 @@ export default function Staking(){
       ok=true
     }catch(e){
       tell(({
+        uncovered:c('该资产原有锁仓不足，已暂停新增质押。请先核对历史流水。','Existing locks are short. New stakes for this asset are paused pending review.','Saldo terkunci kurang. Staking baru ditunda.','Tạm dừng khoản mới do thiếu tài sản khóa.','ระงับการวางเพิ่มเนื่องจากยอดล็อกไม่พอ'),
         short:c('可用或锁仓余额不足，请核对。','Check free and locked balances.','Periksa saldo.','Kiểm tra số dư.','ตรวจสอบยอดคงเหลือ'),
         quote:c('暂无有效报价，未提交。','Quote unavailable. Not submitted.','Harga tidak tersedia.','Không có giá.','ไม่มีราคา'),
         refresh:c('账户已变化，请重新核对。','Account changed. Check again.','Akun berubah.','Tài khoản đã đổi.','บัญชีมีการเปลี่ยนแปลง')

@@ -182,7 +182,7 @@ function fixture(actor, metalSource='spot'){
   const updates=[]
   const admin={User:{filter:()=>[records],updateMany:async(q,change)=>{updates.push(change.$set);Object.assign(records,change.$set,{updated_date:'two'});return {updated:1}}},
     FundRequest:{get:()=>({created_by:'b@example.test',user_email:records.email,status:'pending'})},
-    WalletPosting:{create:()=>({id:'ticket'}),filter:()=>[{id:'ticket'}],update:()=>{}},Stake:{create:data=>({...data,id:'s'}),update:()=>{},get:()=>({status:'active',ledger_verified:true,opening_posting:'ticket'})},Transaction:{create:()=>({id:'t'})}}
+    Loan:{filter:()=>[]},SecuredLoan:{filter:()=>[]},WalletPosting:{create:()=>({id:'ticket'}),filter:()=>[{id:'ticket'}],update:()=>{}},Stake:{filter:()=>[],create:data=>({...data,id:'s'}),update:()=>{},get:()=>({status:'active',ledger_verified:true,opening_posting:'ticket'})},Transaction:{create:()=>({id:'t'})}}
   const sdk={auth:{me:async()=>actor},asServiceRole:{entities:admin},functions:{invoke:async()=>({data:{success:true,metalSource,prices:{gold:2000}}})}}
   return {updates,admin,run:async body=>(await wallet({sdk,json:async()=>body})).json()}
 }

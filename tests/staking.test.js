@@ -46,6 +46,8 @@ test('legacy records require evidence and aggregate collateral coverage; approva
   const proof={version:'v',stakeVersion:'v',proof:'bank evidence 001'}
   assert.equal((await run('claim')).success,false)
   assert.equal((await run('inspectStake',{},admin)).report.covered,false)
+  assert.equal((await run('stake',{asset:'GOLD',version:'v',units:1})).error,'uncovered')
+  assert.equal(db.Stake.rows.length,2)
   assert.equal((await run('inspectStake')).report.covered,false)
   assert.equal((await run('inspectStake',{},{email:'other@example.test'})).success,false)
   assert.equal((await run('verifyStake',proof,admin)).success,false)

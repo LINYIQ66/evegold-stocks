@@ -24,7 +24,7 @@ export async function coverage(db,account,row){
     db.Loan.filter({$or:[owner,{created_by_id:account.id}],status:{$in:['active','processing_review']}},'-created_date',500),
     db.SecuredLoan.filter({...owner,status:{$in:['active','opening','closing']}},'-created_date',500)
   ])
-  requireValid([stakes,loans,secured].every(list=>list.length<500)&&stakes.some(s=>s.id===row.id),'review')
+  requireValid([stakes,loans,secured].every(list=>list.length<500)&&(!row.id||stakes.some(s=>s.id===row.id)),'review')
   const matching=stakes.filter(s=>s.asset?.toUpperCase()===asset)
   const collateral=loans.filter(l=>l.collateral_asset?.toUpperCase()===asset)
   const crypto=secured.filter(l=>l.group==='crypto'&&l.symbol===asset)
@@ -35,7 +35,7 @@ export async function coverage(db,account,row){
   const principal=sum(matching,'amount')
   const reserved=sum(collateral,'collateral_amount')+sum(crypto,'units')
   const locked=account.locked_balances?.[stakeKey(asset)]??0
-  return {principal,reserved,locked,covered:positive(locked)&&locked>=snap(principal+reserved)}
+  return {principal,reserved,locked,covered:Number.isFinite(locked)&&locked>=snap(principal+reserved)}
 }
 
 export async function stakeOperation(client,actor,body,mode){
@@ -90,6 +90,7 @@ export async function stakeOperation(client,actor,body,mode){
     const free=wallet[key]??0,held=locked[key]??0
     requireValid([free,held].every(n=>Number.isFinite(n)&&n>=0))
     requireValid(opening?free>=units:held>=units,'short')
+    if(opening)requireValid((await coverage(db,account,{asset})).covered,'uncovered')
     const price=await priceFor(client,asset)
     const now=Date.now(),date=new Date(now).toISOString()
     const reward=opening?0:earned(row,now)
@@ -124,7 +125,7 @@ export async function stakeOperation(client,actor,body,mode){
     await posting.finish()
     return {success:true,stakeId:row.id,...(closing?{rewards:reward,principalReturned:units}:{})}
   }catch(e){
-    const code=started?'pending':['quote','short','review','refresh'].includes(e.message)?e.message:'invalid'
+    const code=started?'pending':['quote','short','review','refresh','uncovered'].includes(e.message)?e.message:'invalid'
     return {success:false,review:started,error:code}
   }
 }
