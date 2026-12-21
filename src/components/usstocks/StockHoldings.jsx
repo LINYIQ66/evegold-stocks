@@ -1,3 +1,4 @@
+import {legacyShares} from '../../../base44/shared/legacyShares'
 import { useUi } from '@/components/common/LanguageProvider';
 import {Link} from 'react-router-dom'
 import {useMemberLabels} from '@/components/member/labels'
@@ -160,7 +161,7 @@ export default function StockHoldings({ user, prices, onSymbolClick, transaction
           </div>
         </div>
 
-        {visibleHoldings.some(h=>!Number.isInteger(h.available))&&<Link to="/Account?section=fractions" className="inline-flex items-center min-h-11 text-sm font-bold text-teal-700">{member('fractions')} ↗</Link>}
+        {legacyShares(balances).length>0&&<Link to="/Account?section=fractions" className="flex w-full mt-3 items-center justify-center rounded-xl min-h-12 text-sm font-bold bg-teal-700 text-white">{member('bulk')} ↗</Link>}
         <p className="text-xs text-slate-500 mt-2">{ui("总数含冻结股，历史零股计入估值，精确数量见资产详情。盈亏按可用成交记录估算，汇总仅含有成本和报价的持仓。")}</p>
         {view === "pnl" && totalCost > 0 && (
           <motion.div

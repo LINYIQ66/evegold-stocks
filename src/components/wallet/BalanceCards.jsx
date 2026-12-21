@@ -1,3 +1,5 @@
+import {legacyShares} from '../../../base44/shared/legacyShares'
+import {useMemberLabels} from '../member/labels'
 import {Link} from 'react-router-dom'
 import {assetUrl} from '@/lib/assetDesk'
 import { availableQuantity,walletUnits,cashText,cashBalance } from '../../../base44/shared/statement.js';
@@ -210,6 +212,7 @@ export default function BalanceCards({ view, money, user, isLoading, prices, pri
   const [group,setGroup]=useState('all')
   const [finding,setFinding]=useState(false)
   const rows=filteredAssets.filter(a=>group==='all'||kind(a.symbol)===group)
+  const member=useMemberLabels()
   const eveBalance=user?.wallet_balances?.eve || 0
   const showEve=group==='all' && (!heldOnly || eveBalance>0) && 'eve reward token'.includes(search.toLowerCase())
   return (
@@ -225,6 +228,8 @@ export default function BalanceCards({ view, money, user, isLoading, prices, pri
         {[['all','全部','All'],['stock','美股','Stocks'],['crypto','数字货币','Crypto'],['metal','金属','Metals'],['cash','法币','Cash']].map(([k,cn,en])=>
           <button key={k} aria-pressed={group===k} onClick={()=>setGroup(k)}>{label(cn,en)}</button>)}
       </div>
+      {['all','stock'].includes(group)&&legacyShares(user?.wallet_balances).length>0&&
+        <Link to="/Account?section=fractions" className="flex min-h-12 items-center justify-center rounded-xl bg-teal-700 text-white font-bold">{member('bulk')} ↗</Link>}
       <div className="eve-labels"><span>{label('资产 / 单价','Asset / Price')}</span><span>{label('市值','Value','Nilai','Giá trị','มูลค่า')} ({currency}) / {label('数量','Units','Unit','Số lượng','จำนวน')}</span></div>
       {isLoading&&!user ? <div className="py-8 text-center" role="status">{label('正在加载持仓…','Loading holdings…')}</div> : <>
         {rows.map(a=>{
@@ -253,7 +258,6 @@ export default function BalanceCards({ view, money, user, isLoading, prices, pri
           <button aria-label="EVE" onClick={onInfoClick}><Info size={16}/></button>
         </div>}
         {!rows.length&&!showEve&&<div className="py-8 text-center text-sm text-slate-500">{label('没有符合条件的资产','No matching assets')}</div>}
-        {rows.some(a=>a.isStock) && <p className="pt-3 text-xs text-slate-500">{label('历史零股可在会员中心查看。','Check legacy fractions in the member centre.','Lihat pecahan lama di pusat anggota.','Xem cổ phiếu lẻ tại trung tâm thành viên.','ดูเศษหุ้นเดิมในศูนย์สมาชิก')}</p>}
       </>}
     </section>
   )

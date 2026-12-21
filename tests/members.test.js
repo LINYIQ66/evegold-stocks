@@ -114,3 +114,18 @@ test('community protects private records, rejects active content and requires mo
   assert.equal((await call(b,'comments',{id:'1'})).success,false)
   assert.equal((await call(b,'feed')).list.length,0)
 })
+
+test('legacy rollout permits preview only for actual fractions and respects an admin stop',async()=>{
+  const {db,user,run}=sale()
+  db.SystemSetting.rows.length=0
+  assert.equal((await run()).success,true)
+  assert.equal(db.WalletPosting.rows.length,0)
+  const original=user.wallet_balances
+  user.wallet_balances={tsm:2,goog:32,usd:1.5}
+  assert.equal((await run()).success,false)
+  user.wallet_balances=original
+  for(const enabled of [false,true]){
+    db.SystemSetting.create({setting_key:'legacy_fraction_sale',setting_value:{enabled}})
+    assert.equal((await run()).code,'disabled')
+  }
+})

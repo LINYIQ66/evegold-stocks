@@ -4,7 +4,7 @@ import {legacyShares} from '../../../base44/shared/legacyShares'
 import {cashText,walletUnits} from '../../../base44/shared/statement'
 import {useMemberLabels} from './labels'
 
-export default function Fractions({user,enabled,reload}){
+export default function Fractions({user,enabled,access,reload}){
   const t=useMemberLabels()
   const rows=legacyShares(user.wallet_balances)
   const [selected,select]=useState([])
@@ -37,15 +37,19 @@ export default function Fractions({user,enabled,reload}){
   if(receipt)return <div role="status" className="space-y-3">
     <h3>{receipt.review?t('review'):t('done')+' '+cashText(receipt.total)+' USD'}</h3>
     {receipt.lines?.map(r=><p key={r.symbol}>{r.symbol} · {walletUnits(r.shares,r.symbol)} → {cashText(r.net)} USD</p>)}
-    <small>{receipt.reference}</small><button onClick={reload}>{t('refresh')}</button>
+    <small>{receipt.reference}</small><button onClick={()=>{setReceipt(null);select([]);reload()}}>{t('refresh')}</button>
   </div>
   return <>
     <p>{t('rule')}</p>
-    {!enabled&&<p role="status">{t('disabled')}</p>}
-    {!rows.length?<p>{t('empty')}</p>:<>
-      {!quote&&enabled&&<div className="mc-line"><button disabled={busy} onClick={()=>select(selected.length?[]:rows.slice(0,30).map(r=>r.symbol))}>{t(selected.length?'clear':'all')}</button><small>{chosen.length} · {t('limit')}</small></div>}
+    {!quote&&<div className="mc-line">
+      <button className="mc-main" disabled={!enabled||busy||!chosen.length} onClick={run}>{busy?'…':t('bulk')}</button>
+      <button disabled={busy} onClick={()=>{select([]);warn('');reload()}}>{t('refresh')}</button>
+    </div>}
+    {!enabled&&<p role="status">{access===null?'…':t(access==='failed'?'failed':'disabled')}</p>}
+    {!rows.length?<p>{t('noneAvailable')}</p>:<>
+      {!quote&&<div className="mc-line"><button disabled={!enabled||busy} onClick={()=>select(selected.length?[]:rows.slice(0,30).map(r=>r.symbol))}>{t(selected.length?'clear':'all')}</button><small>{chosen.length} · {t('limit')}</small></div>}
       <div className="mc-lots">{(quote?.lines||rows).map(r=><label key={r.symbol}>
-        {enabled&&!quote&&<input type="checkbox" checked={selected.includes(r.symbol)} disabled={busy||selected.length>=30&&!selected.includes(r.symbol)}
+        {!quote&&<input type="checkbox" checked={selected.includes(r.symbol)} disabled={!enabled||busy||selected.length>=30&&!selected.includes(r.symbol)}
           onChange={e=>select(e.target.checked?[...selected,r.symbol]:selected.filter(s=>s!==r.symbol))}/>}
         <b>{r.symbol}</b><span>{walletUnits(r.shares,r.symbol)}</span>
         {quote&&<small>@ {cashText(r.bid)} → {cashText(r.net)} USD</small>}
@@ -53,7 +57,7 @@ export default function Fractions({user,enabled,reload}){
       {quote&&<div className="mc-total"><p>{t('fee')} · {cashText(quote.lines.reduce((a,r)=>a+r.fee,0))} USD</p>
         <b>{t('net')} · {cashText(quote.total)} USD</b></div>}
       {error&&<p role="alert">{error}</p>}
-      {enabled&&<div className="mc-line">
+      {enabled&&(quote||chosen.length>0)&&<div className="mc-line">
         {quote||error?<button disabled={busy} onClick={quote?()=>setQuote(null):reload}>{t(quote?'cancel':'refresh')}</button>:null}
         <button className="mc-main" disabled={busy||!chosen.length} onClick={run}>{busy?'…':t(quote?'confirm':'preview')}</button>
       </div>}

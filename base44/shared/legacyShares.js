@@ -13,11 +13,17 @@ export function legacyShares(balances={}){
   return rows
 }
 
+// Roll out to legacy holders only. An explicit admin stop always takes precedence.
+export function saleEnabled(settings){
+  return Array.isArray(settings)&&(settings.length===0||
+    (settings.length===1&&settings[0]?.setting_value?.enabled===true))
+}
+
 export async function legacyOrder({db,user,body,price,postWallet,spread,feeRate}){
   const reject=(code='invalid')=>({success:false,code})
   const checkEnabled=async()=>{
     const settings=await db.SystemSetting.filter({setting_key:'legacy_fraction_sale'},'-created_date',2)
-    return settings.length===1&&settings[0].setting_value?.enabled===true
+    return saleEnabled(settings)
   }
   const preview=body.action==='legacyPreview'
   if(!preview&&body.action!=='legacySell')return reject()
