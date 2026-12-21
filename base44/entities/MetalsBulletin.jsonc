@@ -1,0 +1,15 @@
+{
+  "name": "MetalsBulletin",
+  "type": "object",
+  "properties": {
+    "feed": { "type": "string" },
+    "snapshot": { "type": "string" }
+  },
+  "required": ["feed", "snapshot"],
+  "rls": {
+    "create": false,
+    "read": true,
+    "update": false,
+    "delete": false
+  }
+}

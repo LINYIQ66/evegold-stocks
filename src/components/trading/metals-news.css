@@ -1,0 +1,54 @@
+.eve-wire{--ink:#10273a;--sea:#11675f;--rule:#dee6ea;container-type:inline-size;color:var(--ink);background:white;border:1px solid var(--rule);border-radius:20px;overflow:hidden;margin:0 0 24px;box-shadow:0 10px 32px #12314a0c}
+.eve-wire-page{width:min(920px,calc(100% - 24px));margin:20px auto 110px}
+.eve-wire-top,.eve-wire-row,.eve-news-meta,.eve-news-prices,.eve-wire-top a,.eve-news-tools,.eve-news-card>span,.eve-news-share button,.eve-more,.eve-news-tabs{display:flex;align-items:center;gap:8px}
+.eve-wire-top,.eve-wire-row,.eve-news-meta,.eve-news-card>span{justify-content:space-between}
+.eve-wire-top{padding:12px 20px;font-size:14px;color:var(--sea);font-weight:600;border-bottom:1px solid var(--rule)}
+.eve-wire-head{position:relative;isolation:isolate;padding:24px 28px;color:white;background:radial-gradient(ellipse at 90% 0,#25545b,transparent 65%),linear-gradient(115deg,#0c182c,#10303d)}
+.eve-wire-brand{letter-spacing:.18em;font-size:11px;font-weight:750;color:#eaca8b}
+.eve-wire-brand span{opacity:.55;margin:0 5px}
+.eve-bars{position:absolute;width:190px;right:3%;bottom:8px;z-index:-1;filter:drop-shadow(0 10px 10px #04091455)}
+.eve-wire-head h2{font-size:clamp(22px,4cqw,30px);line-height:1.18;font-weight:700;color:inherit;letter-spacing:-.02em;margin:6px 0}
+.eve-news-tools{border:1px solid #afbfca66;border-radius:22px;padding:2px;gap:1px;font-size:12px;background:#8eacbf19;flex-shrink:0}
+.eve-news-tools button,.eve-news-tabs button{display:grid;place-items:center;min-width:34px;min-height:32px;padding:0 9px;border-radius:18px;font-weight:600}
+.eve-news-tools button[aria-pressed=true]{background:#fff;color:#133038;box-shadow:0 1px 5px #0c253329}
+.eve-news-tools .eve-refresh{padding:0 6px}.eve-refresh:disabled{opacity:.45}
+.eve-news-prices{margin:16px 0 8px;gap:clamp(20px,7cqw,60px);font-variant-numeric:tabular-nums}
+.eve-news-prices small{font-size:12px;color:#d4e3ee}
+.eve-news-prices>div:first-child{color:#ffe0a3}
+.eve-news-prices strong{display:block;font-size:clamp(21px,4.5cqw,30px);line-height:1.25}
+.eve-news-clock,.eve-news-foot{font-size:12px;color:#d4e3ee;line-height:1.6}
+.eve-news-clock i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#59dbb2;margin-right:7px}.eve-news-clock i.late{background:#ffcf7d}
+.eve-news-body{padding:12px 22px}.eve-news-body>.eve-wire-row{flex-wrap:wrap;margin-bottom:6px}
+.eve-news-tabs{font-size:13px;color:#425469;gap:1px;flex-wrap:wrap}
+.eve-news-tabs [aria-pressed=true],.eve-news-meta b{background:#e5f5ee;color:#116156}
+.eve-more,.eve-news-share button,.eve-news-empty a,.eve-news-empty button{font-weight:650;color:var(--sea);font-size:13px}
+.eve-news-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px}
+.eve-news-card{display:flex;flex-direction:column;padding:17px 3px 14px;border-top:1px solid var(--rule);gap:7px}
+.eve-news-meta{font-size:12px;color:#576b79}.eve-news-meta b{padding:3px 9px;border-radius:8px;font-weight:600}
+.eve-news-card h3{font-size:17px;font-weight:680;line-height:1.47;color:var(--ink)}
+.eve-news-card:is(:hover,:focus-visible) h3{color:var(--sea);text-decoration:underline;text-underline-offset:3px}
+.eve-news-card p{font-size:14px;line-height:1.65;color:#4a6071;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.eve-news-card>span{font-size:12px;color:#5c707f;margin-top:auto}
+.eve-news-foot{border-top:1px solid var(--rule);padding-top:12px;color:#546877}
+.eve-news-story{max-width:730px;margin:auto;padding:clamp(20px,6cqw,52px)}
+.eve-news-story .eve-wire-brand{color:#936322;margin-bottom:22px}
+.eve-news-story h1{font-size:clamp(24px,5cqw,34px);font-weight:700;line-height:1.36;margin:16px 0}
+.eve-news-story p{font-size:17px;line-height:1.85;margin:16px 0}
+.eve-news-story aside{background:#eff7f5;padding:20px;border-radius:15px;color:#164c4c;margin:24px 0}
+.eve-news-story aside p{font-size:15px;margin:5px 0 0}
+.eve-news-story footer{font-size:13px;color:#526878;line-height:1.6}
+.eve-news-share button{margin-top:20px;border:1px solid var(--rule);border-radius:22px;padding:10px 16px}
+.eve-news-share input{width:100%}.eve-news-empty{padding:32px 16px;text-align:center;font-size:14px}
+@container(max-width:660px){
+ .eve-news-list{grid-template-columns:1fr}.eve-wire-head{padding:18px 15px}.eve-news-body{padding:10px 13px}
+ .eve-bars{width:114px;bottom:38px;right:1%}.eve-wire-brand{font-size:10px}
+ .eve-news-tools button{padding:0 6px;min-width:30px}.eve-wire-top{padding:10px 14px}
+ .eve-news-tabs button{padding:0 7px;font-size:12px}
+ .eve-news-clock{font-size:11px}.eve-news-card h3{font-size:16px}.eve-news-card{padding:13px 0}
+}
+@container(max-width:370px){
+ .eve-bars{width:100px;bottom:42px}.eve-wire-head h2{font-size:19px}
+ .eve-news-prices{margin-top:9px}.eve-wire-head .eve-news-tools{position:absolute;top:7px;right:9px}
+ .eve-wire-head:has(.eve-news-tools) h2{margin-top:21px}.eve-wire-brand{font-size:9px;letter-spacing:.09em}
+}
+@container(max-width:285px){.eve-bars{display:none}.eve-wire-head .eve-wire-brand{max-width:98px}}

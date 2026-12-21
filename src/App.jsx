@@ -17,6 +17,7 @@ import AboutUs from '@/pages/AboutUs';
 import Privacy from '@/pages/Privacy';
 import Terms from '@/pages/Terms';
 
+const MetalsNews=lazy(()=>import('@/components/trading/GoldBullionNews'))
 const PrivateMarkets=lazy(()=>import('@/components/private/PrivateMarkets'))
 const { Pages, Layout, mainPage } = pagesConfig;
 const mainPageKey = mainPage ?? Object.keys(Pages)[0];
@@ -69,6 +70,7 @@ const AuthenticatedApp = () => {
   // Render the main app
   return (
     <Routes>
+      <Route path="/MetalsNews/:storyId?" element={<LayoutWrapper currentPageName="Trading"><Suspense fallback={<div role="status">EVE FINANCE…</div>}><MetalsNews standalone /></Suspense></LayoutWrapper>} />
       <Route path="/PrivateMarkets" element={<LayoutWrapper currentPageName="PrivateMarkets"><Suspense fallback={<div className="p-6" role="status">{ui("EVE · Private Markets …")}</div>}><PrivateMarkets /></Suspense></LayoutWrapper>} />
       <Route path="/Asset/:symbol" element={<LayoutWrapper currentPageName="AssetDetail"><AssetDetail /></LayoutWrapper>} />
       <Route path="/" element={
