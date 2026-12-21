@@ -65,7 +65,7 @@ const content = {
       sections: [
         {
           title: "How Trading Works",
-          content: "Our platform uses real-time market prices for all precious metals. You can swap between different assets with a 0.5% trading fee."
+          content: "Gold swaps cost 0.3%. Swaps between other precious metals cost 0.5%."
         },
         {
           title: "Available Assets",
@@ -73,7 +73,7 @@ const content = {
         },
         {
           title: "Trading Fees",
-          content: "We charge a competitive 0.5% fee on all trades, calculated on the target asset amount."
+          content: "FX and gold swaps cost 0.3% in either direction. Other swaps cost 0.5%. Fees are deducted from the asset received."
         },
         {
           title: "Live Market Data",
@@ -211,7 +211,7 @@ const content = {
       sections: [
         {
           title: "交易机制",
-          content: "我们的平台使用实时市场价格进行所有贵金属交易。您可以在不同资产间进行兑换，交易费用为0.5%。"
+          content: "黄金兑换费率为 0.3%，其他贵金属之间兑换为 0.5%。"
         },
         {
           title: "可交易资产",
@@ -219,7 +219,7 @@ const content = {
         },
         {
           title: "交易费用",
-          content: "我们对所有交易收取具有竞争力的0.5%手续费，按目标资产金额计算。"
+          content: "外汇和黄金双向兑换收取 0.3%，其他兑换收取 0.5%。手续费从换入资产中扣除。"
         },
         {
           title: "实时市场数据",

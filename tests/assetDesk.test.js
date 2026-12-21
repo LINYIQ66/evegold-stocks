@@ -33,9 +33,10 @@ test('swap fees are denominated in the target asset and never subtracted twice',
     const asset=instrument(symbol)
     const b=estimate({...base,asset,price,amount:1000})
     assert.equal(b.feeAsset,symbol)
-    assert.ok(Math.abs(b.net*price-995)<1e-8)
+    const fraction=symbol==='CRYPTO_BTC'?.995:.997
+    assert.ok(Math.abs(b.net*price-1000*fraction)<1e-8)
     const s=estimate({...base,asset,price,amount:b.net,side:'sell'})
-    assert.ok(Math.abs(s.net-990.025)<1e-8)
+    assert.ok(Math.abs(s.net-1000*fraction*fraction)<1e-8)
     assert.equal(s.feeAsset,'USD')
   }
 })

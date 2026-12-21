@@ -27,7 +27,7 @@ test('financial controls preserve units, rates, account state and identifiers',(
     const ui=createUiText(lang)
     for(const k of ['USD','USDT','SGD','AAPL','adj:ref','x@y.test','__proto__'])assert.equal(ui(k),k)
     for(const [k,row] of Object.entries(uiMessages)){
-      if(!k.startsWith('买价含 0.3%')&&!k.startsWith('卖出仅限整股')&&!k.startsWith('手续费 0.5%')&&!k.startsWith('最高抵押率 70%'))continue
+      if(!k.startsWith('买价含 0.3%')&&!k.startsWith('卖出仅限整股')&&!k.startsWith('手续费 0.5%')&&!k.startsWith('手续费 0.3%')&&!k.startsWith('外汇和黄金')&&!k.startsWith('最高抵押率 70%'))continue
       const rates=x=>x.replaceAll(',','.').match(/[0-9.]+%/g)?.sort()
       assert.deepEqual(rates(ui(k)),rates(row[0]),lang.code+' '+k)
     }

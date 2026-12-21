@@ -1,3 +1,4 @@
+import {swapFeeRate} from '../../base44/shared/forex.js'
 import {wholeShareBuy,budgetBuy} from '../../base44/shared/stockOrder.js'
 import {activity,kind,code,cashText,cashBalance} from '../../base44/shared/statement.js'
 
@@ -97,7 +98,7 @@ export function estimate({asset,side,currency,amount,price,limit,byShares=false}
   }
   if(byShares || (stock && !Number.isSafeInteger(amount)))return null
   const gross=buy?amount/rate:amount*rate
-  const fee=gross*(stock?0.001:0.005)
+  const fee=gross*(stock?0.001:swapFeeRate(from,to))
   const net=gross-fee
   if(![gross,fee,net].every(v=>Number.isFinite(v)&&v>0))return null
   return {from,to,rate,amount,fee,feeAsset:stock?currency:to,net,limit,side,currency}

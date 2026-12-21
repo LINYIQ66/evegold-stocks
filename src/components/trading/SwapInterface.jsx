@@ -1,3 +1,4 @@
+import {swapFeeRate} from '../../../base44/shared/forex.js'
 import { useUi } from '@/components/common/LanguageProvider';
 import {tradeAmount} from '@/lib/assetDesk'
 import {Link} from 'react-router-dom'
@@ -76,7 +77,7 @@ export default function SwapInterface({ user, prices, quote, quoteLoading, quote
     const exchangeRate = fromPrice / toPrice;
     const grossAmount = Number(amount) * exchangeRate;
     if (!Number.isFinite(grossAmount) || grossAmount <= 0) return null;
-    const feeRate = 0.005;
+    const feeRate = swapFeeRate(fromAsset,toAsset);
     const fee = grossAmount * feeRate;
     const netAmount = grossAmount - fee;
     

@@ -1,12 +1,10 @@
-import { fxKeys, providerFx } from '../../shared/forex.js'
+import { fxKeys, providerFx, swapFeeRate } from '../../shared/forex.js'
 import { postWallet } from '../../shared/posting.js'
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.67';
 import { getCryptoMarket, loadListedTokens } from '../../shared/cryptoMarket.ts';
 import { useAveBudget } from '../../shared/aveToken.ts';
 
 const METALS = new Set(['gold', 'silver', 'platinum', 'palladium']);
-const METAL_FEE_RATE = 0.005;
-const CURRENCY_FEE_RATE = 0.005;
 
 // Fetch metal prices from MetalPriceAPI for settlement only
 async function fetchMetalPrices() {
@@ -113,7 +111,7 @@ export default async function(req) {
     // --- Calculate swap ---
     const exchangeRate = fromPrice / toPrice;
     const grossAmountToAsset = numAmount * exchangeRate;
-    const feeRate = METALS.has(fromKey) || METALS.has(toKey) || cryptoTrade ? METAL_FEE_RATE : CURRENCY_FEE_RATE;
+    const feeRate = swapFeeRate(fromKey,toKey);
     const isForex = !METALS.has(fromKey) && !METALS.has(toKey) && !cryptoTrade;
     const feeInToAsset = grossAmountToAsset * feeRate;
     const netAmountToAsset = grossAmountToAsset - feeInToAsset;

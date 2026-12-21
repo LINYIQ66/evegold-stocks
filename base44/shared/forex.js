@@ -26,3 +26,10 @@ export function currentPrices(prices,stamp,now=Date.now()){
   for(const key of fxKeys)delete safe[key]
   return safe
 }
+
+// One fee on the receiving leg, even for a gold / foreign currency pair.
+const currencies=new Set(['usd','usdt',...fxKeys])
+export function swapFeeRate(from,to){
+  const a=from.toLowerCase(), b=to.toLowerCase()
+  return (a==='gold'||b==='gold'||(currencies.has(a)&&currencies.has(b))) ? 0.003 : 0.005
+}

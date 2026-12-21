@@ -1,3 +1,4 @@
+import {swapFeeRate} from '../../base44/shared/forex.js'
 import { useUi } from '@/components/common/LanguageProvider';
 import {availableQuantity,cashBalance,cashText} from '../../base44/shared/statement.js'
 import StockPicker from './usstocks/StockPicker'
@@ -80,7 +81,7 @@ export default function AssetTicket({asset,user,rows,quote,reload,loading}){
     <div><dt>{o.limit?ui("委托限价"):ui("预估单价")}</dt><dd>{cashText(o.rate)} {o.currency}</dd></div>
     <div><dt>{o.limit?ui("冻结（含手续费）"):o.byShares?ui("预计支付（含手续费）"):ui("支付")}</dt><dd>{tradeAmount(o.amount,o.from)} {display(o.from)}</dd></div>
     {o.budget!=null&&<div><dt>{o.limit?ui("未冻结预算"):ui("预计剩余预算")}</dt><dd>{cashText(Number((o.budget-o.amount).toFixed(10)))} {o.currency}</dd></div>}
-    <div><dt>{ui("预计手续费 ·")} {stock?'0.1':'0.5'}%</dt><dd>{tradeAmount(o.fee,o.feeAsset)} {display(o.feeAsset)}</dd></div>
+    <div><dt>{ui("预计手续费 ·")} {stock?'0.1':(swapFeeRate(o.from,o.to)*100).toFixed(1)}%</dt><dd>{tradeAmount(o.fee,o.feeAsset)} {display(o.feeAsset)}</dd></div>
     <div><dt>{o.byShares?ui("固定买入股数"):ui("预计净到账")}</dt><dd>{tradeAmount(o.net,o.to)} {display(o.to)}</dd></div>
   </dl>
   return <section className="ad-box ad-ticket" id="deal">
@@ -104,7 +105,7 @@ export default function AssetTicket({asset,user,rows,quote,reload,loading}){
       {budgetMode&&<p className="text-xs text-slate-600">{shareNote}</p>}
       {stockSell&&rawAvailable!==available&&<p className="text-xs text-slate-600">{ui("可卖数量仅含整股，历史零股仍计入估值。")}</p>}
       {order&&!invalidShares&&summary(order)}
-      <p className="text-xs leading-5 text-slate-500">{stock&&buy?ui("买价含 0.3% 点差，手续费按实付金额的 0.1% 计算。显示金额保留两位小数，结算使用完整精度。"):stock?ui("卖出仅限整股，成交额扣除 0.1% 手续费，卖价含 0.3% 点差。"):ui("手续费 0.5%，从换入资产中扣除。")}{mode==='limit'?ui("限价单成交后才计费。"):stock&&buy?'':ui("提交时重新报价，实收可能变化。")}</p>
+      <p className="text-xs leading-5 text-slate-500">{stock&&buy?ui("买价含 0.3% 点差，手续费按实付金额的 0.1% 计算。显示金额保留两位小数，结算使用完整精度。"):stock?ui("卖出仅限整股，成交额扣除 0.1% 手续费，卖价含 0.3% 点差。"):swapFeeRate(currency,symbol)===0.003?ui("手续费 0.3%，从换入资产中扣除。"):ui("手续费 0.5%，从换入资产中扣除。")}{mode==='limit'?ui("限价单成交后才计费。"):stock&&buy?'':ui("提交时重新报价，实收可能变化。")}</p>
       {reason&&<p className="text-amber-800" role="status">{reason}</p>}
       <button className="ad-submit" disabled={!!reason||!order||busy||loading} onClick={preview}>{busy?ui("提交中…"):ui(stock?"核对订单":"核对兑换")}</button>
     </fieldset>
