@@ -6,7 +6,22 @@
 .eve-eyebrow,.eve-tools,.eve-net,.eve-totals,.eve-equity summary,.eve-labels,.eve-eyebrow button{display:flex;align-items:center;gap:10px}
 .eve-eyebrow,.eve-net,.eve-labels{justify-content:space-between}
 .eve-eyebrow h1{font-size:14px;color:#e2ecf3;font-weight:500}
-.eve-eyebrow h1 span{font:bold 10px system-ui;color:#81efd1;background:#69ddc71a;border-radius:5px;padding:3px 5px;margin-left:3px;vertical-align:middle}
+.eve-eyebrow{gap:8px;flex-wrap:wrap}
+.eve-eyebrow h1{flex:1;min-width:65px;line-height:1.35}
+.eve-eyebrow button.eve-currency{width:auto;min-height:44px;margin:0;gap:7px;padding:0 10px;border:1px solid #ffffff30;background:#ffffff12;color:#fff;font:650 14px/1.2 system-ui;border-radius:14px}
+.eve-eyebrow button.eve-currency:hover,.eve-eyebrow button.eve-currency[data-state=open]{background:#ffffff24}
+.eve-eyebrow button.eve-refresh{margin:0;min-width:36px;min-height:44px;justify-content:center}
+.eve-equity>p.eve-fx-note{color:#bfddd9}
+.eve-currency-list{min-width:min(275px,calc(100vw - 30px));max-width:calc(100vw - 20px)}
+.eve-currency-list [role=option][data-state=checked]{background:#e5f7f3;color:#006a5d}
+@media(max-width:520px){
+  .eve-refresh span{display:none}
+  .eve-equity .eve-net strong{font-size:clamp(21px,6.7vw,32px);letter-spacing:-.035em}
+  .eve-net .eve-totals{flex-wrap:wrap;gap:6px 16px}
+  .eve-equity .eve-net .eve-ring{width:clamp(55px,16vw,76px);margin-right:0}
+  .eve-equity .eve-net .eve-ring>div{font-size:9px;text-align:center;line-height:1.1}
+  .eve-equity .eve-net .eve-ring b{font-size:16px}
+}
 .eve-eyebrow button{color:#b9cdd4;font-size:11px;min-height:38px;margin:-6px 0;gap:6px}
 .eve-net{padding:6px 0 14px}
 .eve-net strong{display:block;font:650 clamp(24px,7.7vw,42px)/1.3 system-ui;letter-spacing:-.045em;overflow-wrap:anywhere}
@@ -43,6 +58,8 @@
 .eve-labels{font-size:12px;color:var(--muted);padding:4px 0 8px}
 .eve-row{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr) 15px;align-items:center;gap:5px 10px;border-top:1px solid var(--line);padding:12px 0;font-size:15px;overflow-wrap:anywhere;line-height:1.4}
 .eve-row>:nth-child(3){text-align:right}
+.eve-book .eve-row{grid-template-columns:auto minmax(0,1fr) minmax(0,1.38fr) 15px}
+.eve-row .eve-lock{flex-wrap:wrap}
 .eve-row>:nth-child(4){color:#81909c}
 .eve-row small{display:block;color:var(--muted);font-size:12px;margin-top:3px}
 .eve-row em{font-style:normal}

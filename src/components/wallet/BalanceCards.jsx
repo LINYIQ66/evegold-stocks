@@ -2,6 +2,7 @@ import {Link} from 'react-router-dom'
 import {assetUrl} from '@/lib/assetDesk'
 import { availableQuantity,walletUnits,cashText,cashBalance } from '../../../base44/shared/statement.js';
 import React, { useState, useMemo } from "react";
+import CurrencyMark from './CurrencyMark'
 import {AssetMark} from '@/components/common/MobileNav'
 import {useLanguage} from '@/components/common/LanguageProvider'
 import {display} from '@/lib/assetDesk'
@@ -71,7 +72,7 @@ const US_STOCKS = [
   { symbol: "CRWV",   name: "CoreWeave" },
 ];
 
-export default function BalanceCards({ user, isLoading, prices, priceChanges, cryptoCoins = [], stockPrices, onInfoClick, transactions = [] }) {
+export default function BalanceCards({ view, money, user, isLoading, prices, priceChanges, cryptoCoins = [], stockPrices, onInfoClick, transactions = [] }) {
   const [heldOnly, setHeldOnly] = useState(true);
   const [search, setSearch] = useState("");
   const [sortByValue, setSortByValue] = useState(true);
@@ -204,7 +205,8 @@ export default function BalanceCards({ user, isLoading, prices, priceChanges, cr
     return list;
   }, [allAssets, search, sortByValue, heldOnly]);
 
-  const {copy:label} = useLanguage()
+  const {copy:label,ui} = useLanguage()
+  const {currency,priceIn}=view
   const [group,setGroup]=useState('all')
   const [finding,setFinding]=useState(false)
   const rows=filteredAssets.filter(a=>group==='all'||kind(a.symbol)===group)
@@ -223,23 +225,31 @@ export default function BalanceCards({ user, isLoading, prices, priceChanges, cr
         {[['all','全部','All'],['stock','美股','Stocks'],['crypto','数字货币','Crypto'],['metal','金属','Metals'],['cash','法币','Cash']].map(([k,cn,en])=>
           <button key={k} aria-pressed={group===k} onClick={()=>setGroup(k)}>{label(cn,en)}</button>)}
       </div>
-      <div className="eve-labels"><span>{label('资产 / 单价','Asset / Price')}</span><span>{label('市值 (USD) / 数量','Value (USD) / Units')}</span></div>
+      <div className="eve-labels"><span>{label('资产 / 单价','Asset / Price')}</span><span>{label('市值','Value','Nilai','Giá trị','มูลค่า')} ({currency}) / {label('数量','Units','Unit','Số lượng','จำนวน')}</span></div>
       {isLoading&&!user ? <div className="py-8 text-center" role="status">{label('正在加载持仓…','Loading holdings…')}</div> : <>
-        {rows.map(a=><Link key={a.symbol} to={assetUrl(a.symbol)} className="eve-row">
-          <AssetMark symbol={a.symbol}/>
-          <div><b>{display(a.symbol)}</b><small>{a.price>0?'$'+cashText(a.price):'—'} {a.change!==0&&Number.isFinite(a.change)&&<em className={a.change>0?'text-emerald-700':'text-rose-600'}>{a.change>0?'+':''}{a.change.toFixed(2)}%</em>}</small></div>
-          {kind(a.symbol)==='cash' ? <div>
-            <b>{walletUnits(a.total,a.symbol)} {display(a.symbol)}</b>
-            <small>{a.price>0?'≈ '+cashText(a.usdValue)+' USD':'—'}</small>
-          </div> : <div><b>{a.price>0?'$'+cashText(a.usdValue):'—'}</b>
-            <small title={cashBalance(a.symbol)?undefined:String(a.total)}>{walletUnits(a.total,a.symbol)} {a.isStock?label('股','sh'):display(a.symbol)}</small>
-          </div>}
-          <ChevronRight size={15}/>
-          {a.locked>0 && <small className="eve-lock"><Lock size={12}/> {label('锁定','Locked')} {walletUnits(a.locked,a.symbol)} · {label('可用','Available')} {availableQuantity(a.avail,a.symbol,walletUnits)}</small>}
-        </Link>)}
+        {rows.map(a=>{
+          const cash=cashBalance(a.symbol)
+          const price=priceIn(a.symbol,a.price)
+          const marketValue=price===null?'—':money(a.total*price)
+          return <Link key={a.symbol} to={assetUrl(a.symbol)} className="eve-row">
+            {cash?<CurrencyMark code={a.symbol}/>:<AssetMark symbol={a.symbol}/>}
+            <div><b>{display(a.symbol)}</b>
+              {cash?<small>{a.symbol==='USDT'?'Tether':ui.currency(a.symbol)}</small>
+                :<small>{money(price)} {currency==='USD'&&a.change!==0&&Number.isFinite(a.change)&&<em className={a.change>0?'text-emerald-700':'text-rose-600'}>{a.change>0?'+':''}{a.change.toFixed(2)}%</em>}</small>}
+            </div>
+            {cash ? <div>
+              <b>{walletUnits(a.total,a.symbol)} {display(a.symbol)}</b>
+              {currency!==a.symbol&&<small>{price===null?'—':'≈ '+marketValue+' '+currency}</small>}
+            </div> : <div><b>{marketValue}</b>
+              <small title={String(a.total)}>{walletUnits(a.total,a.symbol)} {a.isStock?label('股','sh'):display(a.symbol)}</small>
+            </div>}
+            <ChevronRight size={15}/>
+            {a.locked>0 && <small className="eve-lock"><Lock size={12}/> {label('锁定','Locked')} {walletUnits(a.locked,a.symbol)} · {label('可用','Available')} {availableQuantity(a.avail,a.symbol,walletUnits)}</small>}
+          </Link>
+        })}
         {showEve&&<div className="eve-row">
           <AssetMark symbol="EVE"/><Link to={assetUrl('EVE')}><b>EVE</b><small>{label('奖励代币','Rewards')}</small></Link>
-          <Link to={assetUrl('EVE')}><b>${cashText(eveBalance*0.01)}</b><small>{cashText(eveBalance)} EVE</small></Link>
+          <Link to={assetUrl('EVE')}><b>{money(priceIn('EVE',0.01*eveBalance))}</b><small>{cashText(eveBalance)} EVE</small></Link>
           <button aria-label="EVE" onClick={onInfoClick}><Info size={16}/></button>
         </div>}
         {!rows.length&&!showEve&&<div className="py-8 text-center text-sm text-slate-500">{label('没有符合条件的资产','No matching assets')}</div>}

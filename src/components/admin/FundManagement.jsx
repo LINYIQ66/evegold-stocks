@@ -1,3 +1,4 @@
+import CurrencyMark from '@/components/wallet/CurrencyMark'
 import { useUi } from '@/components/common/LanguageProvider';
 import {cashBalance,positions,availableQuantity,quantity} from '../../../base44/shared/statement.js';
 import React, { useState } from "react";
@@ -24,6 +25,8 @@ export default function FundManagement({ users, onAddFunds, onDeductFunds, isLoa
   const assets = [
     { value: "usd", label: "USD" },
     { value: "sgd", label: "SGD" },
+    { value: "aud", label: "AUD" },
+    { value: "nzd", label: "NZD" },
     { value: "cnh", label: "CNH" },
     { value: "inr", label: "INR" },
     { value: "myr", label: "MYR" },
@@ -145,14 +148,17 @@ export default function FundManagement({ users, onAddFunds, onDeductFunds, isLoa
           <div className="grid grid-cols-2 gap-4">
             <div>
               <Label>{ui("Asset")}</Label>
-              <Select value={asset} onValueChange={setAsset}>
-                <SelectTrigger>
+              <Select value={asset} disabled={blocked} onValueChange={setAsset}>
+                <SelectTrigger aria-label={ui("Asset")}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   {assets.map(assetOption => (
                     <SelectItem key={assetOption.value} value={assetOption.value}>
-                      {assetOption.label}
+                      <span className="inline-flex items-center gap-2">
+                        <CurrencyMark code={assetOption.value.toUpperCase()} size={20}/>
+                        {assetOption.label}
+                      </span>
                     </SelectItem>
                   ))}
                 </SelectContent>

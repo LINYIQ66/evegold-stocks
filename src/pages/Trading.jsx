@@ -1,3 +1,5 @@
+import {currentPrices} from '../../base44/shared/forex.js'
+import {useFreshFx} from '@/hooks/useFreshFx'
 import { useUi } from '@/components/common/LanguageProvider';
 import {useNavigate, Link} from 'react-router-dom'
 import {assetUrl} from '@/lib/assetDesk'
@@ -22,8 +24,11 @@ export default function Trading() {
   const ui = useUi();
   const [user, setUser] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [prices, setPrices] = useState({});
-  const [quote, setQuote] = useState(null);
+  const [snapshot, setQuote] = useState(null);
+  const stamp=Date.parse(snapshot?.forexUpdatedAt)
+  const fxAt=useFreshFx(stamp)?stamp:null
+  const prices=currentPrices(snapshot?.prices||{},fxAt)
+  const quote={...snapshot,prices,forexUpdatedAt:fxAt?snapshot.forexUpdatedAt:null}
   const [quoteStatus, setQuoteStatus] = useState('loading');
   const quoteUnavailable = quoteStatus !== 'ready';
   const [cryptoCoins, setCryptoCoins] = useState([]);
@@ -73,25 +78,22 @@ export default function Trading() {
       const [priceData, cryptoResult] = await Promise.all([getMetalPrices(), getCryptoPrices({}).catch(() => null)]);
       setCryptoCoins(cryptoResult?.data?.coins || []);
       setCryptoLoading(false);
-      const updated = Date.parse(priceData.data.forexUpdatedAt);
-      const forexStale = !Number.isFinite(updated) || Date.now() - updated > 4 * 24 * 60 * 60 * 1000;
-      if (priceData.data.success && !priceData.data.fallback && !forexStale) {
+      if (priceData.data.success && !priceData.data.fallback) {
         const combined = { ...priceData.data.prices, ...(cryptoResult?.data?.prices || {}) };
         if (priceData.data.metalSource !== 'spot') {
           for (const asset of ['gold','silver','platinum','palladium']) delete combined[asset];
         }
-        setPrices(combined);
         setPriceChanges({ ...priceData.data.changes, ...(cryptoResult?.data?.changes || {}) });
         setQuote({ ...priceData.data, prices: combined });
         setQuoteStatus('ready');
       } else {
         setQuoteStatus('error');
-        setPrices({});
+        setQuote(null);
       }
     } catch (error) {
       setCryptoLoading(false);
       setQuoteStatus('error');
-      setPrices({});
+      setQuote(null);
       console.error("Error loading prices:", error);
     }
   };

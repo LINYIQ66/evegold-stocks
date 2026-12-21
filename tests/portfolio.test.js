@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { equity, portfolio, rankStocks } from '../src/lib/portfolio.js'
+import {freshFx,currentPrices,providerFx} from '../base44/shared/forex.js'
+import { equity, portfolio, rankStocks, walletView, walletMoney, walletQuotes } from '../src/lib/portfolio.js'
 
 test('counts a position once across available, staked and frozen funds', () => {
   const user = { wallet_balances: { usd: 30, frozen_usd: 10 }, locked_balances: { usd: 5 } }
@@ -61,4 +62,43 @@ test('uncertain posting or missing valuation cannot masquerade as debt-free equi
     assert.equal(equity({total:5000,missing:[]},records,{}).net,null)
   assert.equal(equity({total:5000,missing:['GBP']},[],{}).net,null)
   assert.equal(equity({total:5000,missing:[]},[],{}).net,5000)
+})
+
+test('single currency defaults to native amount without needing a rate',()=>{
+  for(const [key,sign] of [['aud','A$'],['nzd','NZ$'],['usdt','₮']]){
+    const user={wallet_balances:{[key]:280000,['frozen_'+key]:10000,usd:0},locked_balances:{[key]:10000}}
+    const view=walletView(user,{},{},[],'bad preference')
+    assert.equal(view.currency,key.toUpperCase())
+    assert.equal(view.value.net,300000)
+    assert.equal(walletMoney(view.currency,'en-US')(view.value.net),sign+'300,000.00')
+    assert.equal(view.canSelect(view.currency),true)
+  }
+})
+test('wallet currency changes convert assets and outstanding debt exactly once',()=>{
+  const user={wallet_balances:{aud:300000}}
+  const rates={aud:.65,nzd:.6,cnh:.125}
+  const quote=(currency,loans=[])=>walletView(user,rates,{},loans,currency).value.net
+  assert.equal(quote('USD'),195000)
+  assert.equal(quote('CNH'),1560000)
+  assert.equal(walletMoney('NZD','en-US')(quote('NZD')),'NZ$325,000.00')
+  assert.equal(quote('CNH',[{currency:'USD',principal:5000,interest:2,due:5002}]),(195000-5002)*8)
+  assert.equal(walletView(user,{},{},[],'USD').value.net,null)
+  assert.equal(walletView(user,{},{},[{principal:20,interest:0,due:20}]).value.net,null)
+  assert.equal(user.wallet_balances.aud,300000)
+  assert.equal(walletView({wallet_balances:{aud:1,nzd:2}},rates,{},[]).currency,'USD')
+})
+test('60 minute FX boundary, future clock skew, fallback and missing rates',()=>{
+  const now=Date.parse('2026-12-21T01:00:00Z')
+  const feed={success:true,prices:{aud:.65,nzd:0,gold:4000},metalSource:'spot',forexUpdatedAt:new Date(now-3600000).toISOString()}
+  const {prices,fxAt}=walletQuotes(feed,{sgd:1},now)
+  assert.equal(prices.aud,.65)
+  assert.equal(prices.nzd,undefined)
+  assert.equal(prices.sgd,undefined)
+  assert.equal(freshFx(now+300001,now),false)
+  assert.equal(walletQuotes(feed,{},now+1).prices.aud,undefined)
+  assert.equal(walletQuotes({...feed,fallback:true},{},now).prices.aud,undefined)
+  assert.equal(walletQuotes({...feed,forexUpdatedAt:null},{},now).fxAt,null)
+  assert.deepEqual(currentPrices(prices,fxAt,now+1),{usd:1,usdt:1,gold:4000})
+  const fx=providerFx({base_code:'USD',result:'success',time_last_update_unix:fxAt/1000,conversion_rates:{CNY:8,AUD:1.5,NZD:2}},undefined,now)
+  assert.deepEqual(fx.prices,{aud:1/1.5,nzd:.5,cnh:.125})
 })

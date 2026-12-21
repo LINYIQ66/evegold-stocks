@@ -1,3 +1,5 @@
+import {currentPrices} from '../../base44/shared/forex.js'
+import {useFreshFx} from '@/hooks/useFreshFx'
 import { useUi } from '@/components/common/LanguageProvider';
 import { receipt } from '../components/lending/creditReceipt.js';
 import { walletOperation } from '@/lib/walletOperation';
@@ -20,7 +22,8 @@ export default function Lending() {
   const ui = useUi();
   const [user, setUser] = useState(null);
   const [loans, setLoans] = useState([]);
-  const [prices, setPrices] = useState({});
+  const [snapshot,setPrices] = useState({prices:{}})
+  const prices=currentPrices(snapshot.prices,useFreshFx(snapshot.fxAt)?snapshot.fxAt:null)
   const [isLoading, setIsLoading] = useState(true);
 
   const [rows,setRows] = useState([]);
@@ -53,7 +56,9 @@ export default function Lending() {
       if (generation.current!==id) return;
       const values = Object.fromEntries(Object.entries(stocks?.data?.prices || {}).map(([s,q])=>[s.toLowerCase(),q.price]));
       const metalPrices = metals?.data?.fallback ? null : metals?.data?.prices;
-      setPrices({...values,...crypto?.data?.prices,...metalPrices,usd:1,usdt:1});
+      const prices={...values,...crypto?.data?.prices,...metalPrices,usd:1,usdt:1}
+      if(metals?.data?.metalSource!=='spot')for(const key of ['gold','silver','platinum','palladium'])delete prices[key]
+      setPrices({prices,fxAt:Date.parse(metals?.data?.forexUpdatedAt)});
       setLoans(legacy);
       setRows(credit || []);
       setUser(account);

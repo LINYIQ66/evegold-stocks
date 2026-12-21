@@ -47,7 +47,7 @@ test('all handlers parse and check identity',()=>{
   }
 })
 const compile=async name=>{
-  const code=transformSync(source('functions/'+name+'/entry.ts').replace('../../shared/kyc.js',new URL('../base44/shared/kyc.js',import.meta.url).href).replace('../../shared/statement.js',new URL('../base44/shared/statement.js',import.meta.url).href).replace('../../shared/posting.js',new URL('../base44/shared/posting.js',import.meta.url).href).replace(/^import .*@base44.*$/m,'const createClientFromRequest = req => req.sdk'),{loader:'ts',format:'esm'}).code
+  const code=transformSync(source('functions/'+name+'/entry.ts').replace('../../shared/forex.js',new URL('../base44/shared/forex.js',import.meta.url).href).replace('../../shared/kyc.js',new URL('../base44/shared/kyc.js',import.meta.url).href).replace('../../shared/statement.js',new URL('../base44/shared/statement.js',import.meta.url).href).replace('../../shared/posting.js',new URL('../base44/shared/posting.js',import.meta.url).href).replace(/^import .*@base44.*$/m,'const createClientFromRequest = req => req.sdk'),{loader:'ts',format:'esm'}).code
   return (await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'))).default
 }
 const wallet=await compile('walletOperation')
@@ -72,6 +72,29 @@ function fundingFixture() {
     asset:'SGD',amount:50000,balanceType:'wallet'}
   const run=async patch=>(await wallet({sdk,json:async()=>({...payload,...patch})})).json()
   return {account,actor,db,fx,run,writes:()=>writes}
+}
+for(const [asset,rate] of [['aud',0.65],['nzd',0.60]]){
+  test(asset+' admin credit and debit keep native cents and USD reporting separate',async()=>{
+    const f=fundingFixture()
+    f.fx.prices[asset]=rate
+    assert.equal((await f.run({asset,amount:300000})).success,true)
+    assert.equal(f.account.wallet_balances[asset],300000)
+    const [tx]=f.db.Transaction.rows
+    assert.deepEqual([tx.native_amount,tx.amount_usd,tx.to_asset],[300000,300000*rate,asset.toUpperCase()])
+    const debit=await f.run({asset,action:'debit',amount:0.01,version:'v2',requestId:'01234567-89ab-4123-8abc-000000000002'})
+    assert.equal(debit.success,true)
+    assert.equal(f.account.wallet_balances[asset],299999.99)
+  })
+  test(asset+' missing, expired or fractional-cent credits make no postings',async()=>{
+    const f=fundingFixture()
+    assert.equal((await f.run({asset})).success,false)
+    f.fx.prices[asset]=rate
+    assert.equal((await f.run({asset,amount:10.001})).success,false)
+    f.fx.forexUpdatedAt=new Date(Date.now()-3601000).toISOString()
+    assert.equal((await f.run({asset})).success,false)
+    assert.equal(f.writes(),0)
+    assert.equal(f.db.WalletPosting.rows.length,0)
+  })
 }
 test('SGD admin funding verifies the selected wallet and keeps USD value separate from native amount',async()=>{
   const f=fundingFixture()

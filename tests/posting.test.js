@@ -6,9 +6,10 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import vm from 'node:vm'
+import {freshFx,currentPrices,providerFx,fxKeys} from '../base44/shared/forex.js'
 import {postWallet} from '../base44/shared/posting.js'
 
-function fixture(name,initial={}) {
+function fixture(name,initial={},fx={}) {
   let revision=1
   let user={id:'u',email:'test@example.test',updated_date:'v1',wallet_balances:{usd:5550.98,usdt:100,crwv:3,gold:1,sgd:100,...initial}}
   const table=()=>{
@@ -25,10 +26,10 @@ function fixture(name,initial={}) {
     filter:()=>[structuredClone(user)],update:(id,patch)=>{assert.equal(id,user.id);user={...user,...patch,updated_date:'v'+(++revision)}}
   }}
   const load=(name)=>{
-    const c={Response,console,wholeShareBuy,budgetBuy,kind,secrets:{get:()=>'fixture'},postWallet,useAveBudget:()=>{},createClientFromRequest:()=>({auth:{me:()=>({...user,role:name==="executeLimitOrders"?"admin":"user"})},asServiceRole:{entities:db}}),
+    const c={Response,AbortSignal,freshFx,currentPrices,providerFx,fxKeys,console,wholeShareBuy,budgetBuy,kind,secrets:{get:()=>'fixture'},postWallet,useAveBudget:()=>{},createClientFromRequest:()=>({auth:{me:()=>({...user,role:name==="executeLimitOrders"?"admin":"user"})},asServiceRole:{entities:db}}),
       Deno:{serve:fn=>{c.handler=fn},env:{get:()=>'fixture'}},
       fetch:async url=>({ok:true,json:async()=>url.includes('alpaca')?{trades:{MRNA:{p:247.56},SPCX:{p:151.21}}}:url.includes('metalprice')?{success:true,rates:{XAU:1/4000}}:url.includes('exchangerate')?
-        {result:'success',time_last_update_unix:Date.now()/1000,conversion_rates:{SGD:1.3}}:{data:{39478:{quote:{USD:{price:73.36}}},39471:{quote:{USD:{price:266.592385/1.003}}},39497:{quote:{USD:{price:54.15}}}}}})}
+        {result:'success',base_code:'USD',time_last_update_unix:Date.now()/1000,conversion_rates:{SGD:1.3},...fx}:{data:{39478:{quote:{USD:{price:73.36}}},39471:{quote:{USD:{price:266.592385/1.003}}},39497:{quote:{USD:{price:54.15}}}}}})}
     const src=readFileSync(new URL('../base44/functions/'+name+'/entry.ts',import.meta.url),'utf8')
     vm.runInNewContext(transformSync(src.replace(/^import .*$/gm,'').replace('export default async function','handler=async function'),{loader:'ts'}).code,c)
     return c.handler
@@ -261,4 +262,22 @@ test('ticket cash amounts have at most two decimals without changing noncash uni
     assert.equal(tradeAmount(0,cur),'0.00')
   }
   assert.equal(tradeAmount(.12345678,'CRYPTO_BTC'),'0.12345678')
+})
+
+test('FX settlement rejects old or invalid feeds before journaling',async()=>{
+  for(const feed of [{time_last_update_unix:Date.now()/1000-3601},{time_last_update_unix:null},{base_code:'EUR'},{conversion_rates:{SGD:-1}}]){
+    const f=fixture('executeSwap',{},feed)
+    const result=await f.run({fromAsset:'SGD',toAsset:'USD',amount:50})
+    assert.equal(result.success,false)
+    assert.equal(f.balances().sgd,100)
+    assert.equal(f.db.WalletPosting.rows.length,0)
+    assert.equal(f.db.Transaction.rows.length,0)
+  }
+})
+test('FX expiry never suppresses a valid, independent spot metal quote',async()=>{
+  const f=fixture('getMetalPrices',{},{time_last_update_unix:Date.now()/1000-3601})
+  const data=await f.run({})
+  assert.equal(data.forexUpdatedAt,null)
+  assert.equal(data.prices.sgd,undefined)
+  assert.equal(data.prices.gold,4000)
 })

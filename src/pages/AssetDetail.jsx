@@ -1,3 +1,5 @@
+import {freshFx} from '../../base44/shared/forex.js'
+import {useFreshFx} from '@/hooks/useFreshFx'
 import { useUi } from '@/components/common/LanguageProvider';
 import {useIsMobile} from '@/hooks/use-mobile'
 import React,{useEffect,useState,useRef} from 'react'
@@ -36,8 +38,8 @@ async function getQuote({type,key,symbol}){
   }else{
     const {data}=await getMetalPrices()
     const updated=Date.parse(data.forexUpdatedAt)
-    if(!data.success||data.fallback||(type!=='cash'&&data.metalSource!=='spot')||type==='cash'&&(!Number.isFinite(updated)||Date.now()-updated>4*86400000))return null
-    q={price:data.prices[key]}
+    if(!data.success||data.fallback||(type!=='cash'&&data.metalSource!=='spot')||type==='cash'&&!freshFx(updated))return null
+    q={price:data.prices[key],fxAt:type==='cash'?updated:null}
   }
   return Number.isFinite(q?.price)&&q.price>0?{...q,time}:null
 }
@@ -75,7 +77,9 @@ function Detail({asset}){
   const ui = useUi();
   const {symbol,type,art,label,name,intro,unit}=asset
   const stock=type==='stock'
-  const [quote,setQuote]=useState(null)
+  const [snapshot,setQuote]=useState(null)
+  const validFx=useFreshFx(snapshot?.fxAt)
+  const quote=snapshot?.fxAt&&!validFx?null:snapshot
   const [fund,setFund]=useState(null)
   const [user,setUser]=useState(null)
   const [rows,setRows]=useState(null)
@@ -134,7 +138,7 @@ function Detail({asset}){
         <h1>{display(symbol)}</h1>{title&&title!==display(symbol)&&<div>{title}</div>}
       </div>
       <div className="ad-price"><p>{type==='reward'?ui("奖励估值"):ui("市场价格")} · USD</p><b>{cashText(price)}</b>
-        <p>{quote?(ui("获取于") + " ")+new Date(quote.time).toLocaleTimeString('zh-CN',{hour12:false}):ui("等待有效报价")}</p>
+        <p>{quote?(ui("获取于") + " ")+new Date(quote.fxAt||quote.time).toLocaleTimeString('zh-CN',{hour12:false}):ui("等待有效报价")}</p>
       </div>
     </header>
     <div className="ad-grid">

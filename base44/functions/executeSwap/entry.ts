@@ -1,3 +1,4 @@
+import { fxKeys, providerFx } from '../../shared/forex.js'
 import { postWallet } from '../../shared/posting.js'
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.67';
 import { getCryptoMarket, loadListedTokens } from '../../shared/cryptoMarket.ts';
@@ -35,18 +36,9 @@ async function fetchForexRates(keys) {
   const exchangeRateApiKey = Deno.env.get('EXCHANGERATE_API_KEY');
   if (!exchangeRateApiKey) throw new Error('EXCHANGERATE_API_KEY not configured');
   const url = `https://v6.exchangerate-api.com/v6/${exchangeRateApiKey}/latest/USD`;
-  const response = await fetch(url);
-  const data = await response.json();
-  if (data.result !== 'success') throw new Error('Failed to fetch exchange rates');
-  const rates = data.conversion_rates;
-  const updated = Number(data.time_last_update_unix)*1000 || Date.parse(data.time_last_update_utc)
-  if (!Number.isFinite(updated) || Date.now()-updated > 4*86400000 || updated>Date.now()+300000) throw Error('Stale forex')
-  const prices={}
-  for (const key of keys){
-    const rate=rates?.[key==='cnh'?'CNY':key.toUpperCase()]
-    if (Number.isFinite(rate) && rate>0) prices[key]=1/rate
-  }
-  return prices
+  const response = await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(8000)})
+  if(!response.ok)return null
+  return providerFx(await response.json(),keys)?.prices
 }
 
 export default async function(req) {
@@ -96,9 +88,10 @@ export default async function(req) {
       return Response.json({ success: false, error: `${suspended.symbol} 已暂停交易` }, { status: 400 });
     }
     const pair=[fromKey,toKey]
-    const fx=pair.filter(k=>'sgd cnh inr myr thb vnd idr lak eur gbp aud nzd jpy hkd twd cad aed'.split(' ').includes(k))
+    const fx=pair.filter(k=>fxKeys.includes(k))
     const metalPrices = pair.some(k=>METALS.has(k)) ? await fetchMetalPrices() : {}
     const forexRates = fx.length ? await fetchForexRates(fx) : {}
+    if(fx.some(k=>!forexRates?.[k]))return Response.json({success:false,review:false,error:"一小时内无有效汇率，兑换未提交。"})
     const prices = { usd: 1.0, usdt: 1.0, ...forexRates, ...metalPrices, ...crypto.prices };
 
     const fromPrice = prices[fromKey];

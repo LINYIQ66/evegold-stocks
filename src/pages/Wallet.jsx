@@ -1,3 +1,5 @@
+import {currentPrices} from '../../base44/shared/forex.js'
+import {useFreshFx} from '@/hooks/useFreshFx'
 import {Link} from 'react-router-dom'
 import EquityHeader from '@/components/wallet/EquityHeader'
 import React, { useState, useEffect } from "react";
@@ -5,7 +7,7 @@ import { User, FundRequest, SystemSetting } from "@/entities/all";
 import { uploadDocument } from '@/lib/privateDocuments';
 import {outstanding} from '../../base44/shared/credit.js'
 import {base44} from '@/api/base44Client'
-import { equity, portfolio } from "@/lib/portfolio";
+import { walletView, walletMoney, walletQuotes } from "@/lib/portfolio";
 import "@/components/common/Desk.css";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { motion } from "framer-motion";
@@ -33,7 +35,9 @@ export default function Wallet() {
   const [transactions, setTransactions] = useState([]);
   const [fundRequests, setFundRequests] = useState([]);
   const [systemSettings, setSystemSettings] = useState({});
-  const [prices, setPrices] = useState({});
+  const [snapshot, setQuotes] = useState({prices:{},fxAt:null});
+  const fxAt=useFreshFx(snapshot.fxAt)?snapshot.fxAt:null;
+  const prices=currentPrices(snapshot.prices,fxAt);
   const [priceChanges, setPriceChanges] = useState({});
   const [cryptoCoins, setCryptoCoins] = useState([]);
   const [stockPrices, setStockPrices] = useState({});
@@ -41,6 +45,20 @@ export default function Wallet() {
   const [isDepositModalOpen, setDepositModalOpen] = useState(false);
   const [isEveInfoModalOpen, setEveInfoModalOpen] = useState(false);
   const { t,copy,locale } = useLanguage();
+  const [selection, setSelection] = useState(null);
+  const preference = selection?.owner === user?.id ? selection?.code : undefined;
+  const selectCurrency = code => {
+    if (!user?.id) return;
+    setSelection({owner:user.id,code});
+    try { localStorage.setItem('eve.wallet.unit.'+user.id,code) } catch { /* session only */ }
+  };
+  useEffect(()=>{
+    if (!user?.id) return;
+    try {
+      const code=localStorage.getItem('eve.wallet.unit.'+user.id);
+      setSelection({owner:user.id,code});
+    } catch { /* default to automatic */ }
+  },[user?.id]);
 
   useEffect(() => {
     loadWalletData();
@@ -54,6 +72,7 @@ export default function Wallet() {
     }
   }, []);
 
+  const lastFxAttempt = React.useRef(0);
   const request = React.useRef(0);
   const [error, setError] = useState(false);
   const [updated, setUpdated] = useState(null);
@@ -67,7 +86,7 @@ export default function Wallet() {
       checking=true
       try{
         const current=await User.me()
-        if(!cancelled && (error || current.id!==user.id || current.updated_date!==user.updated_date)){
+        if(!cancelled && (error || (!fxAt&&Date.now()-lastFxAttempt.current>60000) || current.id!==user.id || current.updated_date!==user.updated_date)){
           void loadWalletData()
         }
       }catch{
@@ -75,7 +94,7 @@ export default function Wallet() {
       }finally{checking=false}
     },20000)
     return ()=>{cancelled=true;window.clearInterval(timer)}
-  },[user,isLoading,error])
+  },[user,isLoading,error,fxAt])
 
   const loadWalletData = async (retry = true) => {
     const id = ++request.current;
@@ -131,7 +150,8 @@ export default function Wallet() {
       }
       setDebts(liabilities)
       const metals = priceData?.data?.success && !priceData.data.fallback ? priceData.data : {};
-      setPrices({ ...metals.prices, ...cryptoData?.data?.prices, usd:1,usdt:1 });
+      lastFxAttempt.current=Date.now();
+      setQuotes(walletQuotes(metals,cryptoData?.data?.prices));
       setPriceChanges({ ...metals.changes, ...cryptoData?.data?.changes });
       setCryptoCoins(cryptoData?.data?.coins || []);
       setStockPrices(mergedStockPrices);
@@ -174,9 +194,9 @@ export default function Wallet() {
   };
 
 
-  const { total, positions, missing } = portfolio(user, prices, stockPrices);
-  const value=equity({total,missing},debts,prices)
-  const money=n=>!user||!Number.isFinite(n)?'—':n.toLocaleString(locale,{style:'currency',currency:'USD'})
+  const view = walletView(user,prices,stockPrices,debts,preference)
+  const {total,positions,missing,value,currency}=view
+  const money=user?walletMoney(currency,locale):()=> '—'
   const allocation = positions.filter(row => row.value > 0).slice(0, 3);
   const isKYCApproved = user?.kyc_status === 'approved';
 
@@ -196,11 +216,13 @@ export default function Wallet() {
       <div className="desk min-h-screen p-3 md:p-6">
         <div className="max-w-7xl mx-auto">
           {error && <p role="alert" className="mb-3 text-sm text-red-700">{copy('钱包刷新失败，请重试。','Refresh failed. Retry.','Gagal memuat. Coba lagi.','Lỗi tải dữ liệu. Thử lại.','โหลดไม่สำเร็จ ลองอีกครั้ง')}{user&&copy('当前显示上次数据。',' Showing previous data.',' Data sebelumnya ditampilkan.',' Đang hiện dữ liệu cũ.',' แสดงข้อมูลเดิม')}</p>}
-          <EquityHeader user={user} value={value} total={total} money={money} updated={updated} allocation={allocation} missing={missing} count={positions.length} loading={isLoading} refresh={loadWalletData} deposit={()=>setDepositModalOpen(true)} approved={isKYCApproved}/>
+          <EquityHeader fxAt={fxAt} view={view} onCurrencyChange={selectCurrency} user={user} value={value} total={total} money={money} updated={updated} allocation={allocation} missing={missing} count={positions.length} loading={isLoading} refresh={loadWalletData} deposit={()=>setDepositModalOpen(true)} approved={isKYCApproved}/>
           <div className="grid lg:grid-cols-3 gap-5">
             {/* Balance Cards */}
             <div className="lg:col-span-2 min-w-0">
               <BalanceCards
+                view={view}
+                money={money}
                 user={user}
                 isLoading={isLoading}
                 prices={prices}

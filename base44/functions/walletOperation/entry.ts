@@ -1,3 +1,4 @@
+import { freshFx, currentPrices } from '../../shared/forex.js'
 import { saveIdentity } from '../../shared/kyc.js'
 import { kind } from '../../shared/statement.js'
 import { postWallet } from '../../shared/posting.js'
@@ -108,7 +109,7 @@ export default async function(req) {
     const prices = async () => {
       const {data} = await client.functions.invoke('getMetalPrices',{})
       check(data?.success && !data.fallback && data.metalSource==='spot','报价不可用')
-      return data.prices
+      return currentPrices(data.prices,data.forexUpdatedAt)
     }
     if (funding) {
       const key=String(adjustment?body.asset:request.asset).toLowerCase()
@@ -147,8 +148,7 @@ export default async function(req) {
         if(kind(key)==='cash' && key!=='usd'){
           const {data}=await client.functions.invoke('getMetalPrices',{})
           rate=data?.prices?.[key]
-          const age=Date.now()-Date.parse(data?.forexUpdatedAt)
-          if(!data?.success || data.fallback || !positive(rate) || !Number.isFinite(age) || age>4*86400000 || age< -300000){
+          if(!data?.success || data.fallback || !positive(rate) || !freshFx(data.forexUpdatedAt)){
             return reject('无法取得有效记账汇率，本次未入账。')
           }
           usd=amount*rate

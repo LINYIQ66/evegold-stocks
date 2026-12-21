@@ -1,3 +1,5 @@
+import {useFreshFx} from '@/hooks/useFreshFx'
+import {currentPrices} from '../../../base44/shared/forex.js'
 import { useUi } from '@/components/common/LanguageProvider';
 import {base44} from '@/api/base44Client'
 import {Link} from 'react-router-dom'
@@ -13,6 +15,7 @@ import CryptoLoanCard from '@/components/account/CryptoLoanCard';
 export default function CryptoCollateralDashboard({ user }) {
   const ui = useUi();
   const [data, setData] = useState({ loans: [], prices: {}, loading: true, error: '' });
+  const prices=currentPrices(data.prices,useFreshFx(data.fxAt)?data.fxAt:null)
   useEffect(() => {
     if (!user?.email) return;
     let active = true;
@@ -24,7 +27,7 @@ export default function CryptoCollateralDashboard({ user }) {
           getMetalPrices().catch(() => null),
           base44.entities.SecuredLoan.filter({user_email:user.email,status:'active'},'-created_date'),
         ]);
-        if (active) setData({ secured, loans: loans.filter(loan => ['BTC', 'ETH'].includes(String(loan.collateral_asset || '').toUpperCase().replace(/^CRYPTO_/, ''))), prices: { usd: 1, ...(metal?.data?.success ? metal.data.prices : {}), ...crypto.data.prices }, loading: false, error: '' });
+        if (active) setData({ secured,fxAt:Date.parse(metal?.data?.forexUpdatedAt), loans: loans.filter(loan => ['BTC', 'ETH'].includes(String(loan.collateral_asset || '').toUpperCase().replace(/^CRYPTO_/, ''))), prices: { usd: 1, ...(metal?.data?.success ? metal.data.prices : {}), ...crypto.data.prices }, loading: false, error: '' });
       } catch (error) {
         if (active) setData(previous => ({ ...previous, prices: {}, loading: false, error: ui("无法获取最新贷款或市场报价，请稍后重试。") }));
       }
@@ -45,7 +48,7 @@ export default function CryptoCollateralDashboard({ user }) {
           const total = loans.reduce((sum, loan) => sum + Number(loan.collateral_amount || 0), 0);
           return <section key={symbol} aria-label={`${symbol} 质押贷款`} className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-2"><h3 className="font-semibold text-foreground">{symbol} {ui("· 已质押")} {total.toLocaleString('en-US', { maximumFractionDigits: 8 })} {symbol}</h3><span className="text-sm text-muted-foreground">{loans.length} {ui("笔活跃贷款")}</span></div>
-            {loans.length ? loans.map(loan => <CryptoLoanCard key={loan.id} loan={loan} symbol={symbol} prices={data.prices} />) : <p className="text-sm text-muted-foreground">{ui("暂无")} {symbol} {ui("质押贷款。")}</p>}
+            {loans.length ? loans.map(loan => <CryptoLoanCard key={loan.id} loan={loan} symbol={symbol} prices={prices} />) : <p className="text-sm text-muted-foreground">{ui("暂无")} {symbol} {ui("质押贷款。")}</p>}
           </section>;
         })}
       </CardContent>

@@ -1,3 +1,4 @@
+import { providerFx, freshFx } from '../../shared/forex.js'
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 
 // Primary: MetalPriceAPI for spot metal prices
@@ -72,39 +73,19 @@ const getMetalPricesFromAlpaca = async () => {
   return { prices, changes };
 };
 
-const getForexRatesFromExchangeRateAPI = async (apiKey) => {
-  const url = `https://v6.exchangerate-api.com/v6/${apiKey}/latest/USD`;
-  const response = await fetch(url);
-  const data = await response.json();
-  
-  if (data.result !== 'success') {
-    throw new Error('Failed to fetch exchange rates');
+// Coalesce concurrent display requests per worker. Never extend supplier time.
+let cachedFx, pendingFx
+async function displayFx(apiKey){
+  if(!apiKey)return null
+  if(cachedFx&&freshFx(cachedFx.forexUpdatedAt))return cachedFx
+  if(!pendingFx){
+    pendingFx=fetch(`https://v6.exchangerate-api.com/v6/${apiKey}/latest/USD`,{signal:AbortSignal.timeout(8000)})
+      .then(async response=>response.ok?providerFx(await response.json()):null)
+      .catch(()=>null).finally(()=>{pendingFx=null})
   }
-  
-  const rates = data.conversion_rates;
-  const required = ['SGD','CNY','INR','MYR','THB','VND','IDR','LAK','EUR','GBP','AUD','NZD','JPY','HKD','TWD','CAD','AED'];
-  if (!required.every(code => Number.isFinite(rates?.[code]) && rates[code] > 0)) throw new Error('Incomplete forex quote');
-  return {
-    sgd: 1 / (rates.SGD || 1.35),
-    cnh: 1 / (rates.CNY || 7.25),
-    inr: 1 / (rates.INR || 83.50),
-    myr: 1 / (rates.MYR || 4.70),
-    thb: 1 / (rates.THB || 36.50),
-    vnd: 1 / (rates.VND || 24500),
-    idr: 1 / (rates.IDR || 16200),
-    lak: 1 / (rates.LAK || 21700),
-    eur: 1 / (rates.EUR || 0.92),
-    gbp: 1 / (rates.GBP || 0.79),
-    aud: 1 / (rates.AUD || 1.50),
-    nzd: 1 / (rates.NZD || 1.62),
-    jpy: 1 / (rates.JPY || 155),
-    hkd: 1 / (rates.HKD || 7.82),
-    twd: 1 / (rates.TWD || 32.25),
-    cad: 1 / (rates.CAD || 1.37),
-    aed: 1 / rates.AED,
-    forexUpdatedAt: data.time_last_update_utc || (data.time_last_update_unix ? new Date(data.time_last_update_unix * 1000).toISOString() : null),
-  };
-};
+  cachedFx=await pendingFx
+  return cachedFx
+}
 
 Deno.serve(async (req) => {
   try {
@@ -117,10 +98,7 @@ Deno.serve(async (req) => {
     const metalApiKey = Deno.env.get('METALPRICEAPI_KEY');
     const exchangeRateApiKey = Deno.env.get('EXCHANGERATE_API_KEY');
 
-    if (!exchangeRateApiKey) {
-      return Response.json({ success: false, error: 'API keys not configured' }, { status: 500 });
-    }
-
+    const fxRequest=displayFx(exchangeRateApiKey)
     // Try MetalPriceAPI first, fall back to Alpaca ETFs
     let metalSource = 'spot';
     let metalPrices;
@@ -129,15 +107,16 @@ Deno.serve(async (req) => {
     try {
       if (!metalApiKey) throw new Error('No MetalPriceAPI key');
       metalPrices = await getMetalPricesFromAPI(metalApiKey);
-    } catch (e) {
-      console.log('MetalPriceAPI failed, trying Alpaca fallback:', e.message);
-      const alpacaData = await getMetalPricesFromAlpaca();
-      metalSource = 'etf_proxy';
-      metalPrices = alpacaData.prices;
-      metalChanges = alpacaData.changes;
+    } catch {
+      const proxy=await getMetalPricesFromAlpaca().catch(()=>null)
+      metalSource=proxy?'etf_proxy':'unavailable'
+      metalPrices=proxy?.prices||{}
+      if(proxy)metalChanges=proxy.changes
     }
-
-    const { forexUpdatedAt, ...forexRates } = await getForexRatesFromExchangeRateAPI(exchangeRateApiKey);
+    const fx=await fxRequest
+    const valid=fx&&freshFx(fx.forexUpdatedAt)
+    const forexUpdatedAt=valid?fx.forexUpdatedAt:null
+    const forexRates=valid?fx.prices:{}
 
     const currentPrices = {
       usd: 1.00,
@@ -161,26 +140,7 @@ Deno.serve(async (req) => {
       forexUpdatedAt
     });
 
-  } catch (error) {
-    console.error('Error fetching prices:', error);
-    
-    const fallbackPrices = {
-      usd: 1.00, usdt: 1.00,
-      sgd: 1/1.35, cnh: 1/7.25, inr: 1/83.50, myr: 1/4.70,
-      thb: 1/36.50, vnd: 1/24500, idr: 1/16200, lak: 1/21700,
-      eur: 1/0.92, gbp: 1/0.79, aud: 1/1.50, nzd: 1/1.62,
-      jpy: 1/155, hkd: 1/7.82, twd: 1/32.25, cad: 1/1.37, aed: 1/3.67,
-      gold: 4080.00, silver: 58.00, platinum: 1615.00, palladium: 1271.00
-    };
-    const zeroChanges = Object.keys(fallbackPrices).reduce((acc, key) => ({...acc, [key]: 0}), {});
-
-    return Response.json({
-      success: true,
-      prices: fallbackPrices,
-      changes: zeroChanges,
-      timestamp: new Date().toISOString(),
-      fallback: true,
-      forexUpdatedAt: null
-    });
+  } catch {
+    return Response.json({success:false,prices:{},forexUpdatedAt:null},{status:503})
   }
 });
