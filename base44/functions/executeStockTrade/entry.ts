@@ -1,3 +1,4 @@
+import { legacyOrder } from '../../shared/legacyShares.js'
 import { wholeShareBuy, budgetBuy } from '../../shared/stockOrder.js'
 import { postWallet } from '../../shared/posting.js'
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.67';
@@ -30,7 +31,12 @@ const DEFAULT_STOCKS = [
 ];
 
 // Fetch live stock price server-side
-async function fetchAlpacaPrice(symbol) {
+function requireRecent(stamp){
+  const age=Date.now()-Date.parse(stamp)
+  if(!Number.isFinite(age)||age< -300000||age>3600000)throw Error('Stale price')
+}
+
+async function fetchAlpacaPrice(symbol,strict=false) {
   const apiKey = Deno.env.get('ALPACA_API_KEY');
   const secretKey = Deno.env.get('ALPACA_SECRET_KEY');
   const res = await fetch(
@@ -39,12 +45,13 @@ async function fetchAlpacaPrice(symbol) {
   );
   if (!res.ok) throw new Error(`Market price unavailable for ${symbol}`);
   const data = await res.json();
+  if(strict)requireRecent(data.trades?.[symbol]?.t)
   const price = data.trades?.[symbol]?.p || 0;
   if (price <= 0) throw new Error(`No price for ${symbol}`);
   return price;
 }
 
-async function fetchStockPrice(symbol) {
+async function fetchStockPrice(symbol,strict=false) {
   const normalizedSymbol = symbol.toUpperCase();
   const defaultStock = DEFAULT_STOCKS.find(s => s.symbol === normalizedSymbol);
 
@@ -59,15 +66,16 @@ async function fetchStockPrice(symbol) {
       });
       if (!res.ok) throw new Error('CMC unavailable');
       const json = await res.json();
+      if(strict)requireRecent(json.data?.[String(defaultStock.id)]?.quote?.USD?.last_updated)
       const price = json.data?.[String(defaultStock.id)]?.quote?.USD?.price || 0;
       if (price <= 0) throw new Error('CMC price unavailable');
       return price;
     } catch (error) {
-      return await fetchAlpacaPrice(normalizedSymbol);
+      return await fetchAlpacaPrice(normalizedSymbol,strict);
     }
   }
 
-  return await fetchAlpacaPrice(normalizedSymbol);
+  return await fetchAlpacaPrice(normalizedSymbol,strict);
 }
 
 Deno.serve(async (req) => {
@@ -81,6 +89,10 @@ Deno.serve(async (req) => {
     }
 
     const body = await req.json();
+    if(body.action==='legacyPreview'||body.action==='legacySell'){
+      return Response.json(await legacyOrder({db:base44.asServiceRole.entities,user,body,price:fetchStockPrice,
+        postWallet,spread:SPREAD,feeRate:FEE_RATE}))
+    }
     const { side, symbol, currency, orderType, spendAmount, shares, limitPrice, quantityMode = 'amount', maxSpend } = body;
     const fixed = quantityMode === 'shares';
     if (side==='buy' && !fixed && shares!==undefined)

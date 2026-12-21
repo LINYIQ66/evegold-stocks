@@ -26,7 +26,9 @@ export function cashText(n){
 }
 export function walletUnits(n,key) {
   if(!Number.isFinite(n)) return '—'
-  return kind(key)==='stock' ? Math.trunc(n).toLocaleString('en-US') : quantity(n,key)
+  if(kind(key)!=='stock')return quantity(n,key)
+  if(Number.isInteger(n))return n.toLocaleString('en-US')
+  return Math.abs(n)<1e-20?String(n):n.toLocaleString('en-US',{useGrouping:false,maximumFractionDigits:20})
 }
 // Available cash must never suggest more spendable cents than the wallet holds.
 const spendable = new Intl.NumberFormat('en-US',{

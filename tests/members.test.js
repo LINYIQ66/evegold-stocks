@@ -1,0 +1,116 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {members,personal,corporate} from '../base44/shared/members.js'
+import {legacyShares,legacyOrder} from '../base44/shared/legacyShares.js'
+import {postWallet} from '../base44/shared/posting.js'
+import {activity} from '../base44/shared/statement.js'
+
+function collection(){
+  const rows=[]
+  const matches=(r,q)=>Object.entries(q).every(([k,v])=>v?.$in?v.$in.includes(r[k]):r[k]===v)
+  return {rows, get:id=>rows.find(r=>r.id===id),
+    create:data=>{const row={...data,id:String(rows.length+1),created_date:new Date().toISOString(),updated_date:'v1'};rows.push(row);return row},
+    update:(id,data)=>Object.assign(rows.find(r=>r.id===id),data),
+    updateMany:(q,patch)=>{const set=rows.filter(r=>matches(r,q));set.forEach(r=>Object.assign(r,patch.$set,{updated_date:'v2'}));return {updated:set.length}},
+    filter:(q,sort,n=100,offset=0)=>structuredClone(rows.filter(r=>matches(r,q)).slice(offset,n+offset))}
+}
+function sale(){
+  const db={SystemSetting:collection(),WalletPosting:collection(),Transaction:collection(),User:collection()}
+  const config=db.SystemSetting.create({setting_key:'legacy_fraction_sale',setting_value:{enabled:true}})
+  const user=db.User.create({email:'a@example.test',account_status:'active',kyc_status:'approved',wallet_balances:{
+    usd:3.5,aud:.6,crypto_btc:.5,tsm:2.5,qqq:.00001,goog:32.21,frozen_tsm:.35,gold:.75,usdt:1.3},locked_balances:{tsm:.7}})
+  const items=legacyShares(user.wallet_balances)
+  const run=(patch={},price=async()=>100)=>legacyOrder({db,user,body:{action:'legacyPreview',currency:'USD',version:'v1',items,...patch},price,postWallet,spread:.003,feeRate:.001})
+  return {db,config,user,items,run}
+}
+test('one batch preserves whole shares, reserves, collateral and original transaction units',async()=>{
+  const {db,user,items,run}=sale()
+  assert.deepEqual(items,[{symbol:'TSM',shares:.5},{symbol:'QQQ',shares:.00001},{symbol:'GOOG',shares:.21}])
+  const preview=await run()
+  assert.equal(db.WalletPosting.rows.length,0)
+  const req={action:'legacySell',items:preview.lines}
+  const receipt=await run(req)
+  assert.equal(receipt.success,true)
+  assert.equal(db.WalletPosting.rows.length,1)
+  assert.equal(db.WalletPosting.rows[0].state,'posted')
+  assert.equal(user.wallet_balances.usd,3.5+preview.total)
+  assert.deepEqual([user.wallet_balances.tsm,user.wallet_balances.qqq,user.wallet_balances.goog,user.wallet_balances.frozen_tsm,user.locked_balances.tsm],[2,0,32,.35,.7])
+  assert.equal(db.Transaction.rows.length,4)
+  assert.deepEqual(db.Transaction.rows.slice(0,3).map(r=>activity(r).units),items.map(r=>r.shares))
+  assert.ok(db.Transaction.rows.every(r=>r.reference_id===receipt.reference))
+  assert.equal((await run(req)).success,false)
+})
+test('subset sales preserve unselected residues and honor a rising bid',async()=>{
+  const {user,run,items}=sale()
+  const {lines}=await run({items:items.slice(0,1)})
+  const r=await run({action:'legacySell',items:lines},async()=>101)
+  assert.ok(r.total>lines[0].net)
+  assert.equal(user.wallet_balances.goog,32.21)
+  assert.equal(user.wallet_balances.tsm,2)
+})
+test('declines unauthorized, incomplete, invalid, duplicated or changed sales before posting',async()=>{
+  const {db,user,items,config,run}=sale()
+  const {lines}=await run()
+  const req={action:'legacySell',items:lines}
+  for(const patch of [{items:[]},{items:[items[0],items[0]]},{items:[{symbol:'TSM',shares:2}]},{items:[{symbol:'AUD',shares:.6}]},
+    {items:[{symbol:'QQQ',shares:1}]},{version:'v0'},{currency:'USDT'},{action:'legacySell'}])assert.equal((await run(patch)).success,false)
+  assert.equal((await run(req,async()=>99)).success,false)
+  assert.equal((await run(req,async()=>NaN)).success,false)
+  user.kyc_status='pending'
+  assert.equal((await run(req)).success,false)
+  user.kyc_status='approved'
+  config.setting_value.enabled=false
+  assert.equal((await run(req)).success,false)
+  assert.equal(db.WalletPosting.rows.length,0)
+  assert.equal(user.wallet_balances.usd,3.5)
+})
+test('uncertain journal write cannot trigger automatic retry',async()=>{
+  const {db,run}=sale()
+  const {lines}=await run()
+  db.Transaction.create=()=>{throw Error('timeout')}
+  assert.equal((await run({action:'legacySell',items:lines})).review,true)
+  assert.equal(db.WalletPosting.rows[0].state,'pending')
+})
+test('company and personal profiles are owner scoped and cannot alter KYC, balances or permissions',async()=>{
+  const db={MemberPost:collection(),MemberProfile:collection()}
+  for(const name of Object.keys(db)){
+    const schema=JSON.parse(readFileSync(new URL('../base44/entities/'+name+'.jsonc',import.meta.url)))
+    for(const op of ['read','create','update','delete'])assert.equal(schema.rls[op],false)
+  }
+  const a={id:'a'},b={id:'b'}
+  const details={alias:'Lily',type:'company',legalName:'Demo',representative:'Test',jurisdiction:'SG',registration:'test-01',role:'admin',kyc_status:'approved',wallet_balances:{usd:90}}
+  const result=await members(db,a,{action:'save',details,version:null})
+  assert.equal(result.details.legalName,'Demo')
+  assert.equal(result.details.wallet_balances,undefined)
+  assert.equal(result.details.role,undefined)
+  assert.equal(result.details.kyc_status,undefined)
+  assert.deepEqual((await members(db,b,{action:'profile',owner:'a'})).details,{})
+  assert.equal((await members(db,a,{action:'save',details,version:null})).success,false)
+  assert.equal((await members(db,a,{action:'save',details:{alias:'new'},version:'v1'})).details.alias,'new')
+  assert.ok(personal.length>=10&&corporate.length>=12)
+})
+test('community protects private records, rejects active content and requires moderation for posts and comments',async()=>{
+  const db={MemberPost:collection(),MemberProfile:collection()}
+  const a={id:'a'},b={id:'b'},admin={id:'staff',role:'admin'}
+  const call=(actor,action,p={})=>members(db,actor,{action,...p})
+  await call(a,'save',{details:{alias:'Author',bio:'private'},version:null})
+  assert.equal((await call(a,'publish',{body:'text',picture:'data:image/svg+xml;base64,abcd'})).success,false)
+  await call(a,'publish',{body:'Hello',owner:'b',state:'published'})
+  assert.equal((await call(b,'feed')).list.length,0)
+  assert.equal((await call(b,'queue')).success,false)
+  assert.equal((await call(b,'approve',{id:'1'})).success,false)
+  assert.equal((await call(b,'remove',{id:'1'})).success,false)
+  await call(admin,'approve',{id:'1'})
+  const [row]=(await call(b,'feed')).list
+  assert.equal(row.alias,'Author')
+  assert.equal(row.owner,undefined)
+  assert.equal(row.bio,undefined)
+  await call(a,'publish',{body:'Reply',parent:'1'})
+  assert.equal((await call(a,'comments',{id:'1'})).list.length,0)
+  await call(admin,'approve',{id:'2'})
+  assert.equal((await call(a,'comments',{id:'1'})).list.length,1)
+  await call(a,'remove',{id:'1'})
+  assert.equal((await call(b,'comments',{id:'1'})).success,false)
+  assert.equal((await call(b,'feed')).list.length,0)
+})

@@ -1,6 +1,7 @@
 import { useUi } from '@/components/common/LanguageProvider';
-import {activity} from '../../../base44/shared/statement.js'
-import { walletUnits } from '../../../base44/shared/statement.js';
+import {Link} from 'react-router-dom'
+import {useMemberLabels} from '@/components/member/labels'
+import { activity, walletUnits, cashText } from '../../../base44/shared/statement.js';
 import React, { useState, useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -75,6 +76,7 @@ function calcCostBasis(transactions = []) {
 
 export default function StockHoldings({ user, prices, onSymbolClick, transactions = [] }) {
   const ui = useUi();
+  const member=useMemberLabels()
   const [view, setView] = useState("overview"); // "overview" | "pnl"
 
   const balances = user?.wallet_balances || {};
@@ -158,6 +160,7 @@ export default function StockHoldings({ user, prices, onSymbolClick, transaction
           </div>
         </div>
 
+        {visibleHoldings.some(h=>!Number.isInteger(h.available))&&<Link to="/Account?section=fractions" className="inline-flex items-center min-h-11 text-sm font-bold text-teal-700">{member('fractions')} ↗</Link>}
         <p className="text-xs text-slate-500 mt-2">{ui("总数含冻结股，历史零股计入估值，精确数量见资产详情。盈亏按可用成交记录估算，汇总仅含有成本和报价的持仓。")}</p>
         {view === "pnl" && totalCost > 0 && (
           <motion.div
@@ -211,14 +214,14 @@ export default function StockHoldings({ user, prices, onSymbolClick, transaction
                 </div>
                 <p className="text-xs text-slate-500 truncate">{h.name}</p>
                 <div className="text-xs text-slate-600 mt-1">
-                  <span className="mr-2">{ui("可卖")} {walletUnits(h.available,h.symbol)}</span><span>{ui("总计")} <span title={String(h.shares)}>{walletUnits(h.shares,h.symbol)}</span>{!Number.isInteger(h.shares)&&<small>{ui("（另有历史零股）")}</small>} {ui("股")}</span>
+                  <span className="mr-2">{ui("可卖")} {walletUnits(h.available,h.symbol)}</span><span>{ui("总计")} <span className="tabular-nums break-all" title={String(h.shares)}>{walletUnits(h.shares,h.symbol)}</span> {ui("股")}</span>
                   {h.lockedShares>0&&<span className="text-xs text-amber-800 ml-1">{walletUnits(h.lockedShares,h.symbol)} {ui("锁定")}</span>}
                   {h.frozenShares > 0 && (
                     <span className="text-yellow-600 ml-1">({walletUnits(h.frozenShares,h.symbol)} {ui("冻结)")}</span>
                   )}
                 </div>
                 {h.marketValue !== null && (
-                  <p className="text-sm font-semibold text-blue-700 mt-0.5">${h.marketValue.toFixed(2)}</p>
+                  <p className="text-sm font-semibold text-blue-700 mt-0.5">${cashText(h.marketValue)}</p>
                 )}
                 {h.price && (
                   <p className="text-xs text-slate-400">@ ${h.price.toFixed(2)}</p>
@@ -229,10 +232,10 @@ export default function StockHoldings({ user, prices, onSymbolClick, transaction
         ) : (
           /* ── P&L Table ── */
           <div className="overflow-x-auto">
-            <table className="w-full text-xs">
+            <table className="w-full min-w-[610px] whitespace-nowrap text-xs tabular-nums">
               <thead>
                 <tr className="text-slate-400 border-b border-slate-100">
-                  <th className="text-left py-2 px-2 font-medium">{ui("股票")}</th>
+                  <th className="sticky left-0 bg-white text-left py-2 px-2 font-medium">{ui("股票")}</th>
                   <th className="text-right py-2 px-2 font-medium">{ui("持股总数")}</th>
                   <th className="text-right py-2 px-2 font-medium">{ui("均价成本")}</th>
                   <th className="text-right py-2 px-2 font-medium">{ui("市价")}</th>
@@ -250,12 +253,12 @@ export default function StockHoldings({ user, prices, onSymbolClick, transaction
                     tabIndex={0} onKeyDown={e=>{if(e.key==="Enter")onSymbolClick?.(h.symbol)}} onClick={() => onSymbolClick?.(h.symbol)}
                     className="border-b border-slate-50 hover:bg-blue-50 cursor-pointer transition-colors"
                   >
-                    <td className="py-2.5 px-2">
+                    <td className="sticky left-0 bg-white py-2.5 px-2 max-w-28 truncate">
                       <div className="font-bold text-slate-900">{h.symbol}</div>
                       <div className="text-slate-400 text-xs">{h.name}</div>
                     </td>
                     <td className="py-2.5 px-2 text-right text-slate-700 font-medium">
-                      <span title={String(h.shares)}>{walletUnits(h.shares,h.symbol)}</span>{!Number.isInteger(h.shares)&&<small>{ui("（另有历史零股）")}</small>}
+                      <span className="tabular-nums break-all" title={String(h.shares)}>{walletUnits(h.shares,h.symbol)}</span>
                       {h.lockedShares>0&&<span className="text-xs text-amber-800 ml-1">{walletUnits(h.lockedShares,h.symbol)} {ui("锁定")}</span>}
                   {h.frozenShares > 0 && (
                         <div className="text-xs text-yellow-600 font-normal">{walletUnits(h.frozenShares,h.symbol)} {ui("待成交")}</div>
@@ -273,7 +276,7 @@ export default function StockHoldings({ user, prices, onSymbolClick, transaction
                       )}
                     </td>
                     <td className="py-2.5 px-2 text-right text-slate-800 font-semibold">
-                      {h.marketValue !== null ? `$${h.marketValue.toFixed(2)}` : "—"}
+                      {h.marketValue !== null ? `$${cashText(h.marketValue)}` : "—"}
                     </td>
                     <td className="py-2.5 px-2 text-right">
                       {h.unrealizedPnl !== null ? (

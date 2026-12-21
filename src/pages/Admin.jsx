@@ -1,3 +1,4 @@
+import {MemberAdmin} from '@/components/member/MemberHub'
 import { useUi } from '@/components/common/LanguageProvider';
 import { useLanguage } from '@/components/common/LanguageProvider'
 import {Link as MarketLink} from 'react-router-dom'
@@ -291,7 +292,7 @@ export default function Admin() {
           <TabsContent value="reports"><AnalyticsReport /></TabsContent>
           <TabsContent value="statements"><StatementGenerator users={users} /></TabsContent>
           <TabsContent value="users"><UserManagement users={users} isLoading={isLoading} /></TabsContent>
-          <TabsContent value="system"><PaymentSettings settings={systemSettings} onUpdateSettings={updateSystemSettings} /></TabsContent>
+          <TabsContent value="system"><MemberAdmin settings={systemSettings} save={updateSystemSettings}/><PaymentSettings settings={systemSettings} onUpdateSettings={updateSystemSettings} /></TabsContent>
           <TabsContent value="recruitment">{adminUser?.role === 'admin' && <RecruitmentApplications adminId={adminUser.id} />}</TabsContent>
           <TabsContent value="compute-inquiries">{adminUser?.role === 'admin' && <ComputeInquiries adminId={adminUser.id} />}</TabsContent>
           <TabsContent value="token-listing">{adminUser?.role === 'admin' && <ListedTokensAdmin />}</TabsContent>

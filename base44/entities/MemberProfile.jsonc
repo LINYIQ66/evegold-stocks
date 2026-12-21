@@ -1,0 +1,22 @@
+{
+  "name": "MemberProfile",
+  "type": "object",
+  "properties": {
+    "owner": {
+      "type": "string"
+    },
+    "details": {
+      "type": "object"
+    }
+  },
+  "required": [
+    "owner",
+    "details"
+  ],
+  "rls": {
+    "read": false,
+    "create": false,
+    "update": false,
+    "delete": false
+  }
+}

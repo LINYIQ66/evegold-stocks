@@ -130,8 +130,9 @@ test('available fiat and USDT show only spendable cents, other assets retain the
 })
 
 test('wallet separates whole shares from existing fractional entitlements',()=>{
-  assert.equal(walletUnits(.9999,'MRNA'),'0')
-  assert.equal(walletUnits(16.62,'SPCX'),'16')
+  assert.equal(walletUnits(.9999,'MRNA'),'0.9999')
+  assert.equal(walletUnits(16.62,'SPCX'),'16.62')
+  assert.equal(walletUnits(.00000001,'QQQ'),'0.00000001')
   assert.equal(walletUnits(10,'MRNA'),'10')
   assert.equal(walletUnits(1.2345,'crypto_btc'),'1.2345')
 })

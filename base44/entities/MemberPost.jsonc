@@ -1,0 +1,44 @@
+{
+  "name": "MemberPost",
+  "type": "object",
+  "properties": {
+    "owner": {
+      "type": "string"
+    },
+    "alias": {
+      "type": "string"
+    },
+    "topic": {
+      "type": "string"
+    },
+    "body": {
+      "type": "string"
+    },
+    "parent": {
+      "type": "string"
+    },
+    "picture": {
+      "type": "string"
+    },
+    "state": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "published",
+        "removed"
+      ]
+    }
+  },
+  "required": [
+    "owner",
+    "alias",
+    "body",
+    "state"
+  ],
+  "rls": {
+    "read": false,
+    "create": false,
+    "update": false,
+    "delete": false
+  }
+}

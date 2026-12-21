@@ -253,7 +253,7 @@ export default function BalanceCards({ view, money, user, isLoading, prices, pri
           <button aria-label="EVE" onClick={onInfoClick}><Info size={16}/></button>
         </div>}
         {!rows.length&&!showEve&&<div className="py-8 text-center text-sm text-slate-500">{label('没有符合条件的资产','No matching assets')}</div>}
-        {rows.some(a=>a.isStock) && <p className="pt-3 text-xs text-slate-500">{label('股票仅按整股交易。历史零股仍计入估值，可在详情中查看。','Whole-share trading. Existing fractions are included in valuations and shown in details.')}</p>}
+        {rows.some(a=>a.isStock) && <p className="pt-3 text-xs text-slate-500">{label('历史零股可在会员中心查看。','Check legacy fractions in the member centre.','Lihat pecahan lama di pusat anggota.','Xem cổ phiếu lẻ tại trung tâm thành viên.','ดูเศษหุ้นเดิมในศูนย์สมาชิก')}</p>}
       </>}
     </section>
   )
