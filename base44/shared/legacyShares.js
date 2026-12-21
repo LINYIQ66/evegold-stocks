@@ -20,6 +20,22 @@ export function saleEnabled(settings){
 }
 
 export const legacyToleranceBps=50
+// A successful wallet write changes updated_date before any ledger rows are created.
+// Only close abandoned, unmodified reservations, never replay a trade.
+async function expireUnwritten(db,user,ticket){
+  if(!ticket?.id||ticket.account!==user.id||ticket.state!=='pending'||
+     !/^legacySell:[0-9a-f-]{36}$/.test(ticket.operation)||
+     !(Date.parse(ticket.created_date)<Date.now()-15*60000)||
+     !(Date.parse(ticket.version)<=Date.parse(ticket.created_date)))return false
+  const entries=await db.Transaction.filter({reference_id:ticket.id},'-created_date',1)
+  if(entries.length)return false
+  const accounts=await db.User.filter({email:user.email})
+  if(accounts.length!==1||accounts[0].id!==ticket.account||accounts[0].updated_date!==ticket.version)return false
+  const result=await db.WalletPosting.updateMany({id:ticket.id,account:user.id,state:'pending',version:ticket.version,operation:ticket.operation},
+    {$set:{state:'cancelled'}})
+  return result?.updated===1
+}
+
 export async function legacyOrder({db,user,body,price,postWallet,spread,feeRate}){
   const reject=(code='invalid')=>({success:false,code})
   const request=body.requestId
@@ -30,7 +46,7 @@ export async function legacyOrder({db,user,body,price,postWallet,spread,feeRate}
     const tickets=await db.WalletPosting.filter({account:user.id,operation},'-created_date',2)
     if(tickets.length!==1)return reject('review')
     const ticket=tickets[0]
-    if(ticket.state==='cancelled')return reject('notSold')
+    if(ticket.state==='cancelled'||await expireUnwritten(db,user,ticket))return reject('notSold')
     if(ticket.state!=='posted')return {...reject('review'),reference:ticket.id}
     const entries=await db.Transaction.filter({user_email:user.email,reference_id:ticket.id,status:'completed'},'created_date',32)
     const lines=entries.filter(r=>r.transaction_type==='swap'&&r.to_asset==='USD')
@@ -58,6 +74,12 @@ export async function legacyOrder({db,user,body,price,postWallet,spread,feeRate}
   for(const item of items){
     if(!available.some(r=>r.symbol===item?.symbol&&r.shares===item.shares))return reject('changed')
     if(!preview&&(!Number.isFinite(item.net)||item.net<=0))return reject()
+  }
+  if(preview){
+    const prior=await db.WalletPosting.filter({account:user.id,state:'pending'},'created_date',50)
+    for(const row of prior.filter(r=>r.operation?.startsWith('legacySell:'))){
+      if(!await expireUnwritten(db,user,row))return reject('openBatch')
+    }
   }
   const startedAt=Date.now()
   const lines=[]
@@ -90,7 +112,7 @@ export async function legacyOrder({db,user,body,price,postWallet,spread,feeRate}
   balances.usd=usd+total
   balances.eve=eve+reward
   if(!await checkEnabled())return reject('disabled')
-  // One conditional wallet update per batch. Incomplete ledger writes stay pending for review.
+  // One reserved wallet update per batch. Incomplete ledger writes stay pending for review.
   let ticket
   try{
     ticket=await postWallet(db,account,{wallet_balances:balances},operation||'legacySell:'+lines.map(r=>r.symbol).join(','),true)
@@ -106,7 +128,7 @@ export async function legacyOrder({db,user,body,price,postWallet,spread,feeRate}
     return {success:true,lines,total,reference:ticket.id}
   }catch(error){
     if(!ticket&&error?.notPosted)return reject('notSold')
-    console.error('legacySell',request,ticket?.id,ticket?'journal':'wallet',error?.response?.status||error?.name)
+    console.error('legacySell',request,ticket?.id,ticket?'journal':'wallet',error?.stage,error?.status||error?.response?.status||error?.name)
     return {success:false,review:true,code:'review',reference:ticket?.id}
   }
 }

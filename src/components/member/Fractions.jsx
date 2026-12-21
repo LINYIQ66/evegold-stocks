@@ -24,11 +24,13 @@ export default function Fractions({user,enabled,access,reload}){
   React.useEffect(()=>{
     if(!pendingId)return
     let stopped=false,timer,tries=0
+    const deadline=setTimeout(()=>{if(!stopped)setReceipt(prev=>prev?.review?{...prev,delayed:true}:prev)},30000)
     async function check(){
       try{
         const {data}=await executeStockTrade({action:'legacyStatus',requestId:pendingId})
         if(stopped)return
         if(data?.success||data?.code==='notSold'){
+          clearTimeout(deadline)
           try{sessionStorage.removeItem(storageKey)}catch{/* storage unavailable */}
           setReceipt(data.success?data:null)
           if(!data.success)warn(t('notSold'))
@@ -38,11 +40,10 @@ export default function Fractions({user,enabled,access,reload}){
         }
       }catch{/* Only retry the status read. */}
       if(stopped)return
-      if(++tries<10)timer=setTimeout(check,3000)
-      else setReceipt(prev=>({...prev,delayed:true}))
+      if(++tries<45)timer=setTimeout(check,tries<10?3000:30000)
     }
     timer=setTimeout(check,1200)
-    return ()=>{stopped=true;clearTimeout(timer)}
+    return ()=>{stopped=true;clearTimeout(timer);clearTimeout(deadline)}
   },[pendingId,storageKey])
   async function run(){
     if(lock.current||receipt||!enabled||!chosen.length)return
@@ -87,6 +88,7 @@ export default function Fractions({user,enabled,access,reload}){
 
     </div>}
     {!enabled&&<p role="status">{access===null?'…':t(access==='failed'?'failed':'disabled')}</p>}
+    {error&&<p role="alert">{error}</p>}
     {!rows.length?<p>{t('noneAvailable')}</p>:<>
       {!quote&&<div className="mc-line"><button disabled={!enabled||busy} onClick={()=>select(selected.length?[]:rows.slice(0,30).map(r=>r.symbol))}>{t(selected.length?'clear':'all')}</button><small>{chosen.length} · {t('limit')}</small></div>}
       <div className="mc-lots">{(quote?.lines||rows).map(r=><label key={r.symbol}>
@@ -98,7 +100,6 @@ export default function Fractions({user,enabled,access,reload}){
       {quote&&<div className="mc-total"><p>{t('fee')} · {cashText(quote.lines.reduce((a,r)=>a+r.fee,0))} USD</p>
         <b>{t('net')} · {cashText(quote.total)} USD</b>
 </div>}
-      {error&&<p role="alert">{error}</p>}
       {enabled&&(quote||chosen.length>0)&&<div className="mc-line">
         {quote&&<button disabled={busy} onClick={()=>setQuote(null)}>{t('cancel')}</button>}
         <button className="mc-main" disabled={busy||!chosen.length} onClick={run}>{busy?'…':t(quote?'confirm':'preview')}</button>

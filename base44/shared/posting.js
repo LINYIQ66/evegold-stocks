@@ -21,12 +21,24 @@ export async function postWallet(db, account, patch, operation, conditional=fals
     await WalletPosting.update(ticket.id,{state:'cancelled'})
     throw Object.assign(Error('Wallet busy or changed'),{notPosted:true})
   }
-  if(conditional){
-    const result=await User.updateMany({id,updated_date:version},{$set:patch})
-    if(batch&&result?.updated===0&&result.success===true){
+  if(batch){
+    // Same single-account API as regular stock trades. Recheck the reservation,
+    // account snapshot and exact available balances immediately before writing.
+    const latest=await User.get(id)
+    const before=account.wallet_balances
+    const current=latest?.wallet_balances
+    if(latest?.id!==id||latest.updated_date!==version||latest.email!==account.email||
+       latest.kyc_status!=='approved'||latest.account_status!==account.account_status||
+       !current||Object.keys(before).length!==Object.keys(current).length||
+       Object.keys(before).some(k=>current[k]!==before[k])||
+       !(Date.now()-Date.parse(ticket.created_date)<60000)){
       await WalletPosting.update(ticket.id,{state:'cancelled'})
-      throw Object.assign(Error('Wallet version changed'),{notPosted:true})
+      throw Object.assign(Error('Wallet changed'),{notPosted:true})
     }
+    try{await User.update(id,patch)}
+    catch(error){throw Object.assign(error,{stage:'single-account'})}
+  }else if(conditional){
+    const result=await User.updateMany({id,updated_date:version},{$set:patch})
     if(result?.updated!==1)throw Error('Wallet version changed')
   }else await User.update(id,patch)
   const [saved]=await User.filter({email:account.email})

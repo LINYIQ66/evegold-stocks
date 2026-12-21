@@ -11,7 +11,7 @@ function collection(){
   const matches=(r,q)=>Object.entries(q).every(([k,v])=>v?.$in?v.$in.includes(r[k]):r[k]===v)
   return {rows, bulkCreate(data){return data.map(r=>this.create(r))}, get:id=>rows.find(r=>r.id===id),
     create:data=>{const row={...data,id:String(rows.length+1),created_date:new Date().toISOString(),updated_date:'v1'};rows.push(row);return row},
-    update:(id,data)=>Object.assign(rows.find(r=>r.id===id),data),
+    update:(id,data)=>Object.assign(rows.find(r=>r.id===id),data,{updated_date:"v2"}),
     updateMany:(q,patch)=>{const set=rows.filter(r=>matches(r,q));set.forEach(r=>Object.assign(r,patch.$set,{updated_date:'v2'}));return {updated:set.length}},
     filter:(q,sort,n=100,offset=0)=>structuredClone(rows.filter(r=>matches(r,q)).slice(offset,n+offset))}
 }
@@ -178,15 +178,46 @@ test('old stake does not block a newer sale, receipt recovery is read-only and o
   assert.equal((await run(status)).success,false)
   assert.equal(db.Transaction.rows.length,4)
 })
-test('current reservations and confirmed zero writes never report a credit',async()=>{
+test('current reservations and concurrent wallet changes never report a credit',async()=>{
   for(const blocked of [true,false]){
     const {db,user,run}=sale()
     if(blocked)db.WalletPosting.create({account:user.id,operation:'stake:test',version:'v1',state:'pending'})
-    else db.User.updateMany=()=>({success:true,updated:0})
+    else db.User.get=()=>({...user,wallet_balances:{...user.wallet_balances,usd:9}})
     const {lines}=await run()
     assert.equal((await run({action:'legacySell',items:lines})).code,'notSold')
     assert.equal(db.WalletPosting.rows.at(-1).state,'cancelled')
     assert.equal(db.Transaction.rows.length,0)
     assert.equal(user.wallet_balances.usd,3.5)
   }
+})
+
+test('expired unmodified reservations close without selling, ambiguous ones stay pending',async()=>{
+  for(const mode of ['unchanged','newer','journal','recent']){
+    const {db,user,run}=sale()
+    const requestId='10000000-1234-4321-8888-123456789012'
+    const version='2025-01-01T00:00:00Z'
+    user.updated_date=mode==='newer'?'2025-01-03T00:00:00Z':version
+    const ticket=db.WalletPosting.create({operation:'legacySell:'+requestId,account:user.id,version,state:'pending'})
+    if(mode!=='recent')ticket.created_date='2025-01-02T00:00:00Z'
+    if(mode==='journal')db.Transaction.create({reference_id:ticket.id})
+    const result=await run({action:'legacyStatus',requestId})
+    assert.equal(result.code,mode==='unchanged'?'notSold':'review')
+    assert.equal(ticket.state,mode==='unchanged'?'cancelled':'pending')
+    assert.equal(user.wallet_balances.usd,3.5)
+    assert.equal(user.wallet_balances.tsm,2.5)
+  }
+})
+test('single user settlement never retries an uncertain write or cancels a credited wallet',async()=>{
+  const {db,user,run}=sale()
+  const {lines}=await run()
+  const requestId='20000000-1234-4321-8888-123456789012'
+  let calls=0
+  const apply=db.User.update
+  db.User.updateMany=()=>assert.fail('bulk user write')
+  db.User.update=(id,patch)=>{calls++;apply(id,patch);throw Error('lost response')}
+  assert.equal((await run({action:'legacySell',requestId,items:lines})).review,true)
+  assert.equal((await run({action:'legacyStatus',requestId})).success,false)
+  assert.equal(calls,1)
+  assert.ok(user.wallet_balances.usd>3.5)
+  assert.equal(db.WalletPosting.rows[0].state,'pending')
 })
