@@ -10,7 +10,7 @@ import {liveFx,bookFx,fxSymbols} from '../base44/shared/fxFeed.js'
 import {freshFx,currentPrices,providerFx,fxKeys,swapQuote} from '../base44/shared/forex.js'
 import {postWallet} from '../base44/shared/posting.js'
 
-function fixture(name,initial={},fx={}) {
+function fixture(name,initial={},fx={},secondary={}) {
   let revision=1
   let user={id:'u',email:'test@example.test',updated_date:'v1',wallet_balances:{usd:5550.98,usdt:100,crwv:3,gold:1,sgd:100,...initial}}
   const table=()=>{
@@ -29,7 +29,7 @@ function fixture(name,initial={},fx={}) {
   const load=(name)=>{
     const c={liveFx,bookFx,fxSymbols,Response,AbortSignal,freshFx,currentPrices,providerFx,fxKeys,swapQuote,console,wholeShareBuy,budgetBuy,kind,secrets:{get:()=>'fixture'},postWallet,useAveBudget:()=>{},createClientFromRequest:()=>({auth:{me:()=>({...user,role:name==="executeLimitOrders"?"admin":"user"})},asServiceRole:{entities:db}}),
       Deno:{serve:fn=>{c.handler=fn},env:{get:()=>'fixture'}},
-      fetch:async url=>({ok:true,json:async()=>url.includes('alpaca')?{trades:{MRNA:{p:247.56},SPCX:{p:151.21}}}:url.includes('metalprice')?{success:true,rates:{XAU:1/4000}}:url.includes('exchangerate')?
+      fetch:async url=>({ok:true,json:async()=>url.includes('alpaca')?{trades:{MRNA:{p:247.56},SPCX:{p:151.21}}}:url.includes('metalprice')?{success:true,rates:{XAU:1/4000},...secondary}:url.includes('exchangerate')?
         {result:'success',base_code:'USD',time_last_update_unix:Date.now()/1000,conversion_rates:{SGD:1.3},...fx}:{data:{39478:{quote:{USD:{price:73.36}}},39471:{quote:{USD:{price:266.592385/1.003}}},39497:{quote:{USD:{price:54.15}}}}}})}
     const src=readFileSync(new URL('../base44/functions/'+name+'/entry.ts',import.meta.url),'utf8')
     vm.runInNewContext(transformSync(src.replace(/^import .*$/gm,'').replace('export default async function','handler=async function'),{loader:'ts'}).code,c)
@@ -330,4 +330,19 @@ test('gold purchases divide by the ask and sales multiply by the bid',async()=>{
     assert.equal(result.netAmount,o.net)
     assert.ok(Math.abs(result.netAmount-(buy?1:3988))<1e-9)
   }
+})
+
+test('fresh secondary executes AUD to CNH when the primary has a daily accounting rate only',async()=>{
+  const timestamp=Math.floor(Date.now()/1000)-300
+  const f=fixture('executeSwap',{aud:300000},{time_last_update_unix:timestamp-7200},
+    {base:'USD',timestamp,rates:{AUD:1.55,CNY:6.7}})
+  const result=await f.run({fromAsset:'AUD',toAsset:'CNH',amount:300000})
+  assert.equal(result.success,true)
+  assert.equal(f.balances().aud,0)
+  assert.ok(Math.abs(f.balances().cnh-300000*6.7/1.55*.997)<1e-8)
+  const [tx]=f.db.Transaction.rows
+  assert.equal(tx.fx_source,'MetalpriceAPI')
+  assert.equal(Date.parse(tx.fx_as_of),timestamp*1000)
+  assert.equal(tx.status,'completed')
+  assert.equal(f.db.WalletPosting.rows[0].state,'posted')
 })

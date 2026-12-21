@@ -1,5 +1,7 @@
 import CurrencyMark from '@/components/wallet/CurrencyMark'
-import { useUi } from '@/components/common/LanguageProvider';
+import { base44 } from '@/api/base44Client'
+import { fxKeys } from '../../../base44/shared/forex.js'
+import { useLanguage } from '@/components/common/LanguageProvider';
 import {cashBalance,positions,availableQuantity,quantity} from '../../../base44/shared/statement.js';
 import React, { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -11,8 +13,43 @@ import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PlusCircle, MinusCircle, Search, DollarSign, Lock, Wallet } from "lucide-react";
 
+function FundingMark({asset,amount}){
+  const {copy,locale}=useLanguage()
+  const [mark,setMark]=useState(null)
+  const [loading,setLoading]=useState(false)
+  const [failed,setFailed]=useState(false)
+  const check=async()=>{
+    setLoading(true)
+    setMark(null)
+    setFailed(false)
+    try{
+      const {data}=await base44.functions.invoke('getMetalPrices',{bookAsset:asset})
+      const book=data?.book
+      if(!data?.success||book?.asset!==asset||!(book.rate>0)||!Number.isFinite(book.rate))throw Error()
+      setMark(book)
+    }catch{setFailed(true)}finally{setLoading(false)}
+  }
+  const total=Number(amount)*mark?.rate
+  return <div className="rounded-xl bg-slate-50 border p-3 text-sm text-slate-700 space-y-1">
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <strong>{asset.toUpperCase()} · {copy('按原币入账','Posted in original currency','Dibukukan dalam mata uang asal','Ghi sổ theo nguyên tệ','บันทึกตามสกุลเงินเดิม')}</strong>
+      <Button type="button" variant="outline" size="sm" disabled={loading} onClick={check}>
+        {loading?'…':copy('预查记账汇率','Preview book rate','Cek kurs pembukuan','Xem tỷ giá ghi sổ','ตรวจสอบอัตราบัญชี')}
+      </Button>
+    </div>
+    <div aria-live="polite" className="text-xs leading-5 tabular-nums">
+      {failed&&copy('暂时查不到汇率，请稍后重试。','Rate unavailable. Please retry.','Kurs tidak tersedia. Coba lagi.','Chưa có tỷ giá. Vui lòng thử lại.','ไม่มีอัตรา โปรดลองอีกครั้ง')}
+      {mark&&<>
+        <p>1 {asset.toUpperCase()} = {mark.rate.toFixed(8)} USD · {mark.source} · {mark.asOf}</p>
+        {Number.isFinite(total)&&total>0&&<p>≈ {total.toLocaleString(locale,{minimumFractionDigits:2,maximumFractionDigits:2})} USD</p>}
+        <p>{copy('美元折算仅用于报表，提交时重新核价。','USD is for reporting only. Rechecked at posting.','USD hanya untuk laporan. Kurs dicek saat dibukukan.','USD chỉ dùng cho báo cáo. Kiểm tra lại khi ghi sổ.','USD ใช้สำหรับรายงานเท่านั้น ตรวจสอบอีกครั้งเมื่อบันทึก')}</p>
+      </>}
+    </div>
+  </div>
+}
+
 export default function FundManagement({ users, onAddFunds, onDeductFunds, isLoading }) {
-  const ui = useUi();
+  const {ui} = useLanguage();
   const formatSummary = ([email,target,action,value,currency]) => [email,ui(target),ui(action),value,currency].join(' · ');
   const [selectedUser, setSelectedUser] = useState("");
   const [amount, setAmount] = useState("");
@@ -179,6 +216,7 @@ export default function FundManagement({ users, onAddFunds, onDeductFunds, isLoa
             </div>
           </div>
 
+          {fxKeys.includes(asset)&&<FundingMark key={asset} asset={asset} amount={amount}/>}
           <div>
             <Label>{ui("Balance Type")}</Label>
             <Select value={balanceType} onValueChange={setBalanceType}>
