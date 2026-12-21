@@ -29,6 +29,7 @@
       "default": "active"
     },
     "verification_audit": {"type":"string"},
+    "opening_transaction": {"type":"string"},
     "opening_posting": {"type":"string"},
     "closing_posting": {"type":"string"},
     "end_date": {"type":"string","format":"date-time"},

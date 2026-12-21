@@ -5,7 +5,7 @@ import {useLanguage} from '@/components/common/LanguageProvider'
 import {AssetBadge,unit,usd} from './StakeForm'
 import {Clock3,ShieldCheck} from 'lucide-react'
 
-function LockCheck({id,asset}){
+function LockCheck({id,asset,children}){
   const {copy:c,locale}=useLanguage()
   const [report,set]=useState(null)
   const inspect=async()=>{
@@ -19,8 +19,8 @@ function LockCheck({id,asset}){
       c('需人工核对流水','Manual review needed','Perlu verifikasi','Cần kiểm tra','ต้องตรวจสอบ'):
       <>{c('该资产锁仓 / 质押本金 / 借款抵押','Locked / stakes / collateral','Terkunci / staking / agunan','Khóa / gốc / thế chấp','ยอดล็อก / เงินต้น / หลักประกัน')} · {asset}<br/>
       {[report.locked,report.principal,report.reserved].map(n=>unit(n,locale)).join(' / ')}<br/>
-      {!report.covered&&<p>{c('锁仓缺口','Shortfall','Kekurangan','Thiếu','ขาด')} · {unit(report.principal+report.reserved-report.locked,locale)} {asset}</p>}
-      {report.covered?c('数量充足，待核验原始凭证','Sufficient lock. Evidence required.','Cukup. Perlu bukti.','Đủ. Cần chứng từ.','เพียงพอ รอหลักฐาน'):c('锁仓不足，请核对流水','Insufficient lock. Check records.','Saldo terkunci kurang.','Không đủ.','ไม่เพียงพอ')}</>}
+      {!report.covered&&<p>{c('该资产总缺口','Total shortfall','Kekurangan','Thiếu','ขาด')} · {unit(report.principal+report.reserved-report.locked,locale)} {asset}</p>}
+      {report.canRelease?children:report.canVerify?c('本笔锁仓数量匹配，待核验原始凭证','Sufficient lock. Evidence required.','Cukup. Perlu bukti.','Đủ. Cần chứng từ.','เพียงพอ รอหลักฐาน'):c('本笔暂无可匹配的锁仓，请核对流水','Insufficient lock. Check records.','Saldo terkunci kurang.','Không đủ.','ไม่เพียงพอ')}</>}
     </div>}
   </>
 }
@@ -57,8 +57,13 @@ export default function ActiveStakes({rows,now,prices,busy,submit,tickets}){
         verified?<button className="st-release" disabled={busy||!price||reward===null}
           onClick={()=>submit('claim',{stakeId:s.id},release+' · '+unit(s.amount,locale)+' + ≈ '+unit(reward,locale)+' '+s.asset)}>
           <ShieldCheck size={16}/>{price?release:c('等待报价','Awaiting quote','Menunggu harga','Chờ giá','รอราคา')}</button>:
-        <div className="st-warning"><p>{c('历史质押待核对锁仓。保留原起息日，核验通过后可解押。','Legacy lock needs review. The original start date is retained.','Periksa kunci lama. Tanggal awal tetap.','Cần xác minh khoản cũ. Giữ ngày bắt đầu.','ต้องตรวจสอบรายการเดิม โดยคงวันเริ่มต้นเดิม')}</p>
-          <LockCheck id={s.id} asset={s.asset}/>
+        <div className="st-warning"><p>{c('历史质押按笔核验，原起息日保留。凭证核实后可单独解押。','Legacy lock needs review. The original start date is retained.','Periksa kunci lama. Tanggal awal tetap.','Cần xác minh khoản cũ. Giữ ngày bắt đầu.','ต้องตรวจสอบรายการเดิม โดยคงวันเริ่มต้นเดิม')}</p>
+          <LockCheck id={s.id} asset={s.asset}>
+            <button className="st-release" disabled={busy||!price||reward===null}
+              onClick={()=>submit('claim',{stakeId:s.id,confirmLegacy:true},release+' · '+unit(s.amount,locale)+' + ≈ '+unit(reward,locale)+' '+s.asset)}>
+              {price?release:c('等待报价','Awaiting quote','Menunggu harga','Chờ giá','รอราคา')}
+            </button>
+          </LockCheck>
           <button disabled={busy||requested} onClick={()=>submit('ticket',{stakeId:s.id},request+' · '+s.id)}>
           {requested?c('已提交核对','Review requested','Diajukan','Đã gửi','ส่งแล้ว'):request}</button>
         </div>}

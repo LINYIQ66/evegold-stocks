@@ -33,7 +33,9 @@ export default function StakeReview({email}){
       {detail?.id===s.id&&<div className="space-y-2 mt-2">
         <p>{c('锁仓 / 质押本金 / 借款抵押','Locked / stakes / collateral','Terkunci / staking / agunan','Khóa / gốc / thế chấp','ยอดล็อก / เงินต้น / หลักประกัน')}</p>
         <b>{detail.report.locked} / {detail.report.principal} / {detail.report.reserved} {s.asset}</b>
-        {detail.report.covered?<>
+        <p>{c('已核验本金 / 未分配锁仓','Verified / unassigned','Terverifikasi / tersisa','Đã xác minh / còn lại','ตรวจสอบแล้ว / คงเหลือ')} · {detail.report.verified} / {detail.report.available} {s.asset}</p>
+        {detail.report.canVerify?<>
+          {!detail.report.covered&&<p className="text-amber-800">{c('仅本笔与剩余锁仓匹配，仍须核实原始凭证。','Only this amount matches. Verify the original evidence.','Jumlah cocok. Periksa bukti asli.','Kiểm tra chứng từ gốc.','ตรวจสอบหลักฐานเดิม')}</p>}
           <p>{c('请核实原始扣款、未兑付及锁仓归属。核验后客户可解押领取本息。','Verify debit, no prior payout and lock ownership before enabling release.','Verifikasi debit, kepemilikan dan belum dibayar.','Xác minh ghi nợ, chưa trả và quyền sở hữu.','ตรวจสอบการหักเงิน เจ้าของ และยังไม่จ่าย')}</p>
           <input className="border rounded w-full p-2" placeholder={c('原始凭证编号与核对依据','Evidence and ledger reference','Bukti dan referensi','Chứng từ','หลักฐาน')} value={proof} onChange={e=>edit(e.target.value)} maxLength={250}/>
           <button disabled={busy||proof.trim().length<8} className="rounded-lg bg-teal-800 p-2 text-white disabled:opacity-40" onClick={()=>run(s,true)}>{c('确认锁仓已核实','Confirm verified lock','Konfirmasi','Xác nhận','ยืนยัน')}</button>

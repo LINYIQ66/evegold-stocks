@@ -74,3 +74,42 @@ test('invalid quantity, unsupported plan and missing version cannot post',async(
   }
   assert.equal(db.Stake.rows.length,0)
 })
+
+function historic(){
+  const f=fixture()
+  const {db,user}=f
+  for(const amount of [9.21864123,7.532401300942507])db.Stake.create({amount,status:'active',user_email:user.email,asset:'GOLD',apr:4.5,start_date:'2025-08-20'})
+  db.Loan.create({created_by_id:user.id,status:'active',collateral_asset:'GOLD',collateral_amount:16.725111499999997})
+  user.locked_balances.gold=16.725111499999997+7.532401300942507
+  return f
+}
+test('only the individually backed historic position can be verified and released',async()=>{
+  const {db,user,run}=historic()
+  const proof={version:'v',stakeVersion:'v',proof:'checked original debit and client receipt'}
+  assert.equal((await run('verifyStake',proof,admin)).success,false)
+  assert.equal((await run('inspectStake',{stakeId:'1'})).report.canVerify,true)
+  assert.equal((await run('claim',{stakeId:'1',confirmLegacy:true})).success,false)
+  assert.equal((await run('verifyStake',{...proof,stakeId:'1'},admin)).success,true)
+  assert.equal((await run('claim',{stakeId:'1'},admin)).success,false)
+  assert.equal((await run('claim',{stakeId:'1'})).success,true)
+  assert.ok(user.locked_balances.gold>=16.725111499999997)
+  assert.equal(db.Stake.rows[0].status,'active')
+  assert.equal((await run('claim',{confirmLegacy:true})).success,false)
+})
+test('matched original journal permits owner release, invalid or duplicate evidence cannot',async()=>{
+  for(const variation of ['complete','foreign','wrongAmount','duplicate','paid','ambiguous','underfunded']){
+    const {db,user,run}=historic()
+    const tx={user_email:user.email,transaction_type:'staking',reference_id:'1',from_asset:'GOLD',
+      native_amount:db.Stake.rows[1].amount,status:'completed'}
+    if(variation==='foreign')tx.user_email='other@example.test'
+    if(variation==='wrongAmount')tx.native_amount=10
+    if(variation==='duplicate')db.Transaction.create(tx)
+    if(variation==='paid')db.Transaction.create({...tx,transaction_type:'unstaking'})
+    if(variation==='ambiguous')db.Stake.create({...db.Stake.rows[1]})
+    if(variation==='underfunded')user.locked_balances.gold-=0.00000001
+    db.Transaction.create(tx)
+    const answer=await run('claim',{stakeId:'1',confirmLegacy:true})
+    assert.equal(answer.success,variation==='complete',variation)
+    assert.equal(db.WalletPosting.rows.length,variation==='complete'?1:0)
+  }
+})
