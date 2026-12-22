@@ -67,7 +67,12 @@ export default async function(req) {
     const currency=loan.currency ?? 'USD'
     const cash=cashKey(currency)
     const key=keyFor(loan.group,loan.symbol)
-    const posting=await postWallet(client.asServiceRole.entities,account,next,'credit:'+loan.id)
+    const posting=await postWallet(client.asServiceRole.entities,account,next,'credit:'+loan.id).catch(async error=>{
+      if(!error?.notPosted)throw error
+      await SecuredLoan.update(loan.id,repay ? {status:'active',settlement:0} : {status:'cancelled'})
+      return null
+    })
+    if(!posting)return fail('已有其他操作或余额已变化，请刷新')
     const [posted]=await User.filter({email:me.email})
     if (posted?.id !== account.id || posted.wallet_balances?.[cash] !== next.wallet_balances[cash] ||
         posted.wallet_balances?.[key] !== next.wallet_balances[key] ||

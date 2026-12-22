@@ -137,7 +137,13 @@ export async function stakeOperation(client,actor,body,mode){
         {$set:{status:'processing_review',...(evidence?{ledger_verified:true,opening_transaction:evidence}:{})}})
       requireValid(claimed.updated===1)
     }
-    const posting=await postWallet(db,account,{wallet_balances:wallet,locked_balances:locked},mode+':'+row.id,true)
+    const posting=await postWallet(db,account,{wallet_balances:wallet,locked_balances:locked},mode+':'+row.id,true).catch(async error=>{
+      if(!error?.notPosted)throw error
+      // No funds moved: withdraw the new stake, or keep the existing one claimable.
+      await db.Stake.update(row.id,{status:opening?'cancelled':'active'})
+      started=false
+      throw Error('refresh')
+    })
     for(const [type,n] of opening?[['staking',units]]:[['unstaking',units],['staking_reward',reward]]){
       if(!n)continue
       const receipt=await db.Transaction.create({user_email:email,transaction_type:type,asset:key.toUpperCase(),

@@ -24,16 +24,30 @@
       "enum": [
         "active",
         "unstaked",
-        "processing_review"
+        "processing_review",
+        "cancelled"
       ],
       "default": "active"
     },
-    "verification_audit": {"type":"string"},
-    "opening_transaction": {"type":"string"},
-    "opening_posting": {"type":"string"},
-    "closing_posting": {"type":"string"},
-    "end_date": {"type":"string","format":"date-time"},
-    "reward_paid": {"type":"number"},
+    "verification_audit": {
+      "type": "string"
+    },
+    "opening_transaction": {
+      "type": "string"
+    },
+    "opening_posting": {
+      "type": "string"
+    },
+    "closing_posting": {
+      "type": "string"
+    },
+    "end_date": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "reward_paid": {
+      "type": "number"
+    },
     "ledger_verified": {
       "type": "boolean"
     }

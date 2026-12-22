@@ -32,7 +32,8 @@
         "active",
         "repaid",
         "liquidated",
-        "processing_review"
+        "processing_review",
+        "cancelled"
       ],
       "default": "active"
     },

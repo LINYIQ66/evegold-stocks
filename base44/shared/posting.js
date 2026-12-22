@@ -3,8 +3,10 @@ export async function postWallet(db, account, patch, operation, conditional=fals
   const {User, WalletPosting} = db
   const {id,updated_date:version} = account
   if (!id || !version) throw Error('Missing wallet version')
-  for (const balances of Object.values(patch)) {
-    if (Object.values(balances).some(v=>v!=null && (!Number.isFinite(v)||v<0))) throw Error('Invalid balances')
+  // Scalar fields (such as the last interest day) settle in the same write as the balances.
+  const maps=Object.entries(patch).filter(([,value])=>value&&typeof value==='object')
+  for (const [,balances] of maps) {
+    if (Object.values(balances).some(v=>v!=null && (!Number.isFinite(v)||v<0))) throw Object.assign(Error('Invalid balances'),{notPosted:true})
   }
   const query={account:id,state:'pending'}
   const ticket=await WalletPosting.create({...query,version,operation})
@@ -58,7 +60,8 @@ export async function postWallet(db, account, patch, operation, conditional=fals
   }else await User.update(id,patch) // The platform rejects bulk User updates (405).
   const [saved]=await User.filter({email:account.email})
   if (saved?.id!==id || !saved.updated_date || saved.updated_date===version) throw Error('Unconfirmed version')
-  for (const [field,balances] of Object.entries(patch)) {
+  if (Object.entries(patch).some(([field,value])=>typeof value!=='object'&&saved[field]!==value)) throw Error('Unconfirmed field')
+  for (const [field,balances] of maps) {
     for (const [key,value] of Object.entries(balances)) {
       if (value!=null && saved[field]?.[key]!==value) throw Error('Unconfirmed balance')
     }

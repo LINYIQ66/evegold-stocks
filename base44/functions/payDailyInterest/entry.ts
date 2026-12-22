@@ -1,4 +1,5 @@
-import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
+import { postWallet } from '../../shared/posting.js'
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.67';
 
 // 4% annual interest, paid daily
 const ANNUAL_RATE = 0.04;
@@ -27,6 +28,7 @@ Deno.serve(async (req) => {
     let totalInterestPaid = 0;
     let usersPaid = 0;
     const records = [];
+    const skipped = [];
 
     const today = new Date().toISOString().slice(0,10);
     for (const user of allUsers) {
@@ -60,15 +62,16 @@ Deno.serve(async (req) => {
         newBalances.usdt = (balances.usdt || 0) + interestUsdt;
       }
 
-      const claim = await base44.asServiceRole.entities.User.updateMany(
-        {id:user.id,updated_date:user.updated_date},
-        {$set:{wallet_balances:newBalances,last_interest_day:today}});
-      if (claim.updated !== 1) continue;
+      // The paid day is saved together with the balance, so a rerun never pays twice.
+      // One busy or failed account must not stop everyone else's interest.
+      try {
+      const posting = await postWallet(base44.asServiceRole.entities, user,
+        {wallet_balances:newBalances,last_interest_day:today}, 'interest:'+today);
 
       // Create transaction record for USD interest
       if (interestUsd >= 0.01) {
         await base44.asServiceRole.entities.Transaction.create({
-          transaction_type: "interest",
+          transaction_type: "interest", reference_id: posting.id,
           user_email: user.email,
           asset: "USD",
           amount_usd: interestUsd,
@@ -82,7 +85,7 @@ Deno.serve(async (req) => {
       // Create transaction record for USDT interest
       if (interestUsdt >= 0.01) {
         await base44.asServiceRole.entities.Transaction.create({
-          transaction_type: "interest",
+          transaction_type: "interest", reference_id: posting.id,
           user_email: user.email,
           asset: "USDT",
           amount_usd: interestUsdt,
@@ -93,18 +96,25 @@ Deno.serve(async (req) => {
         records.push({ email: user.email, asset: 'USDT', amount: interestUsdt, principal: usdtAvailable });
       }
 
+      await posting.finish();
       usersPaid++;
+      } catch (error) {
+        console.error('interest', user.id, error.message);
+        skipped.push({ email: user.email, review: !error?.notPosted });
+      }
     }
 
+    // A non-success status keeps skipped accounts visible in the run history.
     return Response.json({
-      success: true,
+      success: skipped.length === 0,
+      skipped,
       usersPaid,
       totalInterestPaid: totalInterestPaid.toFixed(4),
       totalRecords: records.length,
       records: records.slice(0, 50),
       rate: `${(ANNUAL_RATE * 100).toFixed(1)}% APY / 365 days`,
       timestamp: new Date().toISOString()
-    });
+    }, { status: skipped.length ? 500 : 200 });
   } catch (error) {
     console.error('Error paying daily interest:', error);
     return Response.json({ success: false, error: 'Service unavailable. Please check status before retrying.' }, { status: 500 });

@@ -23,7 +23,7 @@ export default function Staking(){
       if(!user?.email)throw Error()
       const owner={user_email:user.email}
       const [rows,metal,crypto,tickets]=await Promise.all([
-        Stake.filter(owner,'-created_date',500),getMetalPrices().catch(()=>null),getCryptoPrices({}).catch(()=>null),
+        Stake.filter({...owner,status:{$in:['active','processing_review','unstaked']}},'-created_date',500),getMetalPrices().catch(()=>null),getCryptoPrices({}).catch(()=>null),
         SupportTicket.filter({...owner,status:{$in:['Open','In Progress']}},'-created_date',500).catch(()=>[])
       ])
       if(rows.length===500){

@@ -180,7 +180,8 @@ test('SGD fund request posts once with a linked receipt, rejection leaves wallet
 function fixture(actor, metalSource='spot'){
   const records={wallet_balances:{gold:4,usd:150},locked_balances:{},updated_date:'one',id:'1',email:'a@example.test'}
   const updates=[]
-  const admin={User:{filter:()=>[records],updateMany:async(q,change)=>{updates.push(change.$set);Object.assign(records,change.$set,{updated_date:'two'});return {updated:1}}},
+  const admin={User:{filter:()=>[records],updateMany:async()=>{throw Error('Bulk user update not allowed')},
+      update:async(id,patch)=>{updates.push(patch);Object.assign(records,patch,{updated_date:'two'})}},
     FundRequest:{get:()=>({created_by:'b@example.test',user_email:records.email,status:'pending'})},
     Loan:{filter:()=>[]},SecuredLoan:{filter:()=>[]},WalletPosting:{create:()=>({id:'ticket'}),filter:()=>[{id:'ticket'}],update:()=>{}},Stake:{filter:()=>[],create:data=>({...data,id:'s'}),update:()=>{},get:()=>({status:'active',ledger_verified:true,opening_posting:'ticket'})},Transaction:{create:()=>({id:'t'})}}
   const sdk={auth:{me:async()=>actor},asServiceRole:{entities:admin},functions:{invoke:async()=>({data:{success:true,metalSource,prices:{gold:2000}}})}}

@@ -101,11 +101,12 @@ export default async function(req) {
       check(result.updated===1,'记录已变更，请刷新')
       started = true
     }
-    const save = async () => {
-      const result = await db.User.updateMany({id:account.id,updated_date:account.updated_date},
-        {$set:{wallet_balances:wallet,locked_balances:locked}})
-      check(result.updated===1,'账户已变化，请刷新')
-    }
+    // Same reservation and readback as trading. Undo the paperwork only when no funds moved.
+    const save = (operation,undo) => postWallet(db,account,{wallet_balances:wallet,locked_balances:locked},operation)
+      .catch(async error=>{
+        if(error?.notPosted)await undo()
+        throw error
+      })
     const log = (type,asset,usd,description,extra={}) => db.Transaction.create({
       transaction_type:type,user_email:email,status:'completed',from_asset:asset.toUpperCase(),amount_usd:usd,description,...extra
     })
@@ -169,7 +170,10 @@ export default async function(req) {
       let posting,tx
       if(approved){
         // Share the same reservation and balance readback as trading and lending.
-        posting=await postWallet(db,account,{[field]:balances},operation)
+        posting=await postWallet(db,account,{[field]:balances},operation).catch(async error=>{
+          if(error?.notPosted&&!adjustment)await db.FundRequest.update(id,{status:'pending'})
+          throw error
+        })
         const description=adjustment?'Admin '+action+' '+balanceType:'Approved '+id
         tx=await log(type,key,usd,description,{asset:symbol,native_amount:amount,reference_id:reference,
           fee_usd:0,...(mark?{exchange_rate:rate,fx_source:mark.source,fx_as_of:mark.asOf}:{}),...(credit?{to_asset:symbol}:{})})
@@ -242,12 +246,17 @@ export default async function(req) {
       const costs={total_cost_gold:key==='gold'?cost:0,total_cost_silver:key==='silver'?cost:0}
       const order=await db.PhysicalRedemption.create({...costs,user_email:email,product_id:id,product_name:product.name,
         quantity:qty,delivery_address:account.residential_address,status:'processing_review'})
-      await save()
-      await log('physical_redemption',key,0,order.id,costs)
+      const posting=await save('redeem:'+order.id,async()=>{
+        await db.PhysicalRedemption.update(order.id,{status:'cancelled'})
+        await db.PhysicalProduct.updateMany({id},{$inc:{stock_quantity:qty}})
+      })
+      await log('physical_redemption',key,0,order.id,{...costs,reference_id:posting.id})
       await db.PhysicalRedemption.update(order.id,{status:'processing'})
+      await posting.finish()
       return ok()
     }
     if (action==='metalLoan') {
+      if (account.kyc_status!=='approved') return reject('请先完成账户认证')
       const asset=body.asset.toLowerCase()
       const qty=body.units
       check(metals.includes(asset) && positive(qty))
@@ -263,9 +272,10 @@ export default async function(req) {
       const row=await db.Loan.create({user_email:email,collateral_asset:asset.toUpperCase(),collateral_amount:qty,
           loan_asset:currency.toUpperCase(),loan_amount:body.amount,interest_rate:8.5,ltv_ratio:value/(qty*quotes[asset])*100,status:'processing_review'})
       started=true
-      await save()
-      await log('loan',asset,body.amount*quotes[body.currency.toLowerCase()],row.id,{to_asset:body.currency.toUpperCase()})
+      const posting=await save('metalLoan:'+row.id,()=>db.Loan.update(row.id,{status:'cancelled'}))
+      await log('loan',asset,body.amount*quotes[body.currency.toLowerCase()],row.id,{to_asset:body.currency.toUpperCase(),reference_id:posting.id})
       await db.Loan.update(row.id,{status:'active',ledger_verified:true})
+      await posting.finish()
       return ok()
     }
     if (action==='repayMetal') {
@@ -289,17 +299,21 @@ export default async function(req) {
         change(wallet,key,loan.collateral_amount)
       }
       await claim(db.Loan,loan,{status:'processing_review'})
-      await save()
-      await log('repayment',body.payment,body.amount*rate,id)
+      const posting=await save('repayMetal:'+id,()=>db.Loan.update(id,{status:'active'}))
+      await log('repayment',body.payment,body.amount*rate,id,{reference_id:posting.id})
       await db.Loan.update(id,{status:full?'repaid':'active',loan_amount:full?0:loan.loan_amount-Math.max(0,body.amount-interest),
         unpaid_interest:Math.max(0,interest-body.amount),interest_since:new Date(since+days*86400000).toISOString()})
+      await posting.finish()
       return ok()
     }
     return reject('不支持该操作')
   } catch(error) {
     console.error('walletOperation',error.message)
+    if(error?.notPosted)return Response.json({success:false,review:false,...(reference?{reference}:{}),
+      error:'账户正在处理其他操作，本次未提交、未扣款，请刷新后重试。'})
     if(funding)return Response.json({success:false,review:started,reference,
       error:started?'待核账，请勿重复操作。':'未提交，请核对权限、账户、币种和金额。'})
-    return reject(started?'待核账，请勿重复操作，请联系客服':'操作未完成，请核对权限、余额及报价')
+    return Response.json({success:false,review:started,
+      error:started?'待核账，请勿重复操作，请联系客服':'操作未完成，请核对权限、余额及报价'})
   }
 }

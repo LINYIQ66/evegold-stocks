@@ -94,8 +94,10 @@ for(const abandoned of [true,false])test('open reservation '+(abandoned?'abandon
 test('missing readback holds posting and prevents repeat',async()=>{
   const f=fixture('executeSwap')
   f.db.User.update=()=>{}
-  for(let i=0;i<2;i++) assert.equal((await f.run({fromAsset:'USD',toAsset:'GOLD',amount:1})).review,true)
-  assert.ok(f.db.Transaction.rows.every(t=>t.status==='processing_review'))
+  const results=[]
+  for(let i=0;i<2;i++) results.push(await f.run({fromAsset:'USD',toAsset:'GOLD',amount:1}))
+  assert.deepEqual(results.map(r=>[r.success,r.review]),[[false,true],[false,false]])
+  assert.deepEqual(f.db.Transaction.rows.map(t=>t.status),['processing_review','failed'])
   assert.equal(f.db.WalletPosting.rows[0].state,'pending')
 })
 

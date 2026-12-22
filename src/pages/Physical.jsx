@@ -77,7 +77,7 @@ export default function Physical() {
             loadData(); // Refresh data
         } catch (error) {
             console.error(ui("Redemption error:"), error);
-            setRedemptionResult({ success: false, message: "兑换过程中出现错误，请重试。" });
+            setRedemptionResult({ success: false, message: ui(error.message) });
         } finally {
             setIsProcessing(false);
         }
