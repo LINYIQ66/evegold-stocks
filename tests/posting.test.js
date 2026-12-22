@@ -81,6 +81,16 @@ for (const [fromAsset,toAsset] of [['USD','GOLD'],['GOLD','USD'],['SGD','USD'],[
     assert.equal(f.db.WalletPosting.rows.length,1)
   })
 }
+for(const abandoned of [true,false])test('open reservation '+(abandoned?'abandoned, unwritten: released':'recent: order refused as not placed'),async()=>{
+  const f=fixture('executeStockTrade')
+  f.db.WalletPosting.create({account:'u',operation:'legacySell:CRWV',version:'v1',state:'pending',
+    created_date:abandoned?'2025-01-01T00:00:00Z':new Date().toISOString()})
+  const result=await f.run({side:'sell',orderType:'market',currency:'USD',symbol:'CRWV',shares:1})
+  assert.equal(result.success,abandoned)
+  assert.equal(f.balances().crwv,abandoned?2:3)
+  assert.equal(f.db.WalletPosting.rows[0].state,abandoned?'cancelled':'pending')
+  if(!abandoned)assert.equal(result.review,false)
+})
 test('missing readback holds posting and prevents repeat',async()=>{
   const f=fixture('executeSwap')
   f.db.User.update=()=>{}

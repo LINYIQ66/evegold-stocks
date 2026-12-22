@@ -396,6 +396,7 @@ Deno.serve(async (req) => {
 
   } catch (error) {
     console.error('stock_order',posting?'ledger':attempted?'wallet':'validation',error.name)
+    if(error?.notPosted)return Response.json({success:false,review:false,error:'账户正在处理其他操作，本单未提交、未扣款，请刷新后重试。'})
     return Response.json({success:false,review:attempted,error:attempted?'订单状态待核对，请查看账单并联系客服，勿重复下单。':'未提交订单，请刷新行情和余额。'})
   }
 });

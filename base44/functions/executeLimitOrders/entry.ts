@@ -195,6 +195,14 @@ export default async function(req) {
       let posting
       const commitWallet=async()=>{
         posting=await postWallet(base44.asServiceRole.entities,userRecord,{wallet_balances:newBalances},'fill:'+tx.id)
+          .catch(async error=>{
+            if(!error?.notPosted)throw error
+            // Nothing was written: requeue this order and keep serving other customers.
+            await base44.asServiceRole.entities.Transaction.update(tx.id,{status:'pending'})
+            errors.push({id:tx.id,reason:'wallet busy'})
+            return null
+          })
+        return posting
       };
       if (side === "buy") {
         const spent = fill.amount;
@@ -210,7 +218,7 @@ export default async function(req) {
         if (eveReward > 0) newBalances.eve = (newBalances.eve || 0) + eveReward;
 
         // Update transaction to completed
-        await commitWallet();
+        if(!await commitWallet()) continue;
         await base44.asServiceRole.entities.Transaction.update(tx.id, {
           status: "completed",
           amount_usd: spent,
@@ -250,7 +258,7 @@ export default async function(req) {
         newBalances[currencyKey] = (newBalances[currencyKey] || 0) + netUsdt;
         if (eveReward > 0) newBalances.eve = (newBalances.eve || 0) + eveReward;
 
-        await commitWallet();
+        if(!await commitWallet()) continue;
         await base44.asServiceRole.entities.Transaction.update(tx.id, {
           status: "completed",
           fee_usd: fee,

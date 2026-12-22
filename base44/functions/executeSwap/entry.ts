@@ -144,6 +144,10 @@ export default async function(req) {
       description: spread?fromKey.toUpperCase()+' → '+toKey.toUpperCase():`${numAmount} ${fromAsset.toUpperCase()} → ${grossAmountToAsset} ${toAsset.toUpperCase()} gross; ${feeInToAsset} ${toAsset.toUpperCase()} fee (${feeRate * 100}%); ${netAmountToAsset} ${toAsset.toUpperCase()} net`,
     });
     const posting=await postWallet(base44.asServiceRole.entities,userRecord,{wallet_balances:currentBalances},'swap:'+trade.id)
+      .catch(async error=>{
+        if(error?.notPosted)await base44.asServiceRole.entities.Transaction.update(trade.id,{status:'failed'})
+        throw error
+      })
     await base44.asServiceRole.entities.Transaction.update(trade.id, { status: 'completed', reference_id:posting.id });
 
     if (eveReward > 0) {
@@ -170,6 +174,7 @@ export default async function(req) {
 
   } catch (error) {
     console.error('swap',started?'posting':'quote',error.name)
+    if(error?.notPosted)return Response.json({success:false,review:false,error:'账户正在处理其他操作，本单未提交、未扣款，请刷新后重试。'})
     return Response.json({success:false,review:started,error:started?'兑换状态待核对，请先查看账单并联系客服，勿重复提交。':'账户或实时行情暂不可用，兑换未提交。'})
   }
 }

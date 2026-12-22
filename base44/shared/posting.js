@@ -10,14 +10,20 @@ export async function postWallet(db, account, patch, operation, conditional=fals
   const ticket=await WalletPosting.create({...query,version,operation})
   const batch=conditional&&operation.startsWith('legacySell:')
   const [records,[fresh]]=await Promise.all([
-    WalletPosting.filter(query,'created_date',batch?50:2),User.filter({email:account.email})
+    WalletPosting.filter(query,'created_date',50),User.filter({email:account.email})
   ])
+  // Every wallet write changes the account version. An old reservation against the
+  // still-current version therefore never moved funds and must not block the account.
+  const unwritten=row=>row.id!==ticket.id&&row.version===version&&Date.parse(row.created_date)<Date.now()-15*60000
+  const heal=records.length<50&&fresh?.id===id&&fresh.updated_date===version
+  if(heal)for(const row of records.filter(unwritten))await WalletPosting.update(row.id,{state:'cancelled'})
+  const open=heal?records.filter(row=>!unwritten(row)):records
   // A stale stake reservation cannot write against a newer account version.
   // Retain it for reconciliation. Never ignore another sale, live lock or incomplete query.
-  const pending=batch&&records.length<50?records.filter(row=>!(
+  const pending=batch&&records.length<50?open.filter(row=>!(
     row.operation?.startsWith('stake:')&&Date.parse(row.version)<Date.parse(version)&&
     Date.parse(row.created_date)<Date.now()-3600000
-  )):records
+  )):open
   if (pending.length!==1 || pending[0].id!==ticket.id || fresh?.id!==id || fresh.updated_date!==version) {
     await WalletPosting.update(ticket.id,{state:'cancelled'})
     throw Object.assign(Error('Wallet busy or changed'),{notPosted:true})
@@ -49,10 +55,7 @@ export async function postWallet(db, account, patch, operation, conditional=fals
       }
       throw Object.assign(error,{stage:'single-account'})
     }
-  }else if(conditional){
-    const result=await User.updateMany({id,updated_date:version},{$set:patch})
-    if(result?.updated!==1)throw Error('Wallet version changed')
-  }else await User.update(id,patch)
+  }else await User.update(id,patch) // The platform rejects bulk User updates (405).
   const [saved]=await User.filter({email:account.email})
   if (saved?.id!==id || !saved.updated_date || saved.updated_date===version) throw Error('Unconfirmed version')
   for (const [field,balances] of Object.entries(patch)) {

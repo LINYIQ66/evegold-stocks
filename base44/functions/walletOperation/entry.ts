@@ -216,7 +216,12 @@ export default async function(req) {
         change(wallet,'frozen_'+key,-refund)
         change(wallet,key,refund)
         await claim(db.Transaction,row,{status:'processing_review'})
-        const posting=await postWallet(db,account,{wallet_balances:wallet},'cancel:'+id)
+        const posting=await postWallet(db,account,{wallet_balances:wallet},'cancel:'+id).catch(async error=>{
+          if(!error?.notPosted)throw error
+          await db.Transaction.update(id,{status:'pending'})
+          return null
+        })
+        if(!posting)return reject('账户正在处理其他操作，撤单未执行，请刷新后重试。')
         await db.Transaction.update(id,{status:'failed',description:JSON.stringify({...meta,cancelledAt:new Date().toISOString()})})
         await posting.finish()
       }
