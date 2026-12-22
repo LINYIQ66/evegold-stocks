@@ -33,6 +33,8 @@ Deno.serve(async (req) => {
     const today = new Date().toISOString().slice(0,10);
     for (const user of allUsers) {
       if (!user.updated_date || user.last_interest_day === today) continue;
+      // Admin-only risk tag: no interest accrues while it is present.
+      if (user.risk_tags?.includes('暂停计息')) continue;
       const balances = user.wallet_balances || {};
       const locked = user.locked_balances || {};
 

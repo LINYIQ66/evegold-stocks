@@ -71,6 +71,12 @@ test('metal loans require an approved identity',async()=>{
   assert.equal((await f.run(loan)).success,false)
   assert.equal(f.db.Loan.rows.length,0)
 })
+test('an account with paused interest is not paid',async()=>{
+  const users=[{email,risk_tags:['暂停计息'],wallet_balances:{usd:36500}},{email:'b@example.test',risk_tags:[],wallet_balances:{usd:36500}}]
+  const f=fixture('payDailyInterest',{users})
+  assert.equal((await f.run()).usersPaid,1)
+  assert.deepEqual(f.db.User.rows.map(u=>u.wallet_balances.usd),[36500,36504])
+})
 test('daily interest pays each account once and a busy account does not stop others',async()=>{
   const users=[{email,wallet_balances:{usd:36500}},{email:'b@example.test',wallet_balances:{usd:36500}}]
   const f=fixture('payDailyInterest',{users,busy:true})
