@@ -1,18 +1,25 @@
-import React,{useState} from 'react'
+import React,{useEffect,useState} from 'react'
 import {walletOperation} from '@/lib/walletOperation'
 import {earned,stakeKey} from '../../../base44/shared/staking.js'
 import {useLanguage} from '@/components/common/LanguageProvider'
 import {AssetBadge,unit,usd} from './StakeForm'
 import {Clock3,ShieldCheck} from 'lucide-react'
 
+let queue=Promise.resolve()
 function LockCheck({id,asset,children}){
   const {copy:c,locale}=useLanguage()
   const [report,set]=useState(null)
   const inspect=async()=>{
     set({loading:true})
-    try{set((await walletOperation('inspectStake',{stakeId:id})).report)}
+    // One at a time, so an account with many stakes does not hit request limits.
+    const check=queue.catch(()=>{}).then(()=>walletOperation('inspectStake',{stakeId:id}))
+    queue=check
+    try{set((await check).report)}
     catch{set({failed:true})}
   }
+  // Match the original records on arrival, so an eligible stake can be released straight away.
+  useEffect(()=>{inspect()},[id])
+  if(report?.canRelease)return children
   return <>
     <button className="mr-2" disabled={report?.loading} onClick={inspect}>{c('检查锁仓','Check lock','Cek saldo terkunci','Kiểm tra khóa','ตรวจสอบยอดล็อก')}</button>
     {report&&!report.loading&&<div role="status" className="my-2 text-xs leading-5">{report.failed?
@@ -57,7 +64,7 @@ export default function ActiveStakes({rows,now,prices,busy,submit,tickets}){
         verified?<button className="st-release" disabled={busy||!price||reward===null}
           onClick={()=>submit('claim',{stakeId:s.id},release+' · '+unit(s.amount,locale)+' + ≈ '+unit(reward,locale)+' '+s.asset)}>
           <ShieldCheck size={16}/>{price?release:c('等待报价','Awaiting quote','Menunggu harga','Chờ giá','รอราคา')}</button>:
-        <div className="st-warning"><p>{c('历史质押按笔核验，原起息日保留。凭证核实后可单独解押。','Legacy lock needs review. The original start date is retained.','Periksa kunci lama. Tanggal awal tetap.','Cần xác minh khoản cũ. Giữ ngày bắt đầu.','ต้องตรวจสอบรายการเดิม โดยคงวันเริ่มต้นเดิม')}</p>
+        <div className="st-warning"><p>{c('历史质押自动核对，原起息日保留。50 万美元以下且流水与锁仓相符，可直接解押。','Matched automatically, original start date kept. Under $500,000 with matching records, release directly.','Dicocokkan otomatis. Di bawah $500.000 dan cocok, bisa langsung ditarik.','Tự động đối chiếu. Dưới $500.000 và khớp sổ, có thể rút ngay.','ตรวจสอบอัตโนมัติ ต่ำกว่า $500,000 และข้อมูลตรงกัน ถอนได้ทันที')}</p>
           <LockCheck id={s.id} asset={s.asset}>
             <button className="st-release" disabled={busy||!price||reward===null}
               onClick={()=>submit('claim',{stakeId:s.id,confirmLegacy:true},release+' · '+unit(s.amount,locale)+' + ≈ '+unit(reward,locale)+' '+s.asset)}>

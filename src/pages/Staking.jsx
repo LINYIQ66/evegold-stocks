@@ -66,6 +66,8 @@ export default function Staking(){
       tell(({
         uncovered:c('该资产原有锁仓不足，已暂停新增质押。请先核对历史流水。','Existing locks are short. New stakes for this asset are paused pending review.','Saldo terkunci kurang. Staking baru ditunda.','Tạm dừng khoản mới do thiếu tài sản khóa.','ระงับการวางเพิ่มเนื่องจากยอดล็อกไม่พอ'),
         short:c('可用或锁仓余额不足，请核对。','Check free and locked balances.','Periksa saldo.','Kiểm tra số dư.','ตรวจสอบยอดคงเหลือ'),
+        limit:c('本息达到 50 万美元，需人工核对，未解押。请申请人工核对。','Worth $500,000 or more. Not released. Request a review.','Nilai mencapai $500.000. Minta verifikasi.','Giá trị từ $500.000. Hãy yêu cầu kiểm tra.','มูลค่าถึง $500,000 โปรดขอตรวจสอบ'),
+        review:c('流水未能自动匹配，未解押。请申请人工核对。','Records did not match. Not released. Request a review.','Catatan tidak cocok. Minta verifikasi.','Không khớp sổ. Hãy yêu cầu kiểm tra.','รายการไม่ตรงกัน โปรดขอตรวจสอบ'),
         quote:c('暂无有效报价，未提交。','Quote unavailable. Not submitted.','Harga tidak tersedia.','Không có giá.','ไม่มีราคา'),
         refresh:c('账户已变化，请重新核对。','Account changed. Check again.','Akun berubah.','Tài khoản đã đổi.','บัญชีมีการเปลี่ยนแปลง')
       })[e.message]||c('结果待核对，请查看记录，勿重复操作。','Check your records before retrying.','Periksa riwayat sebelum mencoba lagi.','Kiểm tra lịch sử trước khi thử lại.','ตรวจสอบประวัติก่อนลองอีกครั้ง'))

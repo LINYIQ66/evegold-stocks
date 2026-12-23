@@ -1,5 +1,7 @@
 export const plans = Object.freeze({GOLD:4.5,SILVER:4.5,PLATINUM:4.5,PALLADIUM:4.5,USDT:4.5,BTC:2,ETH:2})
 export const stakeKey = asset => ['BTC','ETH'].includes(asset)?'crypto_'+asset.toLowerCase():asset.toLowerCase()
+// Historic stakes worth less than this, rewards included, are matched and released without staff.
+export const autoReleaseLimit = 500000
 export const annual = (amount,apr) => amount*apr/100
 export function earned(row,now=Date.now()){
   const elapsed=now-Date.parse(row.start_date)

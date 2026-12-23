@@ -1,4 +1,4 @@
-import {plans,stakeKey,earned} from './staking.js'
+import {plans,stakeKey,earned,autoReleaseLimit} from './staking.js'
 import {postWallet} from './posting.js'
 
 const positive=n=>Number.isFinite(n)&&n>0
@@ -48,13 +48,29 @@ export async function coverage(db,account,row){
   return {principal,reserved,locked,covered,verified,available,canVerify,canRelease}
 }
 
+// Older debits recorded no quantity or stake number. Each was written within seconds of its stake,
+// so accept one only when exactly one debit and one stake of that asset share the moment.
+async function originalDebit(db,row,symbol){
+  const near=r=>Math.abs(Date.parse(r.created_date)-Date.parse(row.created_date))<=10000
+  const owner={user_email:row.user_email}
+  const [debits,stakes]=await Promise.all([
+    db.Transaction.filter({...owner,transaction_type:'staking',from_asset:symbol},'-created_date',500),
+    db.Stake.filter({...owner,asset:row.asset},'-created_date',500)
+  ])
+  if(debits.length>=500||stakes.length>=500)return null
+  const found=debits.filter(near)
+  const [tx]=found
+  return found.length===1&&stakes.filter(near).length===1&&tx.id&&tx.status==='completed'&&
+    !tx.reference_id&&tx.native_amount==null&&positive(tx.amount_usd)?tx:null
+}
+
 export async function stakeOperation(client,actor,body,mode){
   let started=false
   try{
     const db=client.asServiceRole.entities
     const opening=mode==='stake',closing=mode==='claim',admin=!opening&&!closing
     if(admin&&mode!=='inspectStake')requireValid(actor.role==='admin')
-    let row,asset,units,protectedUnits,evidence
+    let row,asset,units,protectedUnits,evidence,debitUsd
     if(opening){
       asset=String(body.asset).toUpperCase()
       units=body.units
@@ -89,6 +105,13 @@ export async function stakeOperation(client,actor,body,mode){
           tx.from_asset===key.toUpperCase()&&(!tx.asset||tx.asset===tx.from_asset)){
           evidence=tx.id
           report.canRelease=true
+        }else if(!journal.length){
+          const debit=await originalDebit(db,row,key.toUpperCase())
+          if(debit){
+            evidence=debit.id
+            debitUsd=debit.amount_usd
+            report.canRelease=true
+          }
         }
       }
       if(mode==='inspectStake')return {success:true,report,version:account.updated_date,stakeVersion:row.updated_date}
@@ -119,6 +142,12 @@ export async function stakeOperation(client,actor,body,mode){
     const now=Date.now(),date=new Date(now).toISOString()
     const reward=opening?0:earned(row,now)
     requireValid(Number.isFinite(reward)&&Number.isFinite((units+reward)*price))
+    if(evidence)requireValid((units+reward)*price<autoReleaseLimit,'limit')
+    // The recorded value must be plausible for this quantity, or staff should look at it.
+    if(debitUsd){
+      const ratio=debitUsd/units/price
+      requireValid(ratio>.4&&ratio<2.5,'review')
+    }
     wallet[key]=opening?free-units:free+units+reward
     const nextHeld=opening?held+units:held-units
     locked[key]=snap(held)===held&&snap(units)===units?snap(nextHeld):nextHeld
@@ -159,7 +188,7 @@ export async function stakeOperation(client,actor,body,mode){
     await posting.finish()
     return {success:true,stakeId:row.id,...(closing?{rewards:reward,principalReturned:units}:{})}
   }catch(e){
-    const code=started?'pending':['quote','short','review','refresh','uncovered'].includes(e.message)?e.message:'invalid'
+    const code=started?'pending':['quote','short','review','refresh','uncovered','limit'].includes(e.message)?e.message:'invalid'
     return {success:false,review:started,error:code}
   }
 }
