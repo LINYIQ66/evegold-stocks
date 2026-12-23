@@ -1,0 +1,84 @@
+{
+  "name": "Referral",
+  "type": "object",
+  "properties": {
+    "owner": {
+      "type": "string",
+      "description": "User ID this invite code belongs to"
+    },
+    "code": {
+      "type": "string"
+    },
+    "inviter": {
+      "type": "string",
+      "default": "",
+      "description": "User ID of the person who invited the owner. Empty when not invited."
+    },
+    "friend": {
+      "type": "string",
+      "description": "Masked email of the owner, shown to the inviter"
+    },
+    "bound_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "review",
+        "approved"
+      ],
+      "enumColors": [
+        "blue",
+        "red",
+        "green"
+      ],
+      "default": "active",
+      "description": "review = both accounts look like the same person, payouts stopped. approved = checked by an admin."
+    },
+    "qualified_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "commission_paid": {
+      "type": "number",
+      "default": 0,
+      "description": "USD commission credited to the inviter so far"
+    },
+    "inviter_bonus_paid": {
+      "type": "number",
+      "default": 0
+    },
+    "friend_bonus_paid": {
+      "type": "number",
+      "default": 0
+    }
+  },
+  "required": [
+    "owner",
+    "code"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

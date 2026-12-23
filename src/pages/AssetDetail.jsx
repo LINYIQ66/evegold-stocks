@@ -45,7 +45,7 @@ async function getQuote({type,key,symbol}){
 }
 
 const statuses={completed:'已成交',pending:'待处理',failed:'未成交',processing_review:'待核账'}
-const types={deposit:'入金',withdrawal:'出金',loan:'借款',repayment:'还款',eve_reward:'奖励',interest:'利息',staking:'质押',unstaking:'解押',staking_reward:'质押收益'}
+const types={deposit:'入金',withdrawal:'出金',loan:'借款',repayment:'还款',eve_reward:'奖励',interest:'利息',staking:'质押',unstaking:'解押',staking_reward:'质押收益',referral_commission:'邀约提成',referral_bonus:'邀约奖励'}
 function Ledger({items}){
   const ui = useUi();
   const {copy}=useLanguage()

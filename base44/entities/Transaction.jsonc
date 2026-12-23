@@ -16,7 +16,9 @@
         "staking_reward",
         "physical_redemption",
         "eve_reward",
-        "interest"
+        "interest",
+        "referral_commission",
+        "referral_bonus"
       ],
       "description": "Type of transaction"
     },
@@ -52,8 +54,12 @@
       "type": "number",
       "description": "Reference difference in USD, not a separate charge or realized profit"
     },
-    "fx_source": {"type": "string"},
-    "fx_as_of": {"type": "string"},
+    "fx_source": {
+      "type": "string"
+    },
+    "fx_as_of": {
+      "type": "string"
+    },
     "exchange_rate": {
       "type": "number",
       "description": "Exchange rate at time of transaction"

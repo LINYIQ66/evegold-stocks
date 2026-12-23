@@ -6,7 +6,7 @@ import {creditLabel,csvCell,daySG,availableQuantity,quantity,stamp,cashText as m
 import {ArrowDownToLine,FileText,RefreshCw} from 'lucide-react'
 import '@/components/common/Desk.css'
 
-const labels={buy:'买入',sell:'卖出',swap:'兑换',deposit:'入金',withdrawal:'出金',loan:'借款',repayment:'还款',liquidation:'清算',staking:'质押',unstaking:'解押',staking_reward:'质押收益',eve_reward:'EVE 奖励',interest:'利息',physical_redemption:'实物兑换',pending:'待处理',approved:'已审批',rejected:'已拒绝',completed:'已完成',failed:'失败或撤销',processing_review:'待核账'}
+const labels={buy:'买入',sell:'卖出',swap:'兑换',deposit:'入金',withdrawal:'出金',loan:'借款',repayment:'还款',liquidation:'清算',staking:'质押',unstaking:'解押',staking_reward:'质押收益',eve_reward:'EVE 奖励',interest:'利息',referral_commission:'邀约提成',referral_bonus:'邀约奖励',physical_redemption:'实物兑换',pending:'待处理',approved:'已审批',rejected:'已拒绝',completed:'已完成',failed:'失败或撤销',processing_review:'待核账'}
 const label=k=>labels[k]||k||'—'
 const units=(n,key)=>cashBalance(key)?money(n):n
 const button='inline-flex justify-center items-center gap-2 rounded-lg border bg-white px-3 py-2 text-sm text-slate-700 hover:bg-slate-100 disabled:opacity-50'
@@ -48,7 +48,7 @@ function Details({report:r}){
   const [search,find]=useState('')
   const [status,select]=useState('')
   const [exact,toggle]=useState(false)
-  const categories={'全部':()=>true,'资金':x=>x.funding,'买卖与兑换':x=>x.swap,'手续费':x=>x.fee>0,'借贷':x=>['loan','repayment','liquidation'].includes(x.side),'收益与质押':x=>['interest','staking','unstaking','staking_reward','eve_reward'].includes(x.side),'待核对':x=>x.flags.length>0}
+  const categories={'全部':()=>true,'资金':x=>x.funding,'买卖与兑换':x=>x.swap,'手续费':x=>x.fee>0,'借贷':x=>['loan','repayment','liquidation'].includes(x.side),'收益与质押':x=>['interest','staking','unstaking','staking_reward','eve_reward','referral_commission','referral_bonus'].includes(x.side),'待核对':x=>x.flags.length>0}
   const rows=r.rows.filter(x=>categories[category](x)&&(!status||x.status===status)&&[x.id,x.from,x.to,x.asset,ui(label(x.side)),business(x),x.reference].join(' ').toLowerCase().includes(search.trim().toLowerCase()))
   const exportRows=()=>{
     const fields=['posted','created','id','status','side','from','to','asset','units','source','target','price','amount','currency','reported','fee','reference','flags']

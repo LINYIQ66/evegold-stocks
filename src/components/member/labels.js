@@ -1,5 +1,7 @@
 import {useLanguage} from '@/components/common/LanguageProvider'
+import {inviteLabels} from './inviteLabels'
 export const memberLabels={
+  ...inviteLabels,
   hub: ["会员中心", "Member centre", "Pusat anggota", "Trung tâm thành viên", "ศูนย์สมาชิก"],
   profile: ["会员资料", "Profile", "Profil", "Hồ sơ", "โปรไฟล์"],
   community: ["投资社区", "Community", "Komunitas", "Cộng đồng", "ชุมชน"],

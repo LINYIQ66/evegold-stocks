@@ -1,5 +1,6 @@
 import React,{useState} from 'react'
-import {ContactRound,MessagesSquare,ChartPie,ChevronDown} from 'lucide-react'
+import {ContactRound,MessagesSquare,ChartPie,ChevronDown,Gift} from 'lucide-react'
+import Invite from './Invite'
 import Profile from './Profile'
 import Community from './Community'
 import Fractions from './Fractions'
@@ -24,19 +25,22 @@ function useSaleAccess(active,revision){
 export default function MemberHub({user,reload}){
   const t=useMemberLabels()
   const count=legacyShares(user.wallet_balances).length
-  const [tab,choose]=useState(()=>new URLSearchParams(location.search).get('section')==='fractions'?'fractions':'')
+  const [tab,choose]=useState(()=>{
+    const params=new URLSearchParams(location.search)
+    return params.get('ref')?'invite':params.get('section')==='fractions'?'fractions':''
+  })
   const [revision,refresh]=useState(0)
   const access=useSaleAccess(tab==='fractions',revision)
   return <section className="mc">
     <div className="mc-nav">
-      {[['profile',ContactRound],['community',MessagesSquare],['fractions',ChartPie]].filter(([id])=>id!=='fractions'||count||tab===id).map(([id,Icon])=>
-        <button key={id} aria-pressed={tab===id} onClick={()=>choose(tab===id?'':id)}>
+      {[['profile',ContactRound],['community',MessagesSquare],['fractions',ChartPie],['invite',Gift]].filter(([id])=>id!=='fractions'||count||tab===id).map(([id,Icon])=>
+        <button key={id} className={id==='invite'?'mc-invite':undefined} aria-pressed={tab===id} onClick={()=>choose(tab===id?'':id)}>
           <Icon size={23}/><strong>{t(id)}</strong>
           {id==='fractions'&&count>0?<small>{count}</small>:<ChevronDown size={14}/>}
         </button>)}
     </div>
     {tab&&<div className="mc-card">
-      {tab==='profile'?<Profile/>:tab==='community'?<Community/>:
+      {tab==='profile'?<Profile/>:tab==='community'?<Community/>:tab==='invite'?<Invite/>:
         <Fractions user={user} enabled={access===true} access={access} reload={()=>{refresh(v=>v+1);return reload()}}/>}
     </div>}
   </section>
