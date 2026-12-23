@@ -1,7 +1,7 @@
 import {postWallet} from './posting.js'
 import {activity,cashBalance} from './statement.js'
 
-export const terms={commission:.3,deposit:2000,bonus:100,newDays:30}
+export const terms={commission:.3,deposit:2000,trade:500,bonus:100,newDays:30}
 const alphabet='ABCDEFGHJKMNPQRSTUVWXYZ23456789'
 const cents=n=>Math.floor(n*100+1e-6)/100
 const missing=e=>e?.status===404?null:Promise.reject(e)
@@ -35,7 +35,7 @@ export async function progress(db,row,user){
   const base={user_email:user.email,status:'completed',created_date:{$gte:row.bound_at}}
   const [funds,trades]=await Promise.all([
     db.Transaction.filter({...base,transaction_type:{$in:['deposit','withdrawal']}},'created_date',500),
-    db.Transaction.filter({...base,transaction_type:'swap'},'created_date',1)
+    db.Transaction.filter({...base,transaction_type:'swap',amount_usd:{$gte:terms.trade}},'created_date',1)
   ])
   const deposited=funds.reduce((sum,tx)=>{
     const item=activity(tx)

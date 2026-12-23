@@ -70,6 +70,20 @@ test('both sides get 100 once after net deposits of 2000 and a completed trade',
   assert.ok(db.WalletPosting.rows.every(r=>r.state==='posted'))
 })
 
+test('only a single trade of at least 500 qualifies, while smaller trades still earn commission',async()=>{
+  const {db,a,b,join,deposit,settle,usd}=await pair()
+  await join()
+  deposit(2000)
+  const swap=(amount,fee)=>db.Transaction.create({user_email:b.email,transaction_type:'swap',status:'completed',amount_usd:amount,fee_usd:fee})
+  swap(499.99,10)
+  swap(499.99,10)
+  await settle()
+  assert.deepEqual([usd(a),usd(b)],[16,10])
+  swap(500,0)
+  await settle()
+  assert.deepEqual([usd(a),usd(b)],[116,110])
+})
+
 test('no bonus for money withdrawn before qualifying or for an unfilled order',async()=>{
   const {db,a,b,join,deposit,trade,settle,usd}=await pair()
   await join()

@@ -1,7 +1,7 @@
 export const inviteLabels={
   invite: ["邀约有礼","Invite friends","Undang teman","Mời bạn bè","ชวนเพื่อน"],
   refTitle: ["邀请新用户，享 30% 手续费提成","Invite new users, earn 30% of their trading fees","Undang pengguna baru, dapat 30% biaya transaksi","Mời người mới, nhận 30% phí giao dịch","ชวนผู้ใช้ใหม่ รับ 30% ของค่าธรรมเนียมซื้อขาย"],
-  refBonus: ["好友累计净充值满 2,000 美元并完成首笔交易，双方各得 100 美元。","When a friend has net deposits of $2,000 and completes a first trade, you each get $100.","Saat setoran bersih teman mencapai $2.000 dan transaksi pertama selesai, masing-masing dapat $100.","Khi bạn bè nạp ròng đủ $2.000 và hoàn tất giao dịch đầu tiên, mỗi người nhận $100.","เมื่อเพื่อนฝากสุทธิครบ $2,000 และซื้อขายครั้งแรกสำเร็จ รับคนละ $100"],
+  refBonus: ["好友累计净充值满 2,000 美元，并完成一笔不低于 500 美元的交易，双方各得 100 美元。","When a friend has net deposits of $2,000 and completes a single trade of at least $500, you each get $100.","Saat setoran bersih teman mencapai $2.000 dan satu transaksi minimal $500 selesai, masing-masing dapat $100.","Khi bạn bè nạp ròng đủ $2.000 và hoàn tất một giao dịch từ $500 trở lên, mỗi người nhận $100.","เมื่อเพื่อนฝากสุทธิครบ $2,000 และซื้อขายสำเร็จหนึ่งรายการตั้งแต่ $500 ขึ้นไป รับคนละ $100"],
   refMine: ["我的邀约码","My invite code","Kode undangan saya","Mã mời của tôi","รหัสเชิญของฉัน"],
   refCopyCode: ["复制邀约码","Copy code","Salin kode","Sao chép mã","คัดลอกรหัส"],
   refCopyLink: ["复制邀请链接","Copy link","Salin tautan","Sao chép liên kết","คัดลอกลิงก์"],
@@ -14,7 +14,7 @@ export const inviteLabels={
   refOnce: ["注册 30 天内、尚未充值和交易的新用户可填写一次，确认后不可更改。","For new users within 30 days of signing up, before any deposit or trade. It cannot be changed later.","Untuk pengguna baru dalam 30 hari sejak daftar, sebelum setoran atau transaksi. Tidak dapat diubah.","Dành cho người mới trong 30 ngày sau đăng ký, trước khi nạp hoặc giao dịch. Không thể thay đổi.","สำหรับผู้ใช้ใหม่ภายใน 30 วันหลังสมัคร ก่อนฝากหรือซื้อขาย เปลี่ยนภายหลังไม่ได้"],
   refProgress: ["我的新客户奖励","My welcome bonus","Bonus pelanggan baru saya","Thưởng khách hàng mới","โบนัสลูกค้าใหม่ของฉัน"],
   refDeposit: ["累计净充值","Net deposits","Setoran bersih","Nạp ròng","ยอดฝากสุทธิ"],
-  refTrade: ["首笔交易","First trade","Transaksi pertama","Giao dịch đầu tiên","ซื้อขายครั้งแรก"],
+  refTrade: ["单笔交易满 500 美元","One trade of $500 or more","Satu transaksi minimal $500","Một giao dịch từ $500","ซื้อขายหนึ่งรายการตั้งแต่ $500"],
   refKyc: ["身份认证","Identity check","Verifikasi identitas","Xác minh danh tính","ยืนยันตัวตน"],
   refDone: ["已完成","Done","Selesai","Hoàn tất","เสร็จแล้ว"],
   refTodo: ["未完成","Not yet","Belum","Chưa","ยังไม่เสร็จ"],
