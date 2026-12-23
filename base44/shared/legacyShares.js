@@ -36,8 +36,21 @@ async function expireUnwritten(db,user,ticket){
   return result?.updated===1
 }
 
+// Outside regular hours the last trade is too old, but live bids still exist.
+// Use the best recent bid, and only when it is within 5% of the latest regular close:
+// thin sessions can show bids far away from the market. The first feed supplies that close.
+export function closedMarketBid(feeds,symbol,recent,now=Date.now()){
+  const bar=feeds[0]?.[symbol]?.dailyBar
+  if(!(bar?.c>0&&now-Date.parse(bar.t)<6*86400000))return null
+  const bids=feeds.map(feed=>feed?.[symbol]?.latestQuote).filter(quote=>{
+    try{recent(quote?.t)}catch{return false}
+    return Number.isFinite(quote.bp)&&Math.abs(quote.bp/bar.c-1)<=.05
+  }).map(quote=>quote.bp)
+  return bids.length?Math.max(...bids):null
+}
+
 // One quote snapshot per provider per request. Never reuse the preview on confirmation.
-export async function fractionPrices(symbols,stocks,cmc,alpaca,recent){
+export async function fractionPrices(symbols,stocks,cmc,alpaca,recent,closedFeeds){
   const primary=stocks.filter(s=>symbols.includes(s.symbol))
   const secondary=symbols.filter(symbol=>!primary.some(s=>s.symbol===symbol))
   const quotes=new Map()
@@ -62,6 +75,14 @@ export async function fractionPrices(symbols,stocks,cmc,alpaca,recent){
     }
     await exchange(primary.map(s=>s.symbol).filter(symbol=>!quotes.has(symbol)))
   })()])
+  const missing=symbols.filter(symbol=>!quotes.has(symbol))
+  if(closedFeeds&&missing.length){
+    const feeds=await closedFeeds(missing)
+    for(const symbol of missing){
+      const bid=closedMarketBid(feeds,symbol,recent)
+      if(bid)quotes.set(symbol,bid)
+    }
+  }
   return quotes
 }
 

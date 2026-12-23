@@ -89,7 +89,10 @@ function batchPrice(symbols){
       {'X-CMC_PRO_API_KEY':Deno.env.get('CMC_API_KEY'),Accept:'application/json'}),
     list=>read('https://data.alpaca.markets/v2/stocks/trades/latest?symbols='+encodeURIComponent(list.join(',')),
       {'APCA-API-KEY-ID':Deno.env.get('ALPACA_API_KEY'),'APCA-API-SECRET-KEY':Deno.env.get('ALPACA_SECRET_KEY')}),
-    requireRecent)
+    requireRecent,
+    list=>Promise.all(['delayed_sip','overnight'].map(feed=>
+      read('https://data.alpaca.markets/v2/stocks/snapshots?feed='+feed+'&symbols='+encodeURIComponent(list.join(',')),
+        {'APCA-API-KEY-ID':Deno.env.get('ALPACA_API_KEY'),'APCA-API-SECRET-KEY':Deno.env.get('ALPACA_SECRET_KEY')}).catch(()=>null))))
 }
 
 Deno.serve(async (req) => {
