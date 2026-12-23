@@ -16,7 +16,7 @@ import KYCForm from "../components/kyc/KYCForm";
 import DocumentUpload from "../components/kyc/DocumentUpload";
 import KYCApproved from "../components/kyc/KYCApproved";
 import DepositModal from "../components/wallet/DepositModal";
-import WithdrawalModal from "../components/account/WithdrawalModal";
+import WithdrawDialog from "@/components/withdraw/WithdrawDialog";
 import AccountActions from "../components/account/AccountActions";
 import ActivityFeed from "../components/account/ActivityFeed";
 import StatementGenerator from "../components/account/StatementGenerator";
@@ -156,27 +156,6 @@ export default function Account() {
     }
   };
   
-  const handleCreateWithdrawalRequest = async (requestData) => {
-    try {
-        await FundRequest.create({
-            request_type: 'withdrawal',
-            user_email: user.email,
-            amount: requestData.amount,
-            asset: requestData.asset,
-            method: requestData.method,
-            user_destination_details: requestData.user_destination_details,
-            status: 'pending'
-        });
-        setWithdrawalModalOpen(false);
-        // Reload user data to fetch new transactions/fund requests if applicable
-        await loadUserData();
-        return { success: true };
-    } catch(error) {
-      console.error("Error creating withdrawal request:", error);
-      return { success: false, error: error.message };
-    }
-  };
-
   const handleDeliveryRequest = async (redemptionId, address, notes) => {
     try {
       const version = physicalRedemptions.find(row => row.id === redemptionId)?.updated_date;
@@ -217,10 +196,10 @@ export default function Account() {
               onSubmit={handleCreateDepositRequest}
               settings={systemSettings}
             />
-            <WithdrawalModal
+            <WithdrawDialog
               isOpen={isWithdrawalModalOpen}
               onClose={() => setWithdrawalModalOpen(false)}
-              onSubmit={handleCreateWithdrawalRequest}
+              onDone={loadUserData}
               user={user}
             />
           </>

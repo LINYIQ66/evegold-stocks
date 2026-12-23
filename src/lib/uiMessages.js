@@ -1600,7 +1600,7 @@ export const uiMessages = {
   "持有": ["持有", "holding", "Holding yang", "Holding", "การถือครอง"],
   "持有即赚取": ["持有即赚取", "Holding is earning.", "Holding adalah penghasilan.", "Holding là kiếm tiền.", "การถือครองจะทำกำไร"],
   "持股总数": ["持股总数", "Total shares", "Total saham", "Tổng số cổ phiếu", "ส่วนแบ่งทั้งหมด"],
-  "挂单冻结": ["挂单冻结", "Reserved for orders", "Dicadangkan untuk pesanan", "Tạm giữ cho lệnh", "กันไว้สำหรับคำสั่ง"],
+  "挂单冻结": ["挂单/提款冻结", "Reserved for orders or withdrawals", "Dicadangkan untuk pesanan atau penarikan", "Tạm giữ cho lệnh hoặc rút tiền", "กันไว้สำหรับคำสั่งหรือการถอน"],
   "指数基金": ["指数基金", "The Index Fund", "Indeks Dana", "Quỹ chỉ số", "สหภาพดัชนี"],
   "按": ["按", "By", "oleh", "bởi", "โดย"],
   "按价值排序": ["按价值排序", "Order by value", "Order dengan nilai", "Order by giá trị", "คำสั่งตามค่า"],

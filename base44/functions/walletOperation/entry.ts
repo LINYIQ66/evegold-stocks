@@ -4,6 +4,8 @@ import { freshFx, currentPrices } from '../../shared/forex.js'
 import { saveIdentity } from '../../shared/kyc.js'
 import { kind } from '../../shared/statement.js'
 import { postWallet } from '../../shared/posting.js'
+import { withdrawAssets, shift } from '../../shared/withdrawRules.js'
+import { customerWithdrawal, acceptWithdrawal, isHeld } from '../../shared/withdrawal.js'
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.67'
 
 const metals = ['gold','silver','platinum','palladium']
@@ -28,6 +30,8 @@ export default async function(req) {
     const body = await req.json()
     const { action,id } = body
     if(['stake','verifyStake','inspectStake'].includes(action))return Response.json(await stakeOperation(client,actor,body,action))
+    if(action==='withdraw'||action==='cancelWithdraw')return Response.json(await customerWithdrawal(db,actor,body))
+    if(action==='review'&&body.status==='processing')return Response.json(await acceptWithdrawal(db,actor,body))
     if(action==='kyc' || action==='reviewKyc') return await saveIdentity(db, actor, body)
     if(action==='notifyKyc'||action==='notifyTicket'){
       check(actor.role==='admin' && typeof id==='string' && id.length>0)
@@ -58,12 +62,27 @@ export default async function(req) {
       email=subject.email
     }
     let request
+    let held = false
+    let payoutReference = ''
     if (action === 'review') {
       check(actor.role === 'admin' && typeof id === 'string','仅管理员可审核')
       reference=id
       request = await db.FundRequest.get(id)
-      check(request?.status === 'pending' && ['approved','rejected'].includes(body.status))
-      check(request.created_by === request.user_email && request.user_email,'申请人与账户不一致')
+      check(['approved','rejected'].includes(body.status))
+      if (request?.request_type === 'withdrawal') {
+        // Funds were frozen by the server at submission. Payout is recorded only after review and payment.
+        held = await isHeld(db,request)
+        payoutReference = typeof body.payoutReference==='string' ? body.payoutReference.trim().slice(0,200) : ''
+        if (body.status==='approved') {
+          if (!held) return reject('旧版申请未冻结资金，请驳回并请客户重新提交。')
+          if (request.status!=='processing') return reject('请先完成资料审核，再确认打款。')
+          if (!payoutReference) return reject('请填写银行流水号或链上交易哈希。')
+        } else {
+          if (!['pending','processing'].includes(request.status)) return reject('申请状态已变更，请刷新。')
+          if (!String(body.notes||'').trim()) return reject('请填写驳回原因，客户会看到。')
+        }
+      } else check(request?.status === 'pending')
+      check((held || request.created_by === request.user_email) && request.user_email,'申请人与账户不一致')
       email = request.user_email
     }
     const matches = await db.User.filter({email})
@@ -123,27 +142,30 @@ export default async function(req) {
       const balanceType=adjustment?body.balanceType:'wallet'
       const field=balanceType==='wallet'?'wallet_balances':'locked_balances'
       const balances=balanceType==='wallet'?wallet:locked
-      const before=balances[key]??0
+      const cell=held?'frozen_'+key:key
+      const before=balances[cell]??0
       const type=credit?'deposit':'withdrawal'
       const symbol=key.toUpperCase()
-      const operation='fund:'+reference
+      const operation=(approved?'fund:':'withdrawRefund:')+reference
+      if(held && before+1e-6<amount)return reject('冻结资金与申请金额不符，请先核账。')
       let usd=amount
       let rate,mark
       if (approved) {
         check(['wallet','locked'].includes(balanceType))
         check(/^(crypto_)?[a-z0-9]{1,15}$/.test(key) && positive(amount))
         if(!adjustment){
-          check(['usd','usdt','sgd','cnh'].includes(key))
+          check((credit?['usd','usdt','sgd','cnh']:withdrawAssets).includes(key))
           check(credit || request.request_type==='withdrawal')
           check(key==='usdt' ? ['usdt_sol','usdt_trc20','usdt_erc20'].includes(request.method) : request.method==='bank_transfer')
         }
         if(kind(key)==='stock'&&!Number.isSafeInteger(amount))return reject('股票仅允许整股调整')
         if(kind(key)==='cash' && (!Number.isSafeInteger(Math.round(amount*100)) || Math.round(amount*100)/100!==amount))return reject('法币金额最多两位小数。')
-        if(!credit && before<amount)return reject('所选余额不足，未扣款。')
+        if(!credit && !held && before<amount)return reject('所选余额不足，未扣款。')
         const delta=credit?amount:-amount
-        change(balances,key,delta)
+        if(held)balances[cell]=shift(before,delta)
+        else change(balances,key,delta)
         // Avoid binary cent drift without truncating pre-existing fractional wallet balances.
-        if(kind(key)==='cash' && Math.round(before*100)/100===before){
+        if(!held && kind(key)==='cash' && Math.round(before*100)/100===before){
           const cents=Math.round(before*100)+Math.round(delta*100)
           check(Number.isSafeInteger(cents) && cents/100!==before)
           balances[key]=cents/100
@@ -162,18 +184,27 @@ export default async function(req) {
           usd=amount*rate
           check(positive(usd))
         }
-        const prior=await db.WalletPosting.filter({operation},'created_date',1)
-        if(prior.length)return Response.json({success:false,review:true,reference,error:'已有同编号操作，请查账，勿重复提交。'})
+      } else if (held) {
+        // A rejected or failed payout returns the full amount to the customer.
+        balances[cell]=shift(before,-amount)
+        balances[key]=shift(balances[key]??0,amount)
+      }
+      if(approved||held){
+        // An attempt cancelled before any funds moved may be retried.
+        const prior=await db.WalletPosting.filter({operation},'created_date',50)
+        if(prior.some(row=>row.state!=='cancelled'))return Response.json({success:false,review:true,reference,error:'已有同编号操作，请查账，勿重复提交。'})
       }
       started=true
       if(!adjustment)await claim(db.FundRequest,request,{status:'processing_review'})
       let posting,tx
-      if(approved){
+      if(approved||held){
         // Share the same reservation and balance readback as trading and lending.
         posting=await postWallet(db,account,{[field]:balances},operation).catch(async error=>{
-          if(error?.notPosted&&!adjustment)await db.FundRequest.update(id,{status:'pending'})
+          if(error?.notPosted&&!adjustment)await db.FundRequest.update(id,{status:request.status})
           throw error
         })
+      }
+      if(approved){
         const description=adjustment?'Admin '+action+' '+balanceType:'Approved '+id
         tx=await log(type,key,usd,description,{asset:symbol,native_amount:amount,reference_id:reference,
           fee_usd:0,...(mark?{exchange_rate:rate,fx_source:mark.source,fx_as_of:mark.asOf}:{}),...(credit?{to_asset:symbol}:{})})
@@ -184,20 +215,21 @@ export default async function(req) {
           row.asset===symbol && row.native_amount===amount && row.reference_id===reference)
       }
       const auditAction=adjustment?(credit?'add_funds':'deduct_funds'):body.status+'_fund_request'
-      const details=(adjustment?[amount,key,balanceType,reference,posting.id,before,'->',balances[key],String(body.notes||'').slice(0,500)].join(' '):id)+(mark?' | '+mark.source+' '+mark.asOf+' USD/'+symbol+' '+rate:'')
+      const details=(adjustment?[amount,key,balanceType,reference,posting.id,before,'->',balances[key],String(body.notes||'').slice(0,500)].join(' '):[id,payoutReference].filter(Boolean).join(' '))+(mark?' | '+mark.source+' '+mark.asOf+' USD/'+symbol+' '+rate:'')
       const audit=await db.AuditLog.create({admin_email:actor.email,target_user_email:email,action:auditAction,details})
       check(audit?.id)
       const trace=await db.AuditLog.get(audit.id)
       check(trace?.action===auditAction && trace.admin_email===actor.email && trace.target_user_email===email && trace.details===details)
       if(!adjustment){
-        await db.FundRequest.update(id,{status:body.status,admin_notes:String(body.notes||'').slice(0,1500)})
+        await db.FundRequest.update(id,{status:body.status,admin_notes:String(body.notes||'').slice(0,1500),
+          ...(held?{funds_held:false}:{}),...(held&&approved?{payout_reference:payoutReference,paid_at:new Date().toISOString()}:{})})
         check((await db.FundRequest.get(id))?.status===body.status)
       }
       if(posting)await posting.finish()
       if(!adjustment)await client.integrations.Core.SendEmail({to:email,subject:'EVE FINANCE fund request',
         body:'Your fund request has been '+body.status+'.'}).catch(()=>console.warn('Notification failed'))
       return Response.json({success:true,reference,transactionId:tx?.id,asset:symbol,amount,balanceType,
-        ...(approved?{before,after:balances[key]}:{}),...(mark?{book:mark,usd}:{})})
+        ...(approved?{before,after:balances[cell]}:{}),...(mark?{book:mark,usd}:{})})
     }
     if (action==='cancel' || action==='edit') {
       check(typeof id==='string')

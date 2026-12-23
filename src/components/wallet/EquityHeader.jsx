@@ -1,6 +1,6 @@
 import React from 'react'
 import { Link } from 'react-router-dom'
-import { RefreshCw, ArrowDownToLine, ArrowLeftRight, Layers3, ReceiptText, ChevronDown } from 'lucide-react'
+import { RefreshCw, ArrowDownToLine, ArrowUpFromLine, ArrowLeftRight, Layers3, ReceiptText, ChevronDown } from 'lucide-react'
 import { useLanguage } from '@/components/common/LanguageProvider'
 import { assetUrl } from '@/lib/assetDesk'
 import { walletCurrencies, currencySigns } from '@/lib/portfolio'
@@ -32,7 +32,7 @@ function CurrencyPicker({view, onCurrencyChange, disabled}){
 }
 
 const colors = ['#52f2c3','#ffcf74','#a59bff']
-export default function EquityHeader({ fxAt, view, onCurrencyChange, user, value, total, money, updated, allocation, missing, count, loading, refresh, deposit, approved }) {
+export default function EquityHeader({ fxAt, view, onCurrencyChange, user, value, total, money, updated, allocation, missing, count, loading, refresh, deposit, withdraw, approved }) {
   const {t, copy:label,locale} = useLanguage()
   const reason=()=>{
     switch(value.reason){
@@ -88,6 +88,7 @@ export default function EquityHeader({ fxAt, view, onCurrencyChange, user, value
     </section>
     <div className="eve-actions">
       <button onClick={deposit} disabled={!approved||loading}><span><ArrowDownToLine/></span>{t('wallet.deposit')}</button>
+      <button onClick={withdraw} disabled={!approved||loading}><span><ArrowUpFromLine/></span>{label('提款','Withdraw','Tarik','Rút tiền','ถอนเงิน')}</button>
       <Link to="/Trading"><span><ArrowLeftRight/></span>{label('交易','Trade')}</Link>
       <Link to="/Staking"><span><Layers3/></span>{label('质押','Stake')}</Link>
       <Link to="/DailyStatement"><span><ReceiptText/></span>{label('账单','Statement')}</Link>

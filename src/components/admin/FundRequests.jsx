@@ -1,5 +1,6 @@
 import { useUi } from '@/components/common/LanguageProvider';
 import { openDocument } from '@/lib/privateDocuments';
+import WithdrawalReview from './withdrawal/WithdrawalReview';
 
 import React, { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -12,13 +13,13 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { CheckCircle, XCircle, Search, ExternalLink, Loader2 } from "lucide-react";
 
-export default function FundRequests({ requests, onUpdateRequest, isLoading }) {
+export default function FundRequests({ requests, users = [], onUpdateRequest, isLoading }) {
   const ui = useUi();
   const [selectedRequest, setSelectedRequest] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [notes, setNotes] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
-  const [statusFilter, setStatusFilter] = useState("pending");
+  const [statusFilter, setStatusFilter] = useState("all");
   const [isSubmitting, setIsSubmitting] = useState(false); // BUG FIX 1: Add submitting state
 
   const [result,setResult]=useState(null)
@@ -30,12 +31,12 @@ export default function FundRequests({ requests, onUpdateRequest, isLoading }) {
     setIsModalOpen(true);
   };
 
-  const handleSubmit = async (status) => {
+  const handleSubmit = async (status, note = notes, extra = {}) => {
     if(busy.current || result?.review)return
     busy.current=true
     setIsSubmitting(true); // BUG FIX 1: Set submitting true
     try {
-      const receipt=await onUpdateRequest(selectedRequest.id, status, notes);
+      const receipt=await onUpdateRequest(selectedRequest.id, status, note, extra);
       if(!receipt?.success){setResult(receipt);return}
       setResult({...receipt,status});
       setIsModalOpen(false);
@@ -53,6 +54,8 @@ export default function FundRequests({ requests, onUpdateRequest, isLoading }) {
   const getStatusBadge = (status) => {
     const styles = {
       pending: "bg-yellow-100 text-yellow-800",
+      processing: "bg-blue-100 text-blue-800",
+      processing_review: "bg-orange-100 text-orange-800",
       approved: "bg-green-100 text-green-800",
       rejected: "bg-red-100 text-red-800",
     };
@@ -69,7 +72,7 @@ export default function FundRequests({ requests, onUpdateRequest, isLoading }) {
       <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-lg">
         <CardHeader>
           <CardTitle>{ui("Fund Requests Management")}</CardTitle>
-          {result?.success && <p role="status">{ui("审核完成 ·")} {result.status} · {result.amount} {result.asset} · {result.reference}</p>}
+          {result?.success && <p role="status">{ui("审核完成 ·")} {ui.status(result.status)} · {result.amount} {result.asset} · {result.reference}</p>}
           <div className="flex flex-col md:flex-row gap-4 mt-4">
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
@@ -87,8 +90,8 @@ export default function FundRequests({ requests, onUpdateRequest, isLoading }) {
               <SelectContent>
                 <SelectItem value="all">{ui("All Statuses")}</SelectItem>
                 <SelectItem value="pending">{ui("Pending")}</SelectItem>
-                <SelectItem value="approved">{ui("Approved")}</SelectItem>
-                <SelectItem value="rejected">{ui("Rejected")}</SelectItem>
+                <SelectItem value="processing">{ui.status("processing")}</SelectItem>
+                <SelectItem value="processing_review">{ui.status("processing_review")}</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -135,11 +138,13 @@ export default function FundRequests({ requests, onUpdateRequest, isLoading }) {
       
       {selectedRequest && (
         <Dialog open={isModalOpen} onOpenChange={open=>{if(!busy.current)setIsModalOpen(open)}}>
-          <DialogContent className="max-w-2xl">
+          <DialogContent className="max-w-2xl max-h-[92dvh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>{ui("Review Fund Request")}</DialogTitle>
             </DialogHeader>
-            <div className="space-y-4 py-4">
+            {selectedRequest.request_type === 'withdrawal' ? (
+              <WithdrawalReview key={selectedRequest.id} request={selectedRequest} account={users.find(row => row.email === selectedRequest.user_email)} onSubmit={handleSubmit} busy={isSubmitting} result={result} />
+            ) : <div className="space-y-4 py-4">
               <div className="grid grid-cols-2 gap-4">
                 <div><p className="font-semibold">{ui("User:")}</p><p>{selectedRequest.user_email}</p></div>
                 <div><p className="font-semibold">{ui("Request ID:")}</p><p className="text-sm">{selectedRequest.id}</p></div>
@@ -175,7 +180,7 @@ export default function FundRequests({ requests, onUpdateRequest, isLoading }) {
                   {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle className="w-4 h-4" />} {ui("Approve")}
                 </Button>
               </div>
-            </div>
+            </div>}
           </DialogContent>
         </Dialog>
       )}

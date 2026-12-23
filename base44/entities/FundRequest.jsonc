@@ -33,12 +33,48 @@
     "user_destination_details": {
       "type": "object"
     },
+    "id_front_uri": {
+      "type": "string",
+      "description": "Private file: photo side of the ID card, required for renminbi withdrawals"
+    },
+    "id_back_uri": {
+      "type": "string",
+      "description": "Private file: emblem side of the ID card, required for renminbi withdrawals"
+    },
+    "request_key": {
+      "type": "string",
+      "description": "Prevents one submission from creating two withdrawals"
+    },
+    "funds_held": {
+      "type": "boolean",
+      "description": "Display only. The wallet posting is the authority."
+    },
+    "verified_checks": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "verified_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "payout_reference": {
+      "type": "string",
+      "description": "Bank reference or on-chain transaction hash of the completed payout"
+    },
+    "paid_at": {
+      "type": "string",
+      "format": "date-time"
+    },
     "status": {
       "type": "string",
       "enum": [
         "pending",
+        "processing",
         "approved",
         "rejected",
+        "cancelled",
         "processing_review"
       ],
       "default": "pending"

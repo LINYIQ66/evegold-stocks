@@ -21,6 +21,7 @@ import BalanceCards from "../components/wallet/BalanceCards";
 import TransactionHistory from "../components/wallet/TransactionHistory";
 import QuickActions from "../components/wallet/QuickActions";
 import DepositModal from "../components/wallet/DepositModal";
+import WithdrawDialog from "@/components/withdraw/WithdrawDialog";
 import EveTokenInfoModal from "../components/wallet/EveTokenInfoModal";
 import FundRequestList from "../components/wallet/FundRequestList";
 import PendingOrdersList from "../components/wallet/PendingOrdersList";
@@ -43,6 +44,7 @@ export default function Wallet() {
   const [stockPrices, setStockPrices] = useState({});
   const [isLoading, setIsLoading] = useState(true);
   const [isDepositModalOpen, setDepositModalOpen] = useState(false);
+  const [isWithdrawOpen, setWithdrawOpen] = useState(false);
   const [isEveInfoModalOpen, setEveInfoModalOpen] = useState(false);
   const { t,copy,locale } = useLanguage();
   const [selection, setSelection] = useState(null);
@@ -209,6 +211,7 @@ export default function Wallet() {
         onSubmit={handleCreateDepositRequest}
         settings={systemSettings}
       />
+      <WithdrawDialog isOpen={isWithdrawOpen} onClose={() => setWithdrawOpen(false)} onDone={() => loadWalletData()} user={user} />
       <EveTokenInfoModal
         isOpen={isEveInfoModalOpen}
         onClose={() => setEveInfoModalOpen(false)}
@@ -216,7 +219,7 @@ export default function Wallet() {
       <div className="desk min-h-screen p-3 md:p-6">
         <div className="max-w-7xl mx-auto">
           {error && <p role="alert" className="mb-3 text-sm text-red-700">{copy('钱包刷新失败，请重试。','Refresh failed. Retry.','Gagal memuat. Coba lagi.','Lỗi tải dữ liệu. Thử lại.','โหลดไม่สำเร็จ ลองอีกครั้ง')}{user&&copy('当前显示上次数据。',' Showing previous data.',' Data sebelumnya ditampilkan.',' Đang hiện dữ liệu cũ.',' แสดงข้อมูลเดิม')}</p>}
-          <EquityHeader fxAt={fxAt} view={view} onCurrencyChange={selectCurrency} user={user} value={value} total={total} money={money} updated={updated} allocation={allocation} missing={missing} count={positions.length} loading={isLoading} refresh={loadWalletData} deposit={()=>setDepositModalOpen(true)} approved={isKYCApproved}/>
+          <EquityHeader fxAt={fxAt} view={view} onCurrencyChange={selectCurrency} user={user} value={value} total={total} money={money} updated={updated} allocation={allocation} missing={missing} count={positions.length} loading={isLoading} refresh={loadWalletData} deposit={()=>setDepositModalOpen(true)} withdraw={()=>setWithdrawOpen(true)} approved={isKYCApproved}/>
           <div className="grid lg:grid-cols-3 gap-5">
             {/* Balance Cards */}
             <div className="lg:col-span-2 min-w-0">
@@ -268,7 +271,7 @@ export default function Wallet() {
                     <PendingOrdersList orders={transactions} isLoading={isLoading} onRefresh={loadWalletData} />
                 </TabsContent>
                 <TabsContent value="requests">
-                    <FundRequestList requests={fundRequests} isLoading={isLoading} />
+                    <FundRequestList requests={fundRequests} isLoading={isLoading} onChanged={() => loadWalletData()} />
                 </TabsContent>
                 <TabsContent value="interest">
                     <InterestHistory transactions={transactions} isLoading={isLoading} />

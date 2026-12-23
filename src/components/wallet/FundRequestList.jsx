@@ -6,7 +6,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Clock, CheckCircle, XCircle } from "lucide-react";
 import { motion } from "framer-motion";
 
-export default function FundRequestList({ requests, isLoading }) {
+import WithdrawalRow from "@/components/withdraw/WithdrawalRow";
+
+export default function FundRequestList({ requests, isLoading, onChanged }) {
   const ui = useUi();
   const getStatusIcon = (status) => {
     switch (status) {
@@ -43,7 +45,7 @@ export default function FundRequestList({ requests, isLoading }) {
       </CardHeader>
       <CardContent>
         <div className="space-y-4">
-          {isLoading ? (
+          {isLoading && !requests.length ? (
             Array(3).fill(0).map((_, index) => (
               <div key={index} className="flex items-center gap-4 p-4 border border-slate-200 rounded-xl">
                 <Skeleton className="w-10 h-10 rounded-full" />
@@ -64,7 +66,7 @@ export default function FundRequestList({ requests, isLoading }) {
               <p className="text-slate-600">{ui("Your deposit and withdrawal history will appear here")}</p>
             </div>
           ) : (
-            requests.map((request, index) => (
+            requests.map((request, index) => request.request_type === 'withdrawal' ? <WithdrawalRow key={request.id} request={request} onChanged={onChanged} /> : (
               <motion.div
                 key={request.id}
                 initial={{ opacity: 0, y: 20 }}

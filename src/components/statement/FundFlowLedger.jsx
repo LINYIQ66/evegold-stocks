@@ -9,6 +9,9 @@ const STATUS = {
   pending: { label: "审核中", cls: "bg-yellow-100 text-yellow-800" },
   approved: { label: "已到账", cls: "bg-green-100 text-green-800" },
   rejected: { label: "已拒绝", cls: "bg-red-100 text-red-800" },
+  processing: { label: "打款中", cls: "bg-blue-100 text-blue-800" },
+  cancelled: { label: "已取消", cls: "bg-slate-100 text-slate-600" },
+  processing_review: { label: "待核账", cls: "bg-orange-100 text-orange-800" },
 };
 const METHOD = { bank_transfer: "银行转账", usdt_erc20: "USDT-ERC20", usdt_trc20: "USDT-TRC20", usdt_sol: "USDT-SOL" };
 const fmt = (n) => Number(n || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });

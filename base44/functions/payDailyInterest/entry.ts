@@ -38,8 +38,14 @@ Deno.serve(async (req) => {
       const balances = user.wallet_balances || {};
       const locked = user.locked_balances || {};
 
+      // A withdrawal hold has already left the free balance, so it is not deducted a second time.
+      const withdrawing = { USD: 0, USDT: 0 };
+      if (user.email && (balances.frozen_usd > 0 || balances.frozen_usdt > 0)) {
+        const holds = await base44.asServiceRole.entities.FundRequest.filter({ user_email: user.email, request_type: 'withdrawal', funds_held: true }, '-created_date', 500);
+        for (const row of holds) if (row.asset in withdrawing && row.amount > 0) withdrawing[row.asset] += row.amount;
+      }
       // Available balance = total - frozen - locked
-      const usdAvailable = (balances.usd || 0) - (balances.frozen_usd || 0) - (locked.usd || 0);
+      const usdAvailable = (balances.usd || 0) - Math.max(0, (balances.frozen_usd || 0) - withdrawing.USD) - (locked.usd || 0);
       // Staking already removes principal from the free wallet. Do not deduct
       // that same principal twice when applying the existing idle-balance rule.
       let staked=0
@@ -47,7 +53,7 @@ Deno.serve(async (req) => {
         const rows=await base44.asServiceRole.entities.Stake.filter({user_email:user.email,asset:'USDT',status:'active',ledger_verified:true},'-created_date',500)
         staked=rows.reduce((n,r)=>Number.isFinite(r.amount)&&r.amount>0?n+r.amount:n,0)
       }
-      const usdtAvailable = (balances.usdt || 0) - (balances.frozen_usdt || 0) - Math.max(0,(locked.usdt || 0)-staked);
+      const usdtAvailable = (balances.usdt || 0) - Math.max(0, (balances.frozen_usdt || 0) - withdrawing.USDT) - Math.max(0,(locked.usdt || 0)-staked);
 
       const interestUsd = usdAvailable > 0 ? usdAvailable * DAILY_RATE : 0;
       const interestUsdt = usdtAvailable > 0 ? usdtAvailable * DAILY_RATE : 0;

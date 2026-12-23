@@ -39,13 +39,14 @@
 .eve-equity details[open] svg{transform:rotate(180deg)}
 .eve-breakdown{font-size:13px;line-height:1.8;color:#e0edef;padding-bottom:16px}
 .eve-breakdown a{color:#80f5d4}
-.eve-actions{display:grid;grid-template-columns:repeat(4,1fr);margin:12px auto 18px;gap:6px}
+.eve-actions button:nth-of-type(2) span{color:#8a5a12;background:#f6ead2}
+.eve-actions{display:grid;grid-template-columns:repeat(5,1fr);margin:12px auto 18px;gap:6px}
 .eve-actions>*{display:grid;place-items:center;gap:5px;font-size:13px;font-weight:600;padding:5px 0;border-radius:14px}
 .eve-actions span{display:grid;place-items:center;width:43px;aspect-ratio:1;border-radius:15px;background:#cef6e8;color:#006449}
 .eve-actions svg{width:21px}
-.eve-actions a:nth-child(2) span{color:#2856b3;background:#e3edff}
-.eve-actions a:nth-child(3) span{color:#905900;background:#fff0cc}
-.eve-actions a:nth-child(4) span{color:#5944b8;background:#ece7ff}
+.eve-actions a:nth-of-type(1) span{color:#2856b3;background:#e3edff}
+.eve-actions a:nth-of-type(2) span{color:#905900;background:#fff0cc}
+.eve-actions a:nth-of-type(3) span{color:#5944b8;background:#ece7ff}
 .eve-actions button:disabled{opacity:.55}
 .eve-book{padding:16px 20px;background:white;border-radius:20px;color:var(--night);border:1px solid var(--line)}
 .eve-tools{gap:5px}

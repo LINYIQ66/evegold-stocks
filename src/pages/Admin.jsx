@@ -87,7 +87,7 @@ export default function Admin() {
       setLoans(loansData);
       
       // Filter pending fund requests on the frontend
-      const pendingFundRequests = fundRequestsData.filter(request => request.status === 'pending');
+      const pendingFundRequests = fundRequestsData.filter(request => ['pending','processing','processing_review'].includes(request.status));
       setFundRequests(pendingFundRequests);
       
       const settingsMap = settingsData.reduce((acc, setting) => {
@@ -162,7 +162,7 @@ export default function Admin() {
         reference:error.reference || (payload.requestId?'adj:'+payload.requestId:payload.id)}
     }
   }
-  const updateFundRequestStatus = (id,status,notes='') => submitFunding('review',{id,status,notes})
+  const updateFundRequestStatus = (id,status,notes='',extra={}) => submitFunding('review',{...extra,id,status,notes})
   const adjust = action => payload => submitFunding(action,payload)
   const addFundsToUser = adjust('credit');
   const deductFundsFromUser = adjust('debit');
@@ -283,7 +283,7 @@ export default function Admin() {
             <TabsTrigger value="token-listing" className="data-[state=active]:bg-blue-600 data-[state=active]:text-white"><Coins className="w-4 h-4 mr-2" />{copy("代币上架","Token listings","Daftar token","Niêm yết token","รายการโทเคน")}</TabsTrigger>
           </TabsList>
           <TabsContent value="kyc"><KYCReview users={users.filter(u => u.kyc_status === "pending")} onUpdateKYC={updateKYCStatus} isLoading={isLoading} /></TabsContent>
-          <TabsContent value="funds"><FundRequests requests={fundRequests} onUpdateRequest={updateFundRequestStatus} isLoading={isLoading} /></TabsContent>
+          <TabsContent value="funds"><FundRequests requests={fundRequests} users={users} onUpdateRequest={updateFundRequestStatus} isLoading={isLoading} /></TabsContent>
           <TabsContent value="tickets"><SupportTicketReview tickets={supportTickets} onUpdate={handleTicketUpdate} isLoading={isLoading} /></TabsContent>
           <TabsContent value="deliveries"><DeliveryRequests redemptions={physicalRedemptions} onUpdateStatus={handleRedemptionStatusUpdate} isLoading={isLoading} /></TabsContent>
           <TabsContent value="manage"><FundManagement users={users} onAddFunds={addFundsToUser} onDeductFunds={deductFundsFromUser} isLoading={isLoading} /></TabsContent>
