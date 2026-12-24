@@ -1,4 +1,5 @@
 import React from 'react'
+import '@/components/common/liquidGlass.css'
 import { Link } from 'react-router-dom'
 import { RefreshCw, ArrowDownToLine, ArrowUpFromLine, ArrowLeftRight, Layers3, ReceiptText, ChevronDown } from 'lucide-react'
 import { useLanguage } from '@/components/common/LanguageProvider'
@@ -15,7 +16,7 @@ function CurrencyPicker({view, onCurrencyChange, disabled}){
   const name=code=>code==='USDT'?'Tether':ui.currency(code)
   const options=[...new Set([automatic,...walletCurrencies])]
   return <Select value={selected} onValueChange={onCurrencyChange} disabled={disabled}>
-    <SelectTrigger className="eve-currency" aria-label={unit+' · '+currency} title={unit}>
+    <SelectTrigger className="eve-currency lg-glass" aria-label={unit+' · '+currency} title={unit}>
       <CurrencyMark code={currency} size={21}/>{currency}
     </SelectTrigger>
     <SelectContent className="eve-currency-list max-h-[min(62dvh,420px)]" align="end" sideOffset={6}>
@@ -50,7 +51,7 @@ export default function EquityHeader({ fxAt, view, onCurrencyChange, user, value
     return colors[i]+' '+from+'% '+offset+'%'
   })
   return <>
-    <section className="eve-equity" aria-busy={loading}>
+    <section className="eve-equity lg-equity" aria-busy={loading}>
       <div className="eve-eyebrow">
         <h1>{label('账户净资产','Net equity')}</h1>
         <CurrencyPicker view={view} onCurrencyChange={onCurrencyChange} disabled={!user}/>
@@ -86,7 +87,7 @@ export default function EquityHeader({ fxAt, view, onCurrencyChange, user, value
         </div>
       </details>
     </section>
-    <div className="eve-actions">
+    <div className="eve-actions lg-actions">
       <button onClick={deposit} disabled={!approved||loading}><span><ArrowDownToLine/></span>{t('wallet.deposit')}</button>
       <button onClick={withdraw} disabled={!approved||loading}><span><ArrowUpFromLine/></span>{label('提款','Withdraw','Tarik','Rút tiền','ถอนเงิน')}</button>
       <Link to="/Trading"><span><ArrowLeftRight/></span>{label('交易','Trade')}</Link>

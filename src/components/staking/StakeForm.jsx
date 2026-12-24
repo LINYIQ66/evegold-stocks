@@ -1,7 +1,8 @@
 import React,{useState} from 'react'
 import {plans,stakeKey,annual} from '../../../base44/shared/staking.js'
 import {useLanguage} from '@/components/common/LanguageProvider'
-import {ArrowRight,Calculator} from 'lucide-react'
+import SlideConfirm from '@/components/common/SlideConfirm'
+import {Calculator} from 'lucide-react'
 
 export const unit=(n,locale)=>Number.isFinite(n)?n.toLocaleString(locale,{maximumFractionDigits:8}):'—'
 export const usd=(n,locale)=>Number.isFinite(n)?n.toLocaleString(locale,{style:'currency',currency:'USD',currencyDisplay:'narrowSymbol'}):'—'
@@ -16,6 +17,7 @@ export default function StakeForm({user,prices,busy,submit}){
   const valid=qty>0&&Number.isFinite(qty)&&Number(qty.toFixed(8))===qty&&qty<=balance
   const name={GOLD:ui("Gold"),SILVER:ui("Silver"),PLATINUM:ui("Platinum"),PALLADIUM:ui("Palladium")}
   const label=c('质押数量','Amount','Jumlah','Số lượng','จำนวน')
+  const summary=label+' · '+unit(qty,locale)+' '+asset+' · '+apr+'% APR'
   const select=q=>{
     const n=balance*q/100
     const rounded=Number(n.toFixed(8))
@@ -39,8 +41,7 @@ export default function StakeForm({user,prices,busy,submit}){
       <b aria-live="polite">{qty>0?unit(annual(qty,apr)*days/365,locale):'—'} {asset}</b>
       <p>{c('按实际时长以 365 天单利估算。试算天数不影响解押，解押时以原资产结算。','Simple interest, actual time / 365. The estimate does not lock a term. Paid in kind on release.','Bunga sederhana, waktu aktual / 365. Tanpa tenor tetap. Dibayar dengan aset asal.','Lãi đơn theo thời gian thực / 365. Không ấn định kỳ hạn. Nhận cùng tài sản khi rút.','ดอกเบี้ยแบบไม่ทบต้นตามเวลาจริง / 365 ไม่กำหนดระยะเวลา รับคืนเป็นสินทรัพย์เดิม')}</p>
     </div>
-    <button className="st-main" disabled={busy||!valid||!price} onClick={async()=>{
-      if(await submit('stake',{asset,units:qty,version:user.updated_date},label+' · '+unit(qty,locale)+' '+asset+' · '+apr+'% APR'))set('')
-    }}>{c('确认质押','Stake','Mulai staking','Xác nhận','ยืนยัน')} <ArrowRight size={17}/></button>
+    <SlideConfirm label={c('确认质押','Confirm stake','Konfirmasi staking','Xác nhận staking','ยืนยันการวาง')} summary={valid?summary:''} disabled={busy||!valid||!price}
+      onConfirm={async()=>{if(await submit('stake',{asset,units:qty,version:user.updated_date},summary))set('')}}/>
   </section>
 }

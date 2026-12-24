@@ -47,7 +47,8 @@ export default function Staking(){
     return ()=>{seq.current++;clearInterval(timer)}
   },[])
   const submit=async(mode,payload,summary)=>{
-    if(lock.current||busy||!window.confirm(summary))return false
+    // Stake and release are confirmed by the slider.
+    if(lock.current||busy||(mode==='ticket'&&!window.confirm(summary)))return false
     lock.current=true
     wait(true)
     tell('')

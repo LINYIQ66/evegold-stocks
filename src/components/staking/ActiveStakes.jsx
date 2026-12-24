@@ -3,7 +3,8 @@ import {walletOperation} from '@/lib/walletOperation'
 import {earned,stakeKey} from '../../../base44/shared/staking.js'
 import {useLanguage} from '@/components/common/LanguageProvider'
 import {AssetBadge,unit,usd} from './StakeForm'
-import {Clock3,ShieldCheck} from 'lucide-react'
+import SlideConfirm from '@/components/common/SlideConfirm'
+import {Clock3} from 'lucide-react'
 
 let queue=Promise.resolve()
 function LockCheck({id,asset,children}){
@@ -48,6 +49,9 @@ export default function ActiveStakes({rows,now,prices,busy,submit,tickets}){
       const reward=past?s.reward_paid:earned(s,now)
       const elapsed=Math.max(0,Math.floor(((past?Date.parse(s.end_date):now)-Date.parse(s.start_date))/3600000))
       const release=c('解押并领取','Release & claim','Tarik dan klaim','Rút và nhận lãi','ถอนและรับผลตอบแทน')
+      const slide=extra=><SlideConfirm label={price?release:c('等待报价','Awaiting quote','Menunggu harga','Chờ giá','รอราคา')}
+        summary={unit(s.amount,locale)+' + ≈ '+unit(reward,locale)+' '+s.asset} disabled={busy||!price||reward===null}
+        onConfirm={()=>submit('claim',{stakeId:s.id,...extra},release+' · '+unit(s.amount,locale)+' + ≈ '+unit(reward,locale)+' '+s.asset)}/>
       const requested=tickets.includes(s.id)
       const request=c('申请人工核对','Request review','Minta verifikasi','Yêu cầu kiểm tra','ขอตรวจสอบ')
       return <section className="st-panel" key={s.id}>
@@ -61,15 +65,10 @@ export default function ActiveStakes({rows,now,prices,busy,submit,tickets}){
         {Number.isFinite(elapsed)&&<span>{Math.floor(elapsed/24)} {c('天','d','hari','ngày','วัน')} {elapsed%24} {c('小时','h','jam','giờ','ชม.')}</span>}</div>
         <p className="st-id">ID · {s.id}</p>
         {past?s.end_date&&<p>{date(s.end_date)}</p>:pending?<p role="status">{c('处理中，请核对流水，勿重复提交。','Pending. Check activity before retrying.','Diproses. Periksa riwayat.','Đang xử lý. Kiểm tra lịch sử.','กำลังดำเนินการ โปรดตรวจสอบประวัติ')}</p>:
-        verified?<button className="st-release" disabled={busy||!price||reward===null}
-          onClick={()=>submit('claim',{stakeId:s.id},release+' · '+unit(s.amount,locale)+' + ≈ '+unit(reward,locale)+' '+s.asset)}>
-          <ShieldCheck size={16}/>{price?release:c('等待报价','Awaiting quote','Menunggu harga','Chờ giá','รอราคา')}</button>:
+        verified?slide():
         <div className="st-warning"><p>{c('历史质押自动核对，原起息日保留。50 万美元以下且流水与锁仓相符，可直接解押。','Matched automatically, original start date kept. Under $500,000 with matching records, release directly.','Dicocokkan otomatis. Di bawah $500.000 dan cocok, bisa langsung ditarik.','Tự động đối chiếu. Dưới $500.000 và khớp sổ, có thể rút ngay.','ตรวจสอบอัตโนมัติ ต่ำกว่า $500,000 และข้อมูลตรงกัน ถอนได้ทันที')}</p>
           <LockCheck id={s.id} asset={s.asset}>
-            <button className="st-release" disabled={busy||!price||reward===null}
-              onClick={()=>submit('claim',{stakeId:s.id,confirmLegacy:true},release+' · '+unit(s.amount,locale)+' + ≈ '+unit(reward,locale)+' '+s.asset)}>
-              {price?release:c('等待报价','Awaiting quote','Menunggu harga','Chờ giá','รอราคา')}
-            </button>
+            {slide({confirmLegacy:true})}
           </LockCheck>
           <button disabled={busy||requested} onClick={()=>submit('ticket',{stakeId:s.id},request+' · '+s.id)}>
           {requested?c('已提交核对','Review requested','Diajukan','Đã gửi','ส่งแล้ว'):request}</button>
