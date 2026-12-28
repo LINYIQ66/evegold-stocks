@@ -40,7 +40,7 @@ export default function CreditDesk({group,user,prices,rows,ready,busy,onSubmit})
     onSubmit(review)
   }
   return <div className="space-y-4">
-    <p className="text-sm text-slate-600">{ui("最高抵押率 70% · 单笔 ≤ 500,000 USD 或 USDT，审核通过后自动到账 · 仅限已认证账户。")}{stock?ui("仅可抵押整股，历史零股不计入可借额度。"):''}</p>
+    <p className="text-sm text-slate-600">{ui("最高抵押率 70% · 单笔 ≤ 500,000 USD 或 USDT，审核通过后自动到账 · 仅限已认证账户。")}{stock?ui("仅可抵押整股。"):''}</p>
     <section className="grid gap-4 lg:grid-cols-[1.15fr_1fr]">
       <div className="rounded-2xl bg-white border p-5 space-y-4 text-sm">
         <h2 className="text-lg font-semibold">{group==='crypto'?ui("加密货币"):ui("代币化美股")} {ui("抵押")}</h2>

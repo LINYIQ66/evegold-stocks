@@ -343,5 +343,4 @@ export const interfaceCopy = {
   "可用": {"id":"Tersedia","vi":"Khả dụng","th":"ใช้ได้"},
   "奖励代币": {"id":"Hadiah","vi":"Thưởng","th":"รางวัล"},
   "没有符合条件的资产": {"id":"Tidak ada aset yang cocok","vi":"Không có tài sản phù hợp","th":"ไม่พบสินทรัพย์"},
-  "股票仅按整股交易。历史零股仍计入估值，可在详情中查看。": {"id":"Hanya transaksi saham utuh. Pecahan lama tetap dinilai, lihat detail.","vi":"Chỉ giao dịch cổ phiếu nguyên. Phần lẻ cũ vẫn tính giá trị, xem chi tiết.","th":"ซื้อขายเป็นจำนวนเต็ม เศษหุ้นเดิมยังนับในมูลค่า ดูรายละเอียดได้"},
 }

@@ -111,7 +111,6 @@ export default function AssetTicket({asset,user,rows,quote,reload,loading}){
       <p className="text-xs break-all text-slate-600">{ui("可用")} {availableQuantity(available,source,precise)} {display(source)}</p>
       {byShares?<p className="text-xs text-slate-600">{shareNote}</p>:<div className="ad-options">{[25,50,75,100].map(p=><button key={p} disabled={!available} onClick={()=>fillPercent(p)}>{p}%</button>)}</div>}
       {budgetMode&&<p className="text-xs text-slate-600">{shareNote}</p>}
-      {stockSell&&rawAvailable!==available&&<p className="text-xs text-slate-600">{ui("可卖数量仅含整股，历史零股仍计入估值。")}</p>}
       {order&&!invalidShares&&summary(order)}
       <p className="text-xs leading-5 text-slate-500">{stock&&buy?ui("买价含 0.3% 点差，手续费按实付金额的 0.1% 计算。显示金额保留两位小数，结算使用完整精度。"):stock?ui("卖出仅限整股，成交额扣除 0.1% 手续费，卖价含 0.3% 点差。"):spread?null:ui("手续费 0.5%，从换入资产中扣除。")}{mode==='limit'?ui("限价单成交后才计费。"):stock&&buy?'':ui("提交时重新报价，实收可能变化。")}</p>
       {reason&&<p className="text-amber-800" role="status">{reason}</p>}

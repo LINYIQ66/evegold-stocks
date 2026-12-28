@@ -153,7 +153,7 @@ function Detail({asset}){
           <div className="ad-stats">
             {[[stock?ui("总股数"):ui("总数量"),fmt(position.total)],[ui("估值 · USD"),value==null?'—':value>0&&value<.01?'<0.01':value.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})],[ui("可用"),exact?fmt(position.free):availableQuantity(position.free,symbol,walletUnits)],[ui("挂单冻结"),fmt(position.frozen)],[ui("抵押 / 质押"),fmt(position.locked)]].map(([k,v])=><div key={k}><p>{k}</p><b>{v}</b></div>)}
           </div>
-          {stock&&<p className="text-xs text-slate-500 mt-3">{[position.free,position.frozen,position.locked].some(n=>Number.isFinite(n)&&!Number.isInteger(n))?ui("含历史零股，已计入估值。点“查看精确数量”可核对。"):''}{ui("买卖仅限整股。冻结与锁定部分不可卖出。")}</p>}
+          {stock&&<p className="text-xs text-slate-500 mt-3">{ui("买卖仅限整股。冻结与锁定部分不可卖出。")}</p>}
         </section>
         <section className="ad-box">
           <details open={!mobile} className="eve-asset-intro"><summary className="cursor-pointer font-bold text-base">{ui("资产介绍")}</summary>

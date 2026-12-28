@@ -305,7 +305,6 @@ export default function FundManagement({ users, onAddFunds, onDeductFunds, isLoa
                     </tr>)}</tbody>
                   </table>
                 </div>
-                <small>{ui("⁺ 表示另有零股，悬停查看实际数量。未按模拟汇率折算。")}</small>
               </div>
 
               <Tabs defaultValue="available" className="w-full">

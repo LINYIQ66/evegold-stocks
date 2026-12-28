@@ -97,8 +97,8 @@ function Details({report:r}){
     {r.admin&&<><h3 className="text-lg font-semibold">{ui("账户审计记录")}</h3>
       <Grid head={['操作时间','操作人','动作','审计编号']} rows={r.audit.map(x=>[stamp(x.created_date),x.admin_email,x.action,x.id])}/></>}
     <div className="rounded-xl p-4 bg-white border text-xs leading-6 text-slate-600">
-      <p>{ui("⁺ 表示另有零股。持仓按生成时的余额列示，历史期间没有可靠快照时不推算期初、期末或收益率。")}</p>
-      <p>{ui("— 表示缺少数据。历史非美元资金缺少原币金额时不并入汇总，页面及 PDF 金额保留两位小数，审计 CSV 保留原始精度。期内未关联可由跨期审批导致。限价单优先按成交时间，其余按记录创建时间归期。")}</p>
+      <p>{ui("持仓为出单时余额。")}</p>
+      <p>{ui("缺少原币金额的记录未计入汇总。")}</p>
       <p>{ui("如发现差异，请通过账户支持提供账单号和流水号。此报表供账户核对使用，不构成独立审计意见。")}</p>
     </div>
   </div>

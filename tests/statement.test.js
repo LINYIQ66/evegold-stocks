@@ -33,8 +33,8 @@ test('customer credits keep original values, lock state and references without i
 })
 
 test('display precision never changes holdings or hides dust',()=>{
-  assert.equal(quantity(2.98,'AAPL'),'2⁺')
-  assert.equal(quantity(.009,'NVDA'),'<1')
+  assert.equal(quantity(2.98,'AAPL'),'2.98')
+  assert.equal(quantity(.009,'NVDA'),'0.009')
   assert.equal(quantity(1.23456,'crypto_btc'),'1.2346')
   assert.equal(quantity(10,'gold'),'10.00')
   assert.equal(quantity(10,'usdt'),'10.00')

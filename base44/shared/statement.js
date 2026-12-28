@@ -12,11 +12,11 @@ export function quantity(n,key) {
   if(!Number.isFinite(n)) return '—'
   if(cashBalance(key))return cashText(n)
   const type=kind(key)
-  const digits=type==='stock'?0:type==='crypto'?4:2
-  const rounded=type==='stock'?Math.trunc(n):n
-  const text=rounded.toLocaleString('en-US',{minimumFractionDigits:digits,maximumFractionDigits:digits})
+  if(type==='stock')return walletUnits(n,key)
+  const digits=type==='crypto'?4:2
+  const text=n.toLocaleString('en-US',{minimumFractionDigits:digits,maximumFractionDigits:digits})
   if(n && Number(text.replaceAll(',',''))===0) return (n<0?'−':'')+'<'+(10**-digits).toFixed(digits)
-  return text + (type==='stock' && rounded!==n?'⁺':'')
+  return text
 }
 const moneyFormat=new Intl.NumberFormat('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})
 export function cashText(n){
